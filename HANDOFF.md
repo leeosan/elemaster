@@ -28,7 +28,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 | S1 | `/api/admin/delete-user` 로그인·관리자 확인 없음 → 누구나 회원 id 로 계정 삭제 가능 | 서버에서 관리자 확인(`requireAdmin`) + id 형식 검사 + 관리자 자신 삭제 막음 | 코드 완료(`redesign`), **운영은 main 배포 전까지 그대로** |
 | S2 | `admin_users_view` 를 anon 키로 읽음 → 회원 29명 이메일·이름·접속 기록 노출 | 관리자 화면 회원 목록을 서버 경로 `/api/admin/users`(관리자 확인 + service role)로 | 코드 완료, **DB 권한 회수 승인 대기** (`docs/db/2026-12-18-security.sql`) |
 | S3 | `/api/ai-analysis` 로그인 확인 없음 + 브라우저가 보낸 글을 그대로 프롬프트에 → Anthropic 키 무단 사용·아무 문제 풀이 덮어쓰기 | 로그인 필수, 문제 id 만 받아 DB 글로 프롬프트, 회원당 10분 30회(풀이)·5회(분석) (인스턴스별 느슨한 상한), 풀이 저장은 service role | 코드 완료 |
-| S4 | 관리자 화면 쓰기(문제 수정·AI 세트·풀이·신고·글 삭제)가 브라우저에서 바로 DB 로 → RLS 정책에 달림 | — | **pg_policies 결과 받은 뒤 판단** |
+| S4 | 사용자 ① 확인(2026-12-18): **questions UPDATE 정책이 using=true → 누구나 문제 수정 가능**, RLS 꺼짐 ai_explanations·ai_exams_v2·login_history, 뷰 4개(admin_users_view·questions_with_meta·similar_questions·top_frequent_topics)에 anon·authenticated 모든 권한, 관리자 정책이 이메일 하드코딩(ai_exams 중복 4개 등) | SQL ②: 백업 → `admins` 표 + `is_admin()` → 대상 9개 표 정책 다시 만듦 → RLS 켬 → 뷰 권한 줄임. ③ 은 백업에서 그대로 복원. `requireAdmin` 은 `is_admin()` 을 쓰고, 함수가 없을 때만(PGRST202) 이메일로 | **SQL ② 승인 대기** (`docs/db/2026-12-18-security.sql`) |
 - 관리자 이메일 상수는 `src/lib/admin.ts` 한 곳으로 모음(화면 표시용, 실제 권한은 서버·RLS).
 - 확인: `npx tsc --noEmit` 0, `npx next build` 통과, 로컬 `next start` 에서 로그인 없이 부르면 delete-user 403·users 403·ai-analysis 401.
   로그인한 관리자·회원으로의 확인은 미리보기에서 사용자가 한다(관리자 회원 목록이 보이는지, CBT AI 풀이가 나오는지).
@@ -49,9 +49,23 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   Unity 실제 로딩은 headless 에서 못 봄 → 미리보기에서 사용자가 확인.
 - 알아 둔 것: layout 의 canonical 이 모든 쪽에서 첫 화면을 가리킴(SEO, 손대지 않음, 2차 후보). 저장소 루트 밖 `C:\Users\leewj\package-lock.json` 때문에 next build 가 작업 폴더 경고(무해).
 
+## 표·뷰를 쓰는 곳 (2026-12-18 코드 조사, SQL ② 근거)
+| 대상 | 앱에서 | ② 뒤 |
+|---|---|---|
+| questions | 읽기: CBT·첫 화면·AI 분석(anon) / 고치기: 관리자 화면 | 누구나 읽기, 쓰기 관리자 |
+| ai_explanations (RLS 꺼짐) | 읽기: CBT 저장 풀이·관리자 / 쓰기: 관리자 화면 편집·삭제, AI 분석 API 저장(새 코드 = service role) | 누구나 읽기, 쓰기 관리자 |
+| ai_exams | 관리자 화면·과년도 AI 세트·AI 세트 풀기(모두 관리자 전용) | 관리자만 |
+| ai_exams_v2, login_history (RLS 꺼짐) | 쓰지 않음 | 정책 없음(service role 만) |
+| question_reports | 넣기: CBT 신고(reporter_email) / 보기·처리: 관리자 | 넣기 = 자기 이메일, 나머지 관리자 |
+| question_topics, topic_tags, industrial_questions | 읽기: 관리자 화면 / 넣기: scripts(service role) | 누구나 읽기, 쓰기 관리자 |
+| admin_users_view | 관리자 회원 목록(새 코드 = /api/admin/users) | anon·authenticated 권한 없음 |
+| questions_with_meta, top_frequent_topics | 읽기: CBT 풀기 / 관리자 화면 | 읽기만 |
+| similar_questions | 쓰지 않음 (anon 은 500) | 권한 없음 (⓪-b 에 쓰는 함수가 나오면 남김) |
+- ② 를 main 배포 전에 돌려도 되는 까닭: 지금 운영 코드에서 달라지는 것은 관리자 회원 목록이 비는 것, AI 분석이 새로 만든 풀이를 저장하지 못하는 것(풀이는 나옴) 두 가지뿐.
+
 ## 할 일
-- [ ] DB: `admin_users_view` anon·authenticated 권한 회수 — SQL ①확인 결과를 받은 뒤 승인받고 실행
-- [ ] RLS 정책 결과 받기 → `ai_explanations`·`questions`·`question_reports`·`ai_exams`·`posts` 쓰기 권한이 관리자만인지 확인
+- [ ] DB: SQL ⓪ 확인 → ② 실행(사용자 승인 뒤, 사용자가 SQL 편집기에서) → ⑤ 확인
+- [ ] 관리자 화면 글 삭제(남의 글)는 posts·comments 에 관리자 정책이 있어야 됨 — 사용자 확인 결과에 없음, 지금 되는지 확인
 - [ ] 미리보기 확인 → 보안 커밋 main 합치기(사용자 승인)
 - [ ] 미리보기 `/simulator?diag=1` 세 줄 "맞음" + [시뮬레이터 열기]로 실제 로딩 확인 ("br, br" 이면 멈추고 보고)
 - [ ] DB: `sim_feedback` 표 만들기 (SQL ④, 승인 뒤) — 만들기 전에는 의견 보내기가 "저장하지 못했습니다"
