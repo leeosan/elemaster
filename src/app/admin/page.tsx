@@ -23,6 +23,9 @@ export default function AdminPage() {
   const [questions, setQuestions] = useState<any[]>([])
   const [saving, setSaving] = useState<any>(null)
   const [search, setSearch] = useState("")
+  // 2026-12-18: 문제 표는 처음 200줄만 그리고 [더 보기]로 늘린다(2341줄을 한 번에 그리면 화면이 몇 초씩 멈춤). 검색·연도 거르기는 전체에 적용
+  const Q_PAGE = 200
+  const [qLimit, setQLimit] = useState(Q_PAGE)
   const [filterYear, setFilterYear] = useState("")
   const [years, setYears] = useState<any[]>([])
   const [users, setUsers] = useState<any[]>([])
@@ -629,9 +632,9 @@ export default function AdminPage() {
 
           {tab === "questions" && (
             <div className="flex gap-2 flex-wrap">
-              <input type="text" placeholder="문제 검색..." value={search} onChange={e => setSearch(e.target.value)}
+              <input type="text" placeholder="문제 검색..." value={search} onChange={e => { setSearch(e.target.value); setQLimit(Q_PAGE) }}
                 className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-64" />
-              <select value={filterYear} onChange={e => setFilterYear(e.target.value)}
+              <select value={filterYear} onChange={e => { setFilterYear(e.target.value); setQLimit(Q_PAGE) }}
                 className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm">
                 <option value="">전체 연도</option>
                 {years.map(y => <option key={y} value={y}>{y}년</option>)}
@@ -677,7 +680,17 @@ export default function AdminPage() {
         ) : errs.questions ? (
           <ErrorBox text={errs.questions} onRetry={fetchQuestions} />
         ) : (
-          renderQuestionTable(filtered)
+          <>
+            {renderQuestionTable(filtered.slice(0, qLimit))}
+            {filtered.length > qLimit && (
+              <div className="text-center mt-4">
+                <button onClick={() => setQLimit(n => n + 300)}
+                  className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50">
+                  더 보기 ({qLimit}/{filtered.length}문제 표시 중)
+                </button>
+              </div>
+            )}
+          </>
         ))}
 
         {/* 🚨 신고 관리 */}
