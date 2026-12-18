@@ -5,7 +5,8 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-18)
-- **운영(main) = `acff5e3` 보안만 배포함** (2026-12-18 13:18, 사용자 승인). 보안 커밋 `952ad2c` + `requireAdmin` is_admin·SQL 기록 `acff5e3`. 데모·디자인은 운영에 없음.
+- **운영(main) = `eb56e51`** = 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포, 사용자 승인). 데모·디자인은 운영에 없음.
+  **되돌리기**(관리자 화면이 잘못되면): 아래 "관리자 쓰기 확인 순서표" 끝.
 - **DB ② 실행함** (2026-12-18 사용자가 SQL 편집기에서, Success). ⑤: a 정책 19개 · b RLS 꺼진 표 0 · c questions_with_meta·top_frequent_topics 만 SELECT · d 관리자 1명 · e anon 수정 0건.
   백업 스키마 `sec_backup_20261218` 남김(③ 되돌리기용).
 - 가지 **`redesign`** = main + 1차 데모·디자인(`477de10`). 미리보기 = https://elemaster-git-redesign-leeosans-projects.vercel.app/ (Vercel 로그인 보호).
@@ -18,6 +19,27 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - anon 키 읽기: admin_users_view·similar_questions·login_history·ai_exams_v2·admins **막힘(401)**, ai_exams 0행·question_reports 0행(관리자만),
   questions 2341·ai_explanations 1913·questions_with_meta 2341·top_frequent_topics 175·question_topics 5322·topic_tags 175 읽힘(예전과 같음), is_admin() = false
 - 로그인한 관리자 화면(회원 목록·문제 수정·신고 처리)·회원 CBT(AI 풀이·신고)는 사용자 확인 필요
+
+## 운영 관리자 화면 배포 확인 (2026-12-18 16:47, 로그인 없이)
+- 푸시 전(로컬, 실제 `checkAdmin` 코드에 로그인 결과만 바꿔 끼움): 로그인 안 함 401 · 일반 회원(is_admin=false·is_admin 오류)·관리자 이메일인데 is_admin=false 403 ·
+  관리자 200(op)·400(빈 그림). 작업 목록 밖(`__proto__`·`constructor`·`toString`·대소문자·공백·빈 값·숫자·배열)·JSON 아님 → 400.
+- 운영: `/api/admin/op`(me·posts.delete·모르는 작업·JSON 아님 모두) 401 · `/api/admin/upload` 401 · GET op 405 · users·delete-user 403 · ai-analysis 401,
+  `/`·`/admin`·`/cbt`·`/cbt/past`·`/cbt/popular`·`/exam-info`·`/community`·`/mypage`·`/login`·`/signup`·`/silgi` 200, `/simulator` 404(아직 없음),
+  `/admin` 의 JS 에 새 오류 글이 들어 있음(새 코드 배포됨).
+
+## 관리자 쓰기 확인 순서표 (사용자, 운영에서 관리자로)
+1. 문제 설정: 한 문제 중요도 바꾸기 → 저장 ✓ → 새로고침해도 그대로 → 원래 값으로. 출제기준변경 체크 → 해제.
+2. 문제 편집([📝 문제]): 보기 하나 고쳐 저장 → 새로고침 확인 → 원래대로. 정답 바꿔 저장 → 원래 정답으로.
+3. 그림 올리기: 문제 편집기 [파일 업로드]에 작은 그림 → 주소 칸이 채워지면 성공 → 저장하지 않고 × (올린 파일은 저장소 exam-images 에 남음).
+4. AI 풀이([🤖 풀이]): "미등록" 문제에 글 쓰고 저장 → 새로고침 뒤 "저장된 풀이 있음" → [삭제] → "미등록".
+5. 신고 처리: 대기 신고가 0건이라 회원 계정으로 CBT 에서 신고 하나 → 관리자 신고 관리 대기 1 → [반려] 또는 [✓ 처리완료] → 대기 0.
+   (신고 카드의 보기를 누르면 그 문제 정답이 바뀜: 시험했으면 원래 정답으로)
+6. 글 삭제: 커뮤니티에 시험 글 + 댓글 하나 → 게시판 관리 [삭제] → 글·댓글이 커뮤니티에서 사라짐(실제 회원 글은 지우지 않음).
+7. 세트 삭제·재생성(**되돌릴 수 없음**: 지금 16세트 960문제가 재생성 뒤 10세트 600문제로 바뀜): 하려면 마지막 세트 삭제 → [전체 재생성] → 10세트·세트당 60.
+- 실패하면: 화면의 오류 글(빨간 글)을 그대로 알려 주기.
+- **되돌리기**(관리자 화면을 `acff5e3` 으로, DB 는 바꾼 것 없음). 가장 빠른 길 = Vercel → Deployments → `acff5e3` 배포 → ⋯ → Instant Rollback(몇 초, git 그대로).
+  git 으로(PowerShell): `Set-Location C:\Users\leewj\elemaster; git switch main; git pull --ff-only; git revert --no-edit eb56e51 14669ac; git push origin main`
+  (redesign 에는 admin-fix 가 들어 있으니 되돌렸다면 redesign 을 main 에 합치기 전에 같이 정리).
 
 ## 결정 (2026-12-18 사용자)
 - 디자인 **B 안 "배관판 작업장"**: 베이지 바탕 #EEE4D2·카드 #FBF7EF·머리 띠 진한 갈색 #3B2616·글 #2B1D10·주황 단추 #F0A04B·링크 #9A4A0C,
@@ -71,11 +93,26 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 | similar_questions | 쓰지 않음 (anon 은 500) | 권한 없음 (⓪-b 에 쓰는 함수가 나오면 남김) |
 - ② 를 main 배포 전에 돌려도 되는 까닭: 지금 운영 코드에서 달라지는 것은 관리자 회원 목록이 비는 것, AI 분석이 새로 만든 풀이를 저장하지 못하는 것(풀이는 나옴) 두 가지뿐.
 
+## 관리자 화면 멈춤 (2026-12-18, 가지 `admin-fix` → 운영 `eb56e51`)
+- 사용자 보고: 운영에서 관리자로 로그인하면 신고 관리·게시판 관리 등이 "불러오는 중" 에서 멈춤 (DB: admins 1명·is_admin() 실행 권한 있음·question_reports 93행).
+- 조사: 관리자 화면은 ② 로 막은 것(admin_users_view·login_history·ai_exams_v2·similar_questions·권한 줄인 뷰)을 브라우저에서 읽지 않음(회원 목록은 이미 서버 경로).
+  화면이 읽는 표는 모두 DB 가 0.1초 안에 답함. 예전 코드는 DB 오류면 빈 목록을 보이지 "불러오는 중" 에 멈추지 않음 →
+  멈춤은 브라우저 쪽: ① 화면 안에서 만든 `<QuestionTable/>` 이 상태가 바뀔 때마다 2341줄 표를 통째로 다시 만듦(헤드리스 Edge 에서 문제 편집기 열기 80초)
+  ② 브라우저 Supabase 클라이언트가 답 없이 기다리는 경우(재현은 못 함). posts·comments 관리자 정책이 없어 글 삭제가 0건으로 끝나던 것도 있음.
+- 고침: 관리자 화면의 읽기·쓰기를 모두 서버 경로 `/api/admin/op`(작업 목록 OPS 만, `checkAdmin` = 세션 + is_admin() 후 service role)·`/api/admin/upload`(그림)로.
+  브라우저 Supabase 클라이언트를 관리자 화면에서 쓰지 않음. 실패·20초 응답 없음 → 탭마다 오류 글 + [다시 시도]. 문제 표는 함수로 그리고 200줄씩 [더 보기].
+  글 삭제는 댓글·추천도 같이, AI 세트 재생성은 새 세트를 넣은 뒤 예전 행 삭제. DB 변경 없음.
+- 확인(로컬 next start + 헤드리스 Edge, CDP 로 /api/admin/* 를 서버 op 코드에 연결해 실제 DB 읽기, 쓰기는 누르지 않음·없는 id 로만):
+  6개 탭·문제 편집기·AI 풀이 편집기·신고 전체 93·세트 1(60문제)·주제 펼치기 모두 로딩 끝남, 서버 실패·응답 없음(20초)·관리자 확인 실패 때 오류 글.
+  같은 조작 시간(헤드리스, 화면 멈춤 포함) 옛→새: 문제 편집기 열기 80초→0.2초, 문제 탭 17.7초→0.14초, 신고 전체 5.5초→0.3초.
+- 쓰기(문제·정답 저장, 신고 처리, AI 풀이 저장·삭제, 세트 삭제·재생성, 그림 올리기, 글 삭제)는 운영에서 관리자가 직접 확인해야 함.
+
 ## 할 일
 - [x] DB ② 실행·⑤ 확인 (2026-12-18)
 - [x] 보안만 운영 배포 `acff5e3` + 로그인 없이 확인 (2026-12-18)
-- [ ] 운영에서 로그인한 관리자·회원 화면 확인 (사용자)
-- [ ] 2차: posts·comments 에 관리자 정책(`is_admin()`)을 같은 방식(백업 → 변경 → 확인, 되돌리기)으로 더함 (2026-12-18 사용자 결정)
+- [x] 관리자 화면 서버 경로 운영 배포 `eb56e51` + 로그인 없이 확인 (2026-12-18 16:47)
+- [ ] 운영에서 관리자 쓰기 확인 (사용자, 위 순서표) · 회원 CBT(AI 풀이·신고) 확인
+- [ ] 2차: posts·comments 에 관리자 정책(`is_admin()`)을 같은 방식(백업 → 변경 → 확인, 되돌리기)으로 더함 — 관리자 화면은 이제 서버 경로라 화면에는 필요 없음, 필요한지 다시 판단 (2026-12-18 사용자 결정)
 - [ ] 미리보기 `/simulator?diag=1` 세 줄 "맞음" + [시뮬레이터 열기]로 실제 로딩 확인 ("br, br" 이면 멈추고 보고)
 - [ ] DB: `sim_feedback` 표 만들기 (SQL ④, 승인 뒤) — 만들기 전에는 의견 보내기가 "저장하지 못했습니다"
 - [ ] 로그인 화면(CBT 문제 풀기·결과·나의 학습·관리자) 새 색 확인 — 미리보기에서 사용자
@@ -83,6 +120,9 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [ ] 공개문제 도면(빌드의 `problems/`)을 공개 데모에 넣어도 되는지 확인
 
 ## 작업 환경
+- **임시 폴더를 지울 때 연결(심볼릭 링크·junction)을 따라가지 않는다**(2026-12-18: 비교용 worktree 의 `node_modules` junction 을 `git worktree remove --force` 로 지우다
+  본 저장소 `node_modules` 가 비어 `npm ci` 로 다시 설치). 링크를 먼저 링크만 지우고(`cmd /c rmdir 링크`), 남은 링크가 없음을 확인한 뒤 폴더를 지운다.
+  임시 작업 폴더에는 되도록 링크 대신 따로 `npm ci`.
 - 저장소 `C:\Users\leewj\elemaster` (바탕 화면 `elemaster` 는 옛 복사본, 쓰지 않음). `.env.local` 은 git 제외(옛 복사본에서 복사).
 - `npm ci` → `npx tsc --noEmit` → `npx next build`. 로컬 확인 `npx next start -p 3123`(확인 뒤 끔).
 - Supabase CLI·Vercel CLI 없음. RLS 정책 원문은 PostgREST 로 못 읽어서 사용자가 SQL 편집기에서 SELECT 를 돌려 준다.
