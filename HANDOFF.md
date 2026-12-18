@@ -5,12 +5,12 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-18)
-- **운영(main) = `eb56e51`** = 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포, 사용자 승인). 데모·디자인은 운영에 없음.
-  **되돌리기**(관리자 화면이 잘못되면): 아래 "관리자 쓰기 확인 순서표" 끝.
+- **운영(main) = `ce2c9eb`** = 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포) + **1차 데모·디자인 B(`477de10`, 19:58 푸시·19:59 배포, 사용자 "배포까지해줘")**.
+  확인은 아래 "운영 1차 데모·디자인 배포 확인". **되돌리기**: 데모·디자인만 = Vercel Instant Rollback 으로 `eb56e51` 배포, 관리자 화면까지 = 아래 "관리자 쓰기 확인 순서표" 끝.
 - **DB ② 실행함** (2026-12-18 사용자가 SQL 편집기에서, Success). ⑤: a 정책 19개 · b RLS 꺼진 표 0 · c questions_with_meta·top_frequent_topics 만 SELECT · d 관리자 1명 · e anon 수정 0건.
   백업 스키마 `sec_backup_20261218` 남김(③ 되돌리기용).
-- 가지 **`redesign`** = main + 1차 데모·디자인(`477de10`). 미리보기 = https://elemaster-git-redesign-leeosans-projects.vercel.app/ (Vercel 로그인 보호).
-  **1차 나머지(데모·디자인)는 사용자가 미리보기를 본 뒤 정함.** DB ④ `sim_feedback` 표도 그때.
+- 가지 `redesign` = main 과 같음(빨리감기). 미리보기 = https://elemaster-git-redesign-leeosans-projects.vercel.app/ (Vercel 로그인 보호).
+  **DB ④ `sim_feedback` 표는 아직 안 만듦**(사용자 승인 뒤) → 그 전까지 운영 [의견 보내기]는 "저장하지 못했습니다(의견 표 준비 중일 수 있음)".
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동 + posts·comments 관리자 정책.
 
 ## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
@@ -26,6 +26,17 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - 운영: `/api/admin/op`(me·posts.delete·모르는 작업·JSON 아님 모두) 401 · `/api/admin/upload` 401 · GET op 405 · users·delete-user 403 · ai-analysis 401,
   `/`·`/admin`·`/cbt`·`/cbt/past`·`/cbt/popular`·`/exam-info`·`/community`·`/mypage`·`/login`·`/signup`·`/silgi` 200, `/simulator` 404(아직 없음),
   `/admin` 의 JS 에 새 오류 글이 들어 있음(새 코드 배포됨).
+
+## 운영 1차 데모·디자인 배포 확인 (2026-12-18 19:59, 로그인 없이)
+- 사용자 "배포까지해줘" → 배포 전 `redesign`(`ce2c9eb`)에서 `tsc` 0·`next build` 통과, 로컬 `next start` 페이지 15개 200·sim-feedback·admin/op 401·데모 세 파일 `Content-Encoding: br` 한 번·길이 = 파일 크기.
+  미리보기는 Vercel 로그인 보호 + Chrome 미연결이라 Claude 가 열지 못함 → "br, br" 확인은 운영 배포 직후 같은 방법으로 함(나오면 멈추고 보고하기로).
+- `main` 빨리감기 `eb56e51 → ce2c9eb` 푸시 19:58, 운영 `/simulator` 200 = 19:59.
+- 운영 헤더: `webgl.wasm.br`·`webgl.data.br`·`webgl.framework.js.br` 모두 `Content-Encoding: br`(**"br, br" 아님**)·형식 맞음·1년 캐시, 받은 바이트 = 저장소 파일(cmp 같음).
+  `webgl.loader.js` 는 Vercel 이 스스로 br 압축(정상, 브라우저가 풂).
+- 운영 `/simulator?diag=1`(헤드리스 Edge 화면 글): **"맞음" 세 줄**(wasm·framework·data).
+- 헤드리스 Edge(swiftshader)로 `/simulator/build124/index.html` → `ELEMASTER_SIM_READY`(Unity 인스턴스 만들어짐, 콘솔 오류 0). 실제 그래픽·조작은 사용자가 PC 브라우저에서 확인.
+- 운영 페이지 `/`·`/cbt`·`/cbt/past`·`/cbt/popular`·`/cbt/start`·`/exam-info`·`/community`·`/login`·`/signup`·`/silgi`·`/mypage`·`/admin`·`/simulator`·`/sitemap.xml` 200,
+  `/api/admin/op`·`/api/admin/upload`·`/api/sim-feedback`·`/api/ai-analysis` 401, `/api/admin/users` 403.
 
 ## 관리자 쓰기 확인 순서표 (사용자, 운영에서 관리자로)
 1. 문제 설정: 한 문제 중요도 바꾸기 → 저장 ✓ → 새로고침해도 그대로 → 원래 값으로. 출제기준변경 체크 → 해제.
@@ -113,11 +124,13 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [x] 관리자 화면 서버 경로 운영 배포 `eb56e51` + 로그인 없이 확인 (2026-12-18 16:47)
 - [ ] 운영에서 관리자 쓰기 확인 (사용자, 위 순서표) · 회원 CBT(AI 풀이·신고) 확인
 - [ ] 2차: posts·comments 에 관리자 정책(`is_admin()`)을 같은 방식(백업 → 변경 → 확인, 되돌리기)으로 더함 — 관리자 화면은 이제 서버 경로라 화면에는 필요 없음, 필요한지 다시 판단 (2026-12-18 사용자 결정)
-- [ ] 미리보기 `/simulator?diag=1` 세 줄 "맞음" + [시뮬레이터 열기]로 실제 로딩 확인 ("br, br" 이면 멈추고 보고)
+- [x] 1차 데모·디자인 운영 배포 `ce2c9eb` + 운영 `/simulator?diag=1` 세 줄 "맞음"·헤드리스 Unity 준비 신호 (2026-12-18 19:59)
+- [ ] 운영 `/simulator` [시뮬레이터 열기]를 PC 브라우저에서 눌러 실제 화면·조작 확인 (사용자)
 - [ ] DB: `sim_feedback` 표 만들기 (SQL ④, 승인 뒤) — 만들기 전에는 의견 보내기가 "저장하지 못했습니다"
-- [ ] 로그인 화면(CBT 문제 풀기·결과·나의 학습·관리자) 새 색 확인 — 미리보기에서 사용자
+- [ ] 로그인 화면(CBT 문제 풀기·결과·나의 학습·관리자) 새 색 확인 — 운영에서 사용자
+- [ ] Vercel 요금제(Hobby·Pro) 결정 — 데모 한 번 열 때 약 13.9MB 전송(1년 캐시라 같은 브라우저 다시 열 때는 거의 0)
 - [ ] 2차: 나머지 페이지 + `media_links` 표(종류·주소·영상 id·제목·출처·설명·공개·순서, 연결 = 종목·과목·문제·주제(topic_tags)·실기 번호; 읽기 = 공개된 것 누구나, 쓰기 = 관리자) + 관리자 "자료 관리" 탭 + 자료실 + 문제 화면 관련 영상
-- [ ] 공개문제 도면(빌드의 `problems/`)을 공개 데모에 넣어도 되는지 확인
+- [ ] 공개문제 도면(빌드의 `problems/`)을 공개 데모에 넣어도 되는지 확인 — **2026-12-18 19:59 부터 운영에 공개됨**(`/simulator/build124/problems/01/` 4장). 안 되면 그 폴더를 빼고 다시 배포
 
 ## 작업 환경
 - **임시 폴더를 지울 때 연결(심볼릭 링크·junction)을 따라가지 않는다**(2026-12-18: 비교용 worktree 의 `node_modules` junction 을 `git worktree remove --force` 로 지우다
