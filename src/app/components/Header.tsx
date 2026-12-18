@@ -29,10 +29,9 @@ export default function Header() {
   const isAdmin = user?.email === ADMIN_EMAIL
   const name = user ? (user.user_metadata?.name || user.email?.split("@")[0]) : ""
 
-  // 메뉴 (2026-12-18 디자인 B: 이모지 빼고 글만, 링크·순서는 그대로 + 시뮬레이터 데모)
+  // 메뉴 (2026-12-18 디자인 B: 이모지 빼고 글만, 링크·순서는 그대로 + 시뮬레이터 데모. 같은 날 기존 2D 실기 시뮬레이터(/silgi) 지움)
   const NAV: { href: string; label: string; match: string }[] = [
     { href: "/cbt/past?exam=1", label: "필기 CBT", match: "/cbt" },
-    { href: "/silgi", label: "실기", match: "/silgi" },
     { href: "/simulator", label: "시뮬레이터", match: "/simulator" },
     { href: "/electrician", label: "전기기능사", match: "/electrician" },
     { href: "/sobang", label: "소방기사", match: "/sobang" },

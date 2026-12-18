@@ -9,7 +9,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/cbt`,            priority: 0.9, lastModified: now, changeFrequency: 'weekly' },
     { url: `${base}/cbt/past`,       priority: 0.9, lastModified: now, changeFrequency: 'weekly' },
     { url: `${base}/cbt/popular`,    priority: 0.8, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/silgi`,          priority: 0.9, lastModified: now, changeFrequency: 'monthly' },
     { url: `${base}/simulator`,      priority: 0.9, lastModified: now, changeFrequency: 'weekly' },
     { url: `${base}/exam-info`,      priority: 0.7, lastModified: now, changeFrequency: 'monthly' },
     { url: `${base}/calculator`,     priority: 0.7, lastModified: now, changeFrequency: 'monthly' },

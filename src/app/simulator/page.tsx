@@ -127,7 +127,6 @@ export default function SimulatorPage() {
 
         <section className="mt-10 border-t border-line pt-5 text-[14px] text-muted leading-relaxed">
           <p>원작: CraftsMan (희채의 전기교실 · 정희채). 원작자의 허락을 받아 전기기능장 판넬에 맞게 확장하고 있습니다.</p>
-          <p className="mt-1">로그인 후 쓰는 기존 2D 실기 시뮬레이터는 <Link href="/silgi" className="text-rust underline underline-offset-2">실기</Link> 메뉴에 그대로 있습니다.</p>
         </section>
       </div>
     </main>

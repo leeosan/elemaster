@@ -1,12 +1,15 @@
+import { Fragment } from "react"
+import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
+
 export default function ExamInfoPage() {
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-8">
       <div className="max-w-2xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-800 mb-6">📋 시험 정보</h1>
 
-        {/* 2026 시험 일정 */}
+        {/* 시험 일정: 날짜는 src/lib/exam-schedule.ts 한 곳 (다음 해에는 그 파일만 고침) */}
         <div className="bg-white rounded-2xl shadow p-6 mb-5">
-          <h2 className="text-lg font-bold text-gray-800 mb-4">📅 2026년 전기기능장 시험 일정</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-4">📅 {EXAM_YEAR}년 전기기능장 시험 일정</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -18,36 +21,21 @@ export default function ExamInfoPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                <tr className="bg-blue-50/40">
-                  <td colSpan={4} className="px-3 py-2 text-xs font-bold text-blue-700">제79회 (상반기)</td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-3 font-semibold text-gray-700">필기</td>
-                  <td className="px-3 py-3 text-center text-gray-600">1.6 ~ 1.9</td>
-                  <td className="px-3 py-3 text-center text-gray-600">1.24 ~ 1.30</td>
-                  <td className="px-3 py-3 text-center text-gray-400">-</td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-3 font-semibold text-gray-700">실기</td>
-                  <td className="px-3 py-3 text-center text-gray-600">2.2 ~ 2.5</td>
-                  <td className="px-3 py-3 text-center text-gray-600">3.14 ~ 4.1</td>
-                  <td className="px-3 py-3 text-center text-gray-600 font-semibold">4.17</td>
-                </tr>
-                <tr className="bg-blue-50/40">
-                  <td colSpan={4} className="px-3 py-2 text-xs font-bold text-blue-700">제80회 (하반기)</td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-3 font-semibold text-gray-700">필기</td>
-                  <td className="px-3 py-3 text-center text-gray-600">6.8 ~ 6.11</td>
-                  <td className="px-3 py-3 text-center text-gray-600">6.27 ~ 7.2</td>
-                  <td className="px-3 py-3 text-center text-gray-400">-</td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-3 font-semibold text-gray-700">실기</td>
-                  <td className="px-3 py-3 text-center text-gray-600">7.27 ~ 7.30</td>
-                  <td className="px-3 py-3 text-center text-gray-600">8.29 ~ 9.16</td>
-                  <td className="px-3 py-3 text-center text-gray-600 font-semibold">10.2</td>
-                </tr>
+                {EXAM_SCHEDULE.map((r, i) => (
+                  <Fragment key={i}>
+                    {(i === 0 || EXAM_SCHEDULE[i - 1].round !== r.round) && (
+                      <tr className="bg-blue-50/40">
+                        <td colSpan={4} className="px-3 py-2 text-xs font-bold text-blue-700">{r.round}</td>
+                      </tr>
+                    )}
+                    <tr>
+                      <td className="px-3 py-3 font-semibold text-gray-700">{r.kind}</td>
+                      <td className="px-3 py-3 text-center text-gray-600">{r.apply}</td>
+                      <td className="px-3 py-3 text-center text-gray-600">{r.exam}</td>
+                      <td className={`px-3 py-3 text-center text-gray-600${r.kind === "실기" ? " font-semibold" : ""}`}>{r.result}</td>
+                    </tr>
+                  </Fragment>
+                ))}
               </tbody>
             </table>
           </div>

@@ -115,7 +115,7 @@ export default async function Home() {
       </Section>
 
       <Section no="02" title="실기">
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-2 gap-4">
           <Link href="/simulator" className="group bg-paper border border-line rounded overflow-hidden hover:border-wood">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/home/sim_conduit.webp" width={800} height={417} alt="시뮬레이터 배관 작업 화면" className="block w-full h-40 object-cover" />
@@ -127,14 +127,6 @@ export default async function Home() {
               <p className="mt-1.5 text-[14px] leading-relaxed">공개문제를 ① 제어판 스케치부터 ⑦ 시운전·채점까지 단계별로 연습합니다.</p>
               <p className="mt-2 text-[13px] text-muted">PC 크롬·엣지 권장 · 약 13MB · 로그인 없이 · 의견 보내기</p>
             </div>
-          </Link>
-          <Link href="/silgi" className="group bg-paper border border-line rounded p-4 hover:border-wood flex flex-col">
-            <div className="flex items-center gap-2">
-              <h3 className="text-[17px] font-bold group-hover:text-rust">실기 시뮬레이터 (2D)</h3>
-              <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded border border-line text-muted">로그인</span>
-            </div>
-            <p className="mt-1.5 text-[14px] leading-relaxed">기존 실기 시뮬레이터입니다. 진행 상황이 계정에 저장됩니다.</p>
-            <span className="mt-auto pt-3 text-[14px] text-rust font-semibold">열기 →</span>
           </Link>
           <Link href="/electrician/silgi" className="group bg-paper border border-line rounded p-4 hover:border-wood flex flex-col">
             <h3 className="text-[17px] font-bold group-hover:text-rust">전기기능사 실기 · CraftsMan</h3>

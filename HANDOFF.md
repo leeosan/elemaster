@@ -13,6 +13,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   **DB ④ `sim_feedback` 표는 아직 안 만듦**(사용자 승인 뒤) → 그 전까지 운영 [의견 보내기]는 "저장하지 못했습니다(의견 표 준비 중일 수 있음)".
 - **필기 문제 공개 범위 = 2018년까지, 2019년부터 관리자만** (2026-12-18 사용자). 코드(`af7be57`, 운영 21:41)는 화면·AI 분석이 같은 기준으로 거름(아래 절).
   **실제로 막는 DB ⑥(`docs/db/2026-12-18-public-years.sql`)은 아직 안 함** → 그 전까지 anon 키로 2019 이후 836문제가 읽힘. ⓪ 확인 결과를 사용자에게 받은 뒤 최종 ① 승인.
+- **시험 일정 2027(제81·82회) + 기존 2D 실기 시뮬레이터(`/silgi`) 지움** (2026-12-18 사용자, 가지 `redesign`, **운영 미배포** = 승인 뒤 main 빨리감기). 아래 절.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동 + posts·comments 관리자 정책.
 
 ## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
@@ -57,6 +58,19 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - 운영 배포 `af7be57`(main 빨리감기, 21:40 푸시·21:41 반영, 사용자 허락): 첫 화면 1,505문제·2006~2018, 페이지 11개 200, ai-analysis·admin/op·sim-feedback 401,
   데모 wasm `Content-Encoding: br`, `/cbt/start`·`/mypage` JS 에 새 안내 글 있음. **DB ⑥ 전이라 anon 키로는 아직 836문제가 읽힘.**
 
+## 시험 일정 2027 + 기존 2D 시뮬레이터 지움 (2026-12-18)
+- 사용자: "시험일정을 2027년 기준으로, 코드 구조는 그대로 일정 데이터만" + "기존 2D 시뮬레이터는 삭제". 이 사이트 저장소만 해당(Unity 앱 `D:\Unity\ElecMasterSim` 에는 일정·D-day 없음, 찾아봄).
+- 일정이 있던 곳(찾기): `src/lib/exam-schedule.ts`(2026, 79·80회, 첫 화면 04 가 읽음) · `src/app/exam-info/page.tsx`(**같은 날짜를 JSX 에 직접 적음**, "2026년", 제79·80회) ·
+  `src/app/page.tsx`(04 표, `EXAM_YEAR`·`EXAM_SCHEDULE` 을 읽음) · `layout.tsx` 설명 글("시험 일정", 날짜 없음). **D-day·남은 날 계산은 사이트 어디에도 없음**, 사이트에 시험(테스트) 도구도 없음.
+- 고침: `exam-schedule.ts` = 2027 (`EXAM_YEAR = 2027`), 제81회(상반기)·제82회(하반기) 필기·실기 4줄, 줄마다 `// 큐넷 확인 필요`, 머리 주석에 출처(2027년도 국가기술자격검정 시행공고, 2차 자료 기준).
+  합격발표 칸 = 필기 발표 / 실기 최종 발표 "1차 · 2차". `exam-info` 표는 이 자료를 읽게 바꿈(모양 같음) → **다음 해에는 `exam-schedule.ts` 만 고침**. 자료 형식(`ExamRow`)·첫 화면 표는 그대로.
+- D-day 시험(2026-12-31 → 2027-01-01, 회차 넘어감): D-day 계산 코드가 없어 더할 시험이 없음 → 하지 않음(필요하면 D-day 표시와 시험을 함께 새로 만들어야 함).
+- 2D 시뮬레이터 지움: `src/app/silgi/page.tsx`·`src/app/api/silgi/simulator/[id]/route.ts`·`src/private/silgi/`(simulator1.html 860KB·elemaster-bridge.js), 머리 띠 "실기" 메뉴,
+  첫 화면 02 의 "실기 시뮬레이터 (2D)" 카드(02 는 두 칸으로), `/simulator` 아래 2D 안내 줄, sitemap `/silgi`. `next.config.ts` 에 `/silgi` → `/simulator` 영구 이동(308).
+  **DB 표 `simulator_progress`(2D 진행 저장)는 그대로 둠**(지우려면 따로 SELECT·되돌리기 SQL 뒤). `/electrician/silgi`·`/sobang/silgi`(다른 종목 안내 쪽)는 그대로.
+- 확인: `tsc` 0·`next build` 통과·바꾼 파일 새 lint 없음, 로컬 `next start`: 첫 화면·시험정보 "2027년", 81·82회 날짜 위와 같음·79·80회 0, 모든 쪽 `href="/silgi"` 0,
+  `/silgi` 308 → `/simulator`, `/api/silgi/simulator/phase1-main` 404, sitemap 에 silgi 없음, `/`·`/exam-info`·`/simulator`·`/cbt`·`/electrician/silgi`·`/sobang/silgi` 200.
+
 ## 관리자 쓰기 확인 순서표 (사용자, 운영에서 관리자로)
 1. 문제 설정: 한 문제 중요도 바꾸기 → 저장 ✓ → 새로고침해도 그대로 → 원래 값으로. 출제기준변경 체크 → 해제.
 2. 문제 편집([📝 문제]): 보기 하나 고쳐 저장 → 새로고침 확인 → 원래대로. 정답 바꿔 저장 → 원래 정답으로.
@@ -92,7 +106,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - 관리자 이메일 상수는 `src/lib/admin.ts` 한 곳으로 모음(화면 표시용, 실제 권한은 서버·RLS).
 - 확인: `npx tsc --noEmit` 0, `npx next build` 통과, 로컬 `next start` 에서 로그인 없이 부르면 delete-user 403·users 403·ai-analysis 401.
   로그인한 관리자·회원으로의 확인은 미리보기에서 사용자가 한다(관리자 회원 목록이 보이는지, CBT AI 풀이가 나오는지).
-- 저장소가 GitHub 에 **공개**라 코드의 관리자 이메일·`src/private/` 도 누구나 볼 수 있음(보안 경계는 서버·RLS 로 둬야 함).
+- 저장소가 GitHub 에 **공개**라 코드의 관리자 이메일도 누구나 볼 수 있음(보안 경계는 서버·RLS 로 둬야 함). `src/private/`(2D 시뮬레이터)는 2026-12-18 지움(git 기록에는 남음).
 
 ## 1차 ②③ 한 것 (2026-12-18)
 - 데모: `public/simulator/build124/` (build124 의 Build 4개·problems/01 4장 해시 같음, 13.9MB) + 틀 `index.html`(화면 가득, 알림창 대신 글, 준비·오류를 부모에 postMessage).
@@ -148,6 +162,9 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [ ] DB: `sim_feedback` 표 만들기 (SQL ④, 승인 뒤) — 만들기 전에는 의견 보내기가 "저장하지 못했습니다"
 - [ ] 로그인 화면(CBT 문제 풀기·결과·나의 학습·관리자) 새 색 확인 — 운영에서 사용자
 - [ ] Vercel 요금제(Hobby·Pro) 결정 — 데모 한 번 열 때 약 13.9MB 전송(1년 캐시라 같은 브라우저 다시 열 때는 거의 0)
+- [ ] 시험 일정 2027 + 2D 시뮬레이터 지움 운영 배포 (사용자 승인 뒤 main 빨리감기)
+- [ ] 2027 일정을 큐넷 원본 공고로 확인 (`src/lib/exam-schedule.ts` 의 "큐넷 확인 필요" 지우기)
+- [ ] DB 표 `simulator_progress`(지운 2D 시뮬레이터 진행 저장) 정리할지 결정
 - [ ] DB ⑥ 공개 범위(2018까지): 사용자 ⓪ 확인 결과 → 최종 ① 승인 → 실행 → ③ 확인(anon 1505·2019 이후 0), Claude 가 anon 키로도 확인
 - [ ] 2차: 나머지 페이지 + `media_links` 표(종류·주소·영상 id·제목·출처·설명·공개·순서, 연결 = 종목·과목·문제·주제(topic_tags)·실기 번호; 읽기 = 공개된 것 누구나, 쓰기 = 관리자) + 관리자 "자료 관리" 탭 + 자료실 + 문제 화면 관련 영상
 - [ ] 공개문제 도면(빌드의 `problems/`)을 공개 데모에 넣어도 되는지 확인 — **2026-12-18 19:59 부터 운영에 공개됨**(`/simulator/build124/problems/01/` 4장). 안 되면 그 폴더를 빼고 다시 배포
