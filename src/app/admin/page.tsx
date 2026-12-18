@@ -1,7 +1,6 @@
 "use client"
 import React, { useState, useEffect } from "react"
-import { createClient } from "@/lib/supabase"
-import { ADMIN_EMAIL } from "@/lib/admin"
+import { adminOp, adminUsers, adminDeleteUser, adminUpload, AdminApiError, errText } from "./adminApi"
 import { useRouter } from "next/navigation"
 
 
@@ -17,6 +16,10 @@ export default function AdminPage() {
   const [tab, setTab] = useState("questions")
   const [authorized, setAuthorized] = useState(false)
   const [loading, setLoading] = useState(true)
+  // 2026-12-18: 관리자 화면은 서버 경로(/api/admin/*)로만 읽고 쓴다. 탭마다 불러오기 오류 글(null = 없음)
+  const [errs, setErrs] = useState<Record<string, string | null>>({})
+  const setErr = (k: string, v: string | null) => setErrs(prev => ({ ...prev, [k]: v }))
+  const [authError, setAuthError] = useState<string | null>(null)
   const [questions, setQuestions] = useState<any[]>([])
   const [saving, setSaving] = useState<any>(null)
   const [search, setSearch] = useState("")
@@ -68,9 +71,13 @@ export default function AdminPage() {
 
   useEffect(() => {
     const checkAuth = async () => {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user || user.email !== ADMIN_EMAIL) { router.replace("/"); return }
+      try {
+        await adminOp("me")
+      } catch (e) {
+        if (e instanceof AdminApiError && (e.status === 401 || e.status === 403)) { router.replace("/"); return }
+        setAuthError(errText(e))
+        return
+      }
       setAuthorized(true)
       fetchQuestions()
       fetchPendingCount()
@@ -79,50 +86,36 @@ export default function AdminPage() {
   }, [])
 
   const fetchPendingCount = async () => {
-    const supabase = createClient()
-    const { count } = await supabase.from("question_reports")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "pending")
-    setPendingCount(count || 0)
+    try { setPendingCount(await adminOp<number>("reports.pendingCount")) } catch { /* 탭 글자의 숫자만: 실패하면 그대로 둔다(신고 탭이 오류를 보임) */ }
   }
 
   const fetchQuestions = async () => {
-    const supabase = createClient()
-    let allData: any[] = []
-    let from = 0
-    while (true) {
-      const { data, error } = await supabase.from("questions")
-        .select("id, question_number, question_text, year, round, subject, is_deprecated, importance")
-        .order("year", { ascending: false }).order("round").order("question_number")
-        .range(from, from + 999)
-      if (error || !data || data.length === 0) break
-      allData = [...allData, ...data]
-      if (data.length < 1000) break
-      from += 1000
+    setLoading(true)
+    setErr("questions", null)
+    try {
+      const allData = await adminOp<any[]>("questions.list", {}, 30000)
+      setQuestions(allData)
+      const uniqueYears = [...new Set(allData.map((q: any) => q.year))].sort((a, b) => b - a)
+      setYears(uniqueYears)
+    } catch (e) {
+      setErr("questions", "문제 목록을 불러오지 못했습니다: " + errText(e))
+    } finally {
+      setLoading(false)
     }
-    setQuestions(allData)
-    const uniqueYears = [...new Set(allData.map((q: any) => q.year))].sort((a, b) => b - a)
-    setYears(uniqueYears)
-    setLoading(false)
   }
 
   // 🚨 신고 목록 + 해당 문제 정보 조회
   const fetchReports = async () => {
     setReportsLoading(true)
-    const supabase = createClient()
-    let query = supabase.from("question_reports").select("*").order("created_at", { ascending: false })
-    if (reportFilter === "pending") query = query.eq("status", "pending")
-    const { data: rData } = await query
-    const reportList = rData || []
-    if (reportList.length === 0) { setReports([]); setReportsLoading(false); fetchPendingCount(); return }
-
-    const ids = [...new Set(reportList.map((r: any) => r.question_id))]
-    const { data: qData } = await supabase.from("questions")
-      .select("id, year, round, question_number, question_text, option_1, option_2, option_3, option_4, answer, image_url")
-      .in("id", ids)
-    const qMap = new Map((qData || []).map((q: any) => [q.id, q]))
-    setReports(reportList.map((r: any) => ({ ...r, question: qMap.get(r.question_id) })))
-    setReportsLoading(false)
+    setErr("reports", null)
+    try {
+      setReports(await adminOp<any[]>("reports.list", { filter: reportFilter }))
+    } catch (e) {
+      setReports([])
+      setErr("reports", "신고 목록을 불러오지 못했습니다: " + errText(e))
+    } finally {
+      setReportsLoading(false)
+    }
     fetchPendingCount()
   }
 
@@ -134,9 +127,8 @@ export default function AdminPage() {
   const fixAnswer = async (report: any, newAnswer: number) => {
     if (!confirm(`이 문제의 정답을 ${newAnswer}번으로 수정하시겠습니까?`)) return
     setReportSaving(report.id)
-    const supabase = createClient()
-    const { error } = await supabase.from("questions").update({ answer: newAnswer }).eq("id", report.question_id)
-    if (error) { alert("정답 수정 실패: " + error.message); setReportSaving(null); return }
+    try { await adminOp("questions.update", { id: report.question_id, patch: { answer: newAnswer } }) }
+    catch (e) { alert("정답 수정 실패: " + errText(e)); setReportSaving(null); return }
     // 신고 목록 내 문제 정보 갱신 (같은 question_id 신고 모두)
     setReports(prev => prev.map(r =>
       r.question_id === report.question_id && r.question
@@ -150,13 +142,8 @@ export default function AdminPage() {
   // 🚨 신고 상태 변경 (처리완료 / 반려)
   const resolveReport = async (report: any, status: "resolved" | "rejected", note?: string) => {
     setReportSaving(report.id)
-    const supabase = createClient()
-    const { error } = await supabase.from("question_reports").update({
-      status,
-      admin_note: note || null,
-      resolved_at: new Date().toISOString(),
-    }).eq("id", report.id)
-    if (error) { alert("처리 실패: " + error.message); setReportSaving(null); return }
+    try { await adminOp("reports.update", { id: report.id, status, note: note || null }) }
+    catch (e) { alert("처리 실패: " + errText(e)); setReportSaving(null); return }
     if (reportFilter === "pending") {
       setReports(prev => prev.filter(r => r.id !== report.id))
     } else {
@@ -172,12 +159,16 @@ export default function AdminPage() {
     setAiEditId(questionId)
     setAiEditLoading(true)
     setAiEditContent("")
-    const supabase = createClient()
-    const { data } = await supabase.from("ai_explanations")
-      .select("content").eq("question_id", questionId).maybeSingle()
-    setAiEditContent(data?.content || "")
-    setAiEditExists(!!data?.content)
-    setAiEditLoading(false)
+    setErr("aiEdit", null)
+    try {
+      const data = await adminOp<{ content: string }>("aiExplanation.get", { questionId })
+      setAiEditContent(data.content || "")
+      setAiEditExists(!!data.content)
+    } catch (e) {
+      setErr("aiEdit", "AI 풀이를 불러오지 못했습니다: " + errText(e))
+    } finally {
+      setAiEditLoading(false)
+    }
   }
 
   // ✏️ AI 풀이 저장 (등록/수정)
@@ -185,14 +176,9 @@ export default function AdminPage() {
     if (aiEditId === null) return
     if (!aiEditContent.trim()) { alert("풀이 내용을 입력해주세요."); return }
     setAiEditSaving(true)
-    const supabase = createClient()
-    const { error } = await supabase.from("ai_explanations").upsert({
-      question_id: aiEditId,
-      content: aiEditContent.trim(),
-      created_at: new Date().toISOString(),
-    }, { onConflict: "question_id" })
+    try { await adminOp("aiExplanation.save", { questionId: aiEditId, content: aiEditContent.trim() }) }
+    catch (e) { setAiEditSaving(false); alert("저장 실패: " + errText(e)); return }
     setAiEditSaving(false)
-    if (error) { alert("저장 실패: " + error.message); return }
     setAiEditExists(true)
     alert("AI 풀이가 저장되었습니다. 사용자 화면에서 이 풀이가 우선 표시됩니다.")
   }
@@ -202,10 +188,9 @@ export default function AdminPage() {
     if (aiEditId === null) return
     if (!confirm("이 문제의 저장된 AI 풀이를 삭제하시겠습니까?\n삭제하면 사용자 화면에서 다시 AI가 자동 생성합니다.")) return
     setAiEditSaving(true)
-    const supabase = createClient()
-    const { error } = await supabase.from("ai_explanations").delete().eq("question_id", aiEditId)
+    try { await adminOp("aiExplanation.delete", { questionId: aiEditId }) }
+    catch (e) { setAiEditSaving(false); alert("삭제 실패: " + errText(e)); return }
     setAiEditSaving(false)
-    if (error) { alert("삭제 실패: " + error.message); return }
     setAiEditContent("")
     setAiEditExists(false)
     alert("삭제되었습니다.")
@@ -226,6 +211,8 @@ export default function AdminPage() {
         </div>
         {aiEditLoading ? (
           <p className="text-xs text-gray-400 text-center py-6">불러오는 중...</p>
+        ) : errs.aiEdit ? (
+          <p role="alert" className="text-xs text-red-700 text-center py-6 break-words">{errs.aiEdit}</p>
         ) : (
           <>
             <textarea value={aiEditContent} onChange={e => setAiEditContent(e.target.value)}
@@ -257,26 +244,21 @@ export default function AdminPage() {
     setQEditId(questionId)
     setQEditLoading(true)
     setQEditData(null)
-    const supabase = createClient()
-    const { data } = await supabase.from("questions")
-      .select("id, question_text, option_1, option_2, option_3, option_4, answer, image_url")
-      .eq("id", questionId).single()
-    setQEditData(data || null)
-    setQEditLoading(false)
+    setErr("qEdit", null)
+    try {
+      setQEditData(await adminOp("questions.get", { id: questionId }))
+    } catch (e) {
+      setErr("qEdit", "문제를 불러오지 못했습니다: " + errText(e))
+    } finally {
+      setQEditLoading(false)
+    }
   }
 
   // ✏️ 이미지 파일 업로드 → exam-images 버킷 → public URL 반환 (공용)
   const uploadToBucket = async (file: File): Promise<string | null> => {
-    const supabase = createClient()
-    let ext = (file.name.split(".").pop() || "png").toLowerCase()
-    if (!["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) ext = "png"
-    const path = `nu_edit_${qEditId}_${Date.now()}_${Math.floor(Math.random()*1000)}.${ext}`
-    const { error: upErr } = await supabase.storage.from("exam-images").upload(path, file, {
-      cacheControl: "3600", upsert: true, contentType: file.type || `image/${ext}`,
-    })
-    if (upErr) { alert("이미지 업로드 실패: " + upErr.message); return null }
-    const { data: pub } = supabase.storage.from("exam-images").getPublicUrl(path)
-    return pub.publicUrl
+    if (qEditId === null) return null
+    try { return await adminUpload(file, qEditId) }
+    catch (e) { alert("이미지 업로드 실패: " + errText(e)); return null }
   }
 
   // ✏️ 문제 이미지 업로드
@@ -301,18 +283,18 @@ export default function AdminPage() {
   const saveQuestionEdit = async () => {
     if (qEditId === null || !qEditData) return
     setQEditSaving(true)
-    const supabase = createClient()
-    const { error } = await supabase.from("questions").update({
-      question_text: qEditData.question_text,
-      option_1: qEditData.option_1,
-      option_2: qEditData.option_2,
-      option_3: qEditData.option_3,
-      option_4: qEditData.option_4,
-      answer: qEditData.answer,
-      image_url: qEditData.image_url || null,
-    }).eq("id", qEditId)
+    try {
+      await adminOp("questions.update", { id: qEditId, patch: {
+        question_text: qEditData.question_text,
+        option_1: qEditData.option_1,
+        option_2: qEditData.option_2,
+        option_3: qEditData.option_3,
+        option_4: qEditData.option_4,
+        answer: qEditData.answer,
+        image_url: qEditData.image_url || null,
+      } })
+    } catch (e) { setQEditSaving(false); alert("저장 실패: " + errText(e)); return }
     setQEditSaving(false)
-    if (error) { alert("저장 실패: " + error.message); return }
     // 화면 상태 동기화
     setQuestions(prev => prev.map(q => q.id === qEditId ? { ...q, question_text: qEditData.question_text } : q))
     setReports(prev => prev.map(r => r.question_id === qEditId && r.question
@@ -329,8 +311,10 @@ export default function AdminPage() {
           <p className="text-sm font-semibold text-blue-700">📝 문제 지문 / 보기 / 이미지 편집</p>
           <button onClick={() => { setQEditId(null); setQEditData(null) }} className="text-gray-400 text-xl leading-none">×</button>
         </div>
-        {qEditLoading || !qEditData ? (
+        {qEditLoading ? (
           <p className="text-xs text-gray-400 text-center py-6">불러오는 중...</p>
+        ) : errs.qEdit || !qEditData ? (
+          <p role="alert" className="text-xs text-red-700 text-center py-6 break-words">{errs.qEdit || "문제를 불러오지 못했습니다"}</p>
         ) : (
           <>
             {/* 지문 */}
@@ -410,44 +394,35 @@ export default function AdminPage() {
   const fetchUsers = async () => {
     if (users.length > 0) return
     setUsersLoading(true)
-    // 2026-12-18 보안 정리: 회원 목록은 서버 경로(관리자 확인)를 거쳐 읽는다 (admin_users_view 는 브라우저에서 못 읽게 막을 예정)
-    const res = await fetch("/api/admin/users", { cache: "no-store" })
-    const json = res.ok ? await res.json() : { users: [] }
-    setUsers(json.users || [])
-    setUsersLoading(false)
+    setErr("users", null)
+    // 2026-12-18 보안 정리: 회원 목록은 서버 경로(관리자 확인)를 거쳐 읽는다 (admin_users_view 는 브라우저에서 못 읽음)
+    try { setUsers(await adminUsers<any>()) }
+    catch (e) { setErr("users", "회원 목록을 불러오지 못했습니다: " + errText(e)) }
+    finally { setUsersLoading(false) }
   }
 
   const fetchPosts = async () => {
     setPostsLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase.from("posts").select("*").order("created_at", { ascending: false })
-    setPosts(data || [])
-    setPostsLoading(false)
+    setErr("posts", null)
+    try { setPosts(await adminOp<any[]>("posts.list")) }
+    catch (e) { setPosts([]); setErr("posts", "게시글을 불러오지 못했습니다: " + errText(e)) }
+    finally { setPostsLoading(false) }
   }
 
   const fetchAiSets = async () => {
     setAiLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase.from("ai_exams").select("set_number, question_id").order("set_number")
-    const grouped = (data || []).reduce((acc: any, r: any) => {
-      acc[r.set_number] = (acc[r.set_number] || 0) + 1
-      return acc
-    }, {})
-    setAiSets(Object.entries(grouped).map(([set, cnt]) => ({ set: Number(set), cnt })))
-    setAiLoading(false)
+    setErr("ai", null)
+    try { setAiSets(await adminOp<{ set: number; cnt: number }[]>("aiSets.list")) }
+    catch (e) { setAiSets([]); setErr("ai", "AI 추천 세트를 불러오지 못했습니다: " + errText(e)) }
+    finally { setAiLoading(false) }
   }
 
   const fetchTopics = async (subject: string) => {
     setTopicLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase
-      .from("top_frequent_topics")
-      .select("id, subject, chapter, topic, frequency, importance, last_year")
-      .eq("subject", subject)
-      .order("frequency", { ascending: false })
-      .limit(30)
-    setTopicData(data || [])
-    setTopicLoading(false)
+    setErr("topics", null)
+    try { setTopicData(await adminOp<any[]>("topics.list", { subject })) }
+    catch (e) { setTopicData([]); setErr("topics", "빈출 주제를 불러오지 못했습니다: " + errText(e)) }
+    finally { setTopicLoading(false) }
   }
 
   const fetchTopicQuestions = async (topicId: number) => {
@@ -458,49 +433,19 @@ export default function AdminPage() {
     }
     setExpandedTopic(topicId)
     setQuestionsLoading(true)
-    console.log("DEBUG topicId:", topicId)
-    const supabase = createClient()
-    const { data } = await supabase
-      .from("question_topics")
-      .select("question_id, relevance")
-      .eq("topic_id", topicId)
-      .order("relevance", { ascending: false })
-      .limit(15)
-    if (!data || data.length === 0) { setTopicQuestions([]); setQuestionsLoading(false); return }
-    const ids = data.map((r: any) => r.question_id)
-    const { data: qData } = await supabase.from("questions").select("id, year, round, question_number, question_text, subject, option_1, option_2, option_3, option_4, answer, explanation").in("id", ids)
-    const { data: aiExpl } = await supabase.from("ai_explanations").select("question_id, content").in("question_id", ids)
-    const aiMap = new Map((aiExpl || []).map((e: any) => [e.question_id, e.content]))
-    if (qData) {
-      qData.forEach((q: any) => {
-        if (!q.explanation && aiMap.has(q.id)) {
-          q.explanation = aiMap.get(q.id)
-          q.explanation_source = "ai"
-        } else if (q.explanation) {
-          q.explanation_source = "original"
-        }
-      })
-    }
-    const merged = data.map((qt: any) => ({ relevance: qt.relevance, questions: (qData || []).find((q: any) => q.id === qt.question_id) })).filter((r: any) => r.questions)
-    setTopicQuestions(merged)
-    setQuestionsLoading(false)
+    setErr("topicQuestions", null)
+    try { setTopicQuestions(await adminOp<any[]>("topics.questions", { topicId })) }
+    catch (e) { setTopicQuestions([]); setErr("topicQuestions", "주제 문제를 불러오지 못했습니다: " + errText(e)) }
+    finally { setQuestionsLoading(false) }
   }
 
   const fetchAiSetQuestions = async (setNum: number) => {
     setAiSetLoading(true)
     setSelectedAiSet(setNum)
-    const supabase = createClient()
-    const { data: aiData } = await supabase.from("ai_exams")
-      .select("question_id, question_order")
-      .eq("set_number", setNum)
-      .order("question_order")
-    const ids = (aiData || []).map((r: any) => r.question_id)
-    const { data: qData } = await supabase.from("questions")
-      .select("id, question_number, question_text, year, round, subject, is_deprecated, importance")
-      .in("id", ids)
-    const ordered = (aiData || []).map((r: any) => (qData || []).find((q: any) => q.id === r.question_id)).filter(Boolean)
-    setAiSetQuestions(ordered)
-    setAiSetLoading(false)
+    setErr("aiSet", null)
+    try { setAiSetQuestions(await adminOp<any[]>("aiSets.questions", { set: setNum })) }
+    catch (e) { setAiSetQuestions([]); setErr("aiSet", "세트 문제를 불러오지 못했습니다: " + errText(e)) }
+    finally { setAiSetLoading(false) }
   }
 
   const handleTabChange = (t: string) => {
@@ -516,8 +461,8 @@ export default function AdminPage() {
 
   const updateField = async (id: number, field: string, value: any) => {
     setSaving(id)
-    const supabase = createClient()
-    await supabase.from("questions").update({ [field]: value }).eq("id", id)
+    try { await adminOp("questions.update", { id, patch: { [field]: value } }) }
+    catch (e) { setSaving(null); alert("저장 실패: " + errText(e)); return }
     setQuestions(prev => prev.map(q => q.id === id ? { ...q, [field]: value } : q))
     setAiSetQuestions(prev => prev.map(q => q.id === id ? { ...q, [field]: value } : q))
     setSaving(null)
@@ -525,30 +470,23 @@ export default function AdminPage() {
 
   const deleteUser = async (userId: string, email: string) => {
     if (!confirm(`${email} 회원을 삭제하시겠습니까?`)) return
-    const res = await fetch("/api/admin/delete-user", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId })
-    })
-    if (res.ok) {
-      setUsers(prev => prev.filter(u => u.id !== userId))
-      alert("삭제 완료")
-    } else {
-      alert("삭제 실패")
-    }
+    try { await adminDeleteUser(userId) }
+    catch (e) { alert("삭제 실패: " + errText(e)); return }
+    setUsers(prev => prev.filter(u => u.id !== userId))
+    alert("삭제 완료")
   }
 
   const deletePost = async (postId: number, title: string) => {
-    if (!confirm("게시글을 삭제하시겠습니까?")) return
-    const supabase = createClient()
-    await supabase.from("posts").delete().eq("id", postId)
+    if (!confirm("게시글을 삭제하시겠습니까?\n댓글·추천도 같이 삭제됩니다.")) return
+    try { await adminOp("posts.delete", { id: postId }) }
+    catch (e) { alert("삭제 실패: " + errText(e)); return }
     setPosts(prev => prev.filter(p => p.id !== postId))
   }
 
   const deleteAiSet = async (setNum: number) => {
     if (!confirm(`AI 추천 문제 ${setNum}을 삭제하시겠습니까?`)) return
-    const supabase = createClient()
-    await supabase.from("ai_exams").delete().eq("set_number", setNum)
+    try { await adminOp("aiSets.delete", { set: setNum }) }
+    catch (e) { alert("삭제 실패: " + errText(e)); return }
     setAiSets(prev => prev.filter(s => s.set !== setNum))
     if (selectedAiSet === setNum) { setSelectedAiSet(null); setAiSetQuestions([]) }
   }
@@ -556,26 +494,8 @@ export default function AdminPage() {
   const regenerateAiSets = async () => {
     if (!confirm("모든 AI 추천 문제 세트를 재생성하시겠습니까?")) return
     setAiGenerating(true)
-    const supabase = createClient()
-    await supabase.from("ai_exams").delete().neq("id", 0)
-    const subjects = [
-      { name: "전기이론", cnt: 12 }, { name: "전기기기", cnt: 15 },
-      { name: "전력전자", cnt: 7 }, { name: "전기설비", cnt: 11 },
-      { name: "송배전공학", cnt: 5 }, { name: "디지털공학", cnt: 4 },
-      { name: "공업경영", cnt: 6 },
-    ]
-    for (let setNum = 1; setNum <= 10; setNum++) {
-      let order = 1
-      for (const subj of subjects) {
-        const { data } = await supabase.from("questions")
-          .select("id").eq("subject", subj.name).limit(subj.cnt * 10)
-        if (!data) continue
-        const shuffled = data.sort(() => Math.random() - 0.5).slice(0, subj.cnt)
-        for (const q of shuffled) {
-          await supabase.from("ai_exams").insert({ set_number: setNum, question_id: q.id, question_order: order++ })
-        }
-      }
-    }
+    try { await adminOp("aiSets.regenerate", {}, 60000) }
+    catch (e) { setAiGenerating(false); alert("재생성 실패: " + errText(e)); fetchAiSets(); return }
     setAiGenerating(false)
     setSelectedAiSet(null)
     setAiSetQuestions([])
@@ -594,7 +514,9 @@ export default function AdminPage() {
     return new Date(d).toLocaleString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
   }
 
-  const QuestionTable = ({ data }: { data: any[] }) => (
+  // 문제 표 그리기. 2026-12-18: 예전에는 화면 안에서 만든 컴포넌트(<QuestionTable/>)라 상태가 바뀔 때마다
+  // 2341줄 표 전체를 지우고 새로 만들어(remount) 몇 초씩 멈췄다 → 함수로 불러 React 가 바뀐 곳만 고치게 한다.
+  const renderQuestionTable = (data: any[]) => (
     <div className="bg-white rounded-xl shadow overflow-hidden">
       <table className="w-full text-sm">
         <thead className="bg-gray-100 text-gray-600 text-xs">
@@ -670,9 +592,17 @@ export default function AdminPage() {
     </div>
   )
 
-  if (!authorized || loading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-400">확인 중...</p>
+  if (!authorized) return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-4 text-center">
+      {authError ? (
+        <>
+          <p role="alert" className="text-sm text-red-700 break-words">관리자 확인을 하지 못했습니다: {authError}</p>
+          <button onClick={() => location.reload()}
+            className="px-4 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">다시 시도</button>
+        </>
+      ) : (
+        <p className="text-gray-400">확인 중...</p>
+      )}
     </div>
   )
 
@@ -742,13 +672,21 @@ export default function AdminPage() {
       <div className="max-w-5xl mx-auto px-4 py-6">
 
         {/* 문제 설정 */}
-        {tab === "questions" && <QuestionTable data={filtered} />}
+        {tab === "questions" && (loading ? (
+          <div className="bg-white rounded-xl shadow p-8 text-center text-gray-400 text-sm">불러오는 중...</div>
+        ) : errs.questions ? (
+          <ErrorBox text={errs.questions} onRetry={fetchQuestions} />
+        ) : (
+          renderQuestionTable(filtered)
+        ))}
 
         {/* 🚨 신고 관리 */}
         {tab === "reports" && (
           <div>
             {reportsLoading ? (
               <div className="bg-white rounded-xl shadow p-8 text-center text-gray-400 text-sm">불러오는 중...</div>
+            ) : errs.reports ? (
+              <ErrorBox text={errs.reports} onRetry={fetchReports} />
             ) : reports.length === 0 ? (
               <div className="bg-white rounded-xl shadow p-8 text-center">
                 <p className="text-3xl mb-2">✨</p>
@@ -866,6 +804,8 @@ export default function AdminPage() {
               </div>
               {aiLoading ? (
                 <p className="text-center text-gray-400 text-sm py-8">불러오는 중...</p>
+              ) : errs.ai ? (
+                <ErrorBox text={errs.ai} onRetry={fetchAiSets} />
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   {aiSets.map(s => (
@@ -896,8 +836,10 @@ export default function AdminPage() {
                 </div>
                 {aiSetLoading ? (
                   <div className="bg-white rounded-xl shadow p-8 text-center text-gray-400 text-sm">불러오는 중...</div>
+                ) : errs.aiSet ? (
+                  <ErrorBox text={errs.aiSet} onRetry={() => fetchAiSetQuestions(selectedAiSet)} />
                 ) : (
-                  <QuestionTable data={aiSetQuestions} />
+                  renderQuestionTable(aiSetQuestions)
                 )}
               </div>
             )}
@@ -909,6 +851,8 @@ export default function AdminPage() {
           <div className="bg-white rounded-xl shadow overflow-hidden">
             {usersLoading ? (
               <div className="text-center py-12 text-gray-400 text-sm">불러오는 중...</div>
+            ) : errs.users ? (
+              <ErrorBox text={errs.users} onRetry={fetchUsers} />
             ) : (
               <>
                 <div className="grid grid-cols-3 gap-4 p-5 border-b">
@@ -991,6 +935,8 @@ export default function AdminPage() {
 
               {topicLoading ? (
                 <p className="text-center text-gray-400 text-sm py-8">불러오는 중...</p>
+              ) : errs.topics ? (
+                <ErrorBox text={errs.topics} onRetry={() => fetchTopics(topicSubject)} />
               ) : topicData.length === 0 ? (
                 <p className="text-center text-gray-400 text-sm py-8">데이터가 없습니다</p>
               ) : (
@@ -1031,6 +977,8 @@ export default function AdminPage() {
                           <td colSpan={6} className="bg-gray-50 p-4">
                             {questionsLoading ? (
                               <p className="text-center text-gray-400 text-xs py-4">문제 불러오는 중...</p>
+                            ) : errs.topicQuestions ? (
+                              <p role="alert" className="text-center text-red-700 text-xs py-4 break-words">{errs.topicQuestions}</p>
                             ) : topicQuestions.length === 0 ? (
                               <p className="text-center text-gray-400 text-xs py-4">관련 문제가 없습니다</p>
                             ) : (
@@ -1105,6 +1053,8 @@ export default function AdminPage() {
           <div className="bg-white rounded-xl shadow overflow-hidden">
             {postsLoading ? (
               <div className="text-center py-12 text-gray-400 text-sm">불러오는 중...</div>
+            ) : errs.posts ? (
+              <ErrorBox text={errs.posts} onRetry={fetchPosts} />
             ) : filteredPosts.length === 0 ? (
               <div className="text-center py-12 text-gray-400 text-sm">게시글이 없습니다</div>
             ) : (
@@ -1141,6 +1091,19 @@ export default function AdminPage() {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+// 불러오기 오류 칸: 오류 글 + [다시 시도] (2026-12-18)
+function ErrorBox({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="bg-white rounded-xl shadow p-6 text-center">
+      <p className="text-sm text-red-700 mb-3 break-words">{text}</p>
+      {onRetry && (
+        <button onClick={onRetry}
+          className="px-4 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">다시 시도</button>
+      )}
     </div>
   )
 }

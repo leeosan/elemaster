@@ -33,13 +33,18 @@ export async function getSessionUser(): Promise<User | null> {
  *  DB 의 admins 표(is_admin(), docs/db/2026-12-18-security.sql ②)로 확인한다.
  *  ② 를 실행하기 전(함수 없음)에만 예전 이메일 확인으로 대신한다. */
 export async function requireAdmin(): Promise<User | null> {
+  return (await checkAdmin()).user
+}
+
+/** requireAdmin 과 같은 확인, 거절 까닭까지: 401 = 로그인 안 됨, 403 = 관리자 아님. */
+export async function checkAdmin(): Promise<{ user: User | null; status: 200 | 401 | 403 }> {
   const supabase = await sessionClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+  if (!user) return { user: null, status: 401 }
   const { data, error } = await supabase.rpc("is_admin")
-  if (!error) return data === true ? user : null
+  if (!error) return data === true ? { user, status: 200 } : { user: null, status: 403 }
   const missing = error.code === "PGRST202" || error.code === "42883" || /is_admin/.test(error.message ?? "")
-  return missing && isAdminEmail(user.email) ? user : null
+  return missing && isAdminEmail(user.email) ? { user, status: 200 } : { user: null, status: 403 }
 }
 
 /** 로그인 없는(anon) 클라이언트: 예전 route 가 쓰던 권한과 같다. */
