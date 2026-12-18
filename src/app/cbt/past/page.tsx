@@ -2,6 +2,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
+import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import { useRouter, useSearchParams } from "next/navigation"
 
 // 🔒 관리자 전용 이메일
@@ -41,7 +42,7 @@ function CBTPastInner() {
         const { data, error } = await supabase
           .from("questions")
           .select("year, round")
-          .eq("exam_type_id", examTypeId).lte("year", 2018)
+          .eq("exam_type_id", examTypeId).lte("year", PUBLIC_MAX_YEAR)
           .order("round", { ascending: false })
           .range(from, from + pageSize - 1)
         if (error || !data || data.length === 0) break

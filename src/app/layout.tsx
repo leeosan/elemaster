@@ -4,7 +4,7 @@ import Header from "./components/Header"
 
 export const metadata: Metadata = {
   title: "EleMaster · 전기기능장 필기 CBT와 실기 3D 배선 시뮬레이터",
-  description: "전기기능장 필기 기출(2006~2025) CBT 모의고사·해설·출제빈도, 실기 공개문제 3D 배선 시뮬레이터, 시험 일정.",
+  description: "전기기능장 필기 기출(2006~2018) CBT 모의고사·해설·출제빈도, 실기 공개문제 3D 배선 시뮬레이터, 시험 일정.",
   keywords: ["전기기능장", "전기기사", "전기기능사", "CBT", "기출문제", "모의고사", "필기", "과년도", "전기자격증"],
   authors: [{ name: "EleMaster" }],
   creator: "EleMaster",

@@ -2,6 +2,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
+import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import { useSearchParams, useRouter } from "next/navigation"
 
 
@@ -26,6 +27,7 @@ function CBTStartInner() {
   const [answers, setAnswers] = useState<{[key: number]: number}>({})
   const [timeLeft, setTimeLeft] = useState(60 * 60)
   const [loading, setLoading] = useState(true)
+  const [hiddenRecent, setHiddenRecent] = useState(false)
   const [finished, setFinished] = useState(false)
   const [showExplanation, setShowExplanation] = useState(false)
   const [reviewIndex, setReviewIndex] = useState<number | null>(null)
@@ -94,7 +96,17 @@ function CBTStartInner() {
         setQuestions(ordered)
         setLoading(false)
       } else {
+        // 2019년 이후 문제는 관리자만 (2026-12-18 사용자). 실제로 막는 곳은 DB RLS, 여기는 화면을 같은 기준으로 맞춘다.
+        const { data: admin } = await supabase.rpc("is_admin")
+        const adminUser = admin === true
+        if (!adminUser && year && Number(year) > PUBLIC_MAX_YEAR) {
+          setHiddenRecent(true)
+          setQuestions([])
+          setLoading(false)
+          return
+        }
         let query = supabase.from("questions_with_meta").select("*").eq("exam_type_id", examId).eq("is_deprecated", false)
+        if (!adminUser) query = query.lte("year", PUBLIC_MAX_YEAR)
         if (year && round) query = query.eq("year", year).eq("round", round)
         query.limit(60).then(({ data }) => {
           const sorted = year && round
@@ -442,7 +454,7 @@ function CBTStartInner() {
   if (questions.length === 0) return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <p className="text-gray-500 mb-4">등록된 문제가 없습니다</p>
+        <p className="text-gray-500 mb-4">{hiddenRecent ? RECENT_HIDDEN_TEXT : "등록된 문제가 없습니다"}</p>
         <button onClick={() => router.back()} className="text-blue-600 hover:underline">← 돌아가기</button>
       </div>
     </div>

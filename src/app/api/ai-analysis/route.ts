@@ -1,10 +1,12 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
-import { anonClient, getSessionUser, serviceClient } from "@/lib/supabase-server"
+import { checkAdmin, getSessionUser, serviceClient, sessionClient } from "@/lib/supabase-server"
+import { isPublicYear } from "@/lib/public-questions"
 
 // AI 풀이·분석 (로그인한 회원만).
 // 2026-12-18 보안 정리: 예전에는 로그인 확인이 없고 브라우저가 보낸 문제 글을 그대로 프롬프트에 넣어
 // 누구나 사이트의 Anthropic 키로 아무 질문이나 보낼 수 있었다(+ 그 결과를 아무 문제의 풀이로 저장).
 // 이제 문제 id 만 받아 DB 의 문제 글로 프롬프트를 만들고, 회원마다 횟수를 제한한다.
+// 2026-12-18 사용자: 2019년 이후 문제는 관리자만 → 문제·저장 풀이를 로그인한 사람 권한(세션, DB RLS 적용)으로 읽고, 코드에서도 같은 기준으로 거른다.
 
 const MAX_QUESTIONS = 100
 const LIMIT_WINDOW_MS = 10 * 60 * 1000
@@ -21,8 +23,15 @@ function overLimit(key: string, max: number): boolean {
   return false
 }
 
-const QUESTION_COLUMNS = "id, subject, question_text, option_1, option_2, option_3, option_4, answer"
-type Q = { id: number; subject: string; question_text: string; option_1: string; option_2: string; option_3: string; option_4: string; answer: number }
+const QUESTION_COLUMNS = "id, year, subject, question_text, option_1, option_2, option_3, option_4, answer"
+type Q = { id: number; year: number; subject: string; question_text: string; option_1: string; option_2: string; option_3: string; option_4: string; answer: number }
+
+// 공개 연도(PUBLIC_MAX_YEAR 까지)가 아닌 문제는 관리자에게만 남긴다. 모두 공개 문제면 관리자 확인을 하지 않는다.
+async function visibleOnly(rows: Q[]): Promise<Q[]> {
+  if (rows.every(r => isPublicYear(r.year))) return rows
+  const { status } = await checkAdmin()
+  return status === 200 ? rows : rows.filter(r => isPublicYear(r.year))
+}
 
 function toId(v: unknown): number | null {
   const n = typeof v === "string" ? Number(v) : v
@@ -55,19 +64,21 @@ export async function POST(req: NextRequest) {
 
   try {
     const { questions, answers, mode, singleQuestion } = await req.json()
-    const db = anonClient()
+    const db = await sessionClient()
 
     if (mode === "single" && singleQuestion) {
       const id = toId(singleQuestion?.id)
       if (!id) return NextResponse.json({ result: "분석 실패" }, { status: 400 })
 
+      // 문제를 먼저 읽어 볼 수 있는 문제인지 확인한 뒤 저장 풀이를 돌려준다
+      const { data: found } = await db.from("questions").select(QUESTION_COLUMNS).eq("id", id).maybeSingle<Q>()
+      const q = found ? (await visibleOnly([found]))[0] : undefined
+      if (!q) return NextResponse.json({ result: "분석 실패" }, { status: 404 })
+
       const { data: cached } = await db.from("ai_explanations").select("content").eq("question_id", id).maybeSingle()
       if (cached?.content) return NextResponse.json({ result: cached.content })
 
       if (overLimit(`s:${user.id}`, LIMIT_SINGLE)) return NextResponse.json(BUSY, { status: 429 })
-
-      const { data: q } = await db.from("questions").select(QUESTION_COLUMNS).eq("id", id).maybeSingle<Q>()
-      if (!q) return NextResponse.json({ result: "분석 실패" }, { status: 404 })
 
       const prompt = `당신은 전기기능사 자격증 전문 강사입니다.
 다음 문제에 대해 설명해주세요:
@@ -104,7 +115,7 @@ export async function POST(req: NextRequest) {
     if (overLimit(`a:${user.id}`, LIMIT_ANALYSIS)) return NextResponse.json(BUSY, { status: 429 })
 
     const { data: rows } = await db.from("questions").select(QUESTION_COLUMNS).in("id", validIds)
-    const byId = new Map((rows as Q[] | null ?? []).map(r => [r.id, r]))
+    const byId = new Map((await visibleOnly((rows as Q[] | null) ?? [])).map(r => [r.id, r]))
     // 화면의 문제 순서(= answers 의 번호)를 지킨다
     const ordered = ids.map(id => (id ? byId.get(id) : undefined))
     const picked = ordered.filter((q): q is Q => !!q)

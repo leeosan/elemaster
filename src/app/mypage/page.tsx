@@ -2,11 +2,14 @@
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
 import { useRouter } from "next/navigation"
+import { RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 
 export default function MyPage() {
   const [user, setUser] = useState<any>(null)
   const [wrongAnswers, setWrongAnswers] = useState<any[]>([])
   const [bookmarkedQs, setBookmarkedQs] = useState<any[]>([])
+  // 문제가 비공개(2019년 이후, 관리자만)라 문제 글을 받지 못한 오답·북마크 수 (2026-12-18)
+  const [hidden, setHidden] = useState({ wrong: 0, bookmark: 0 })
   const [studyLogs, setStudyLogs] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<"wrong" | "bookmark">("wrong")
@@ -28,16 +31,20 @@ export default function MyPage() {
       setUser(user)
 
       // 오답 불러오기
-      const { data: wrongData } = await supabase
+      const { data: wrongAll } = await supabase
         .from("wrong_answers").select("*, questions(*)")
         .eq("user_id", user.id).order("solved_at", { ascending: false })
-      setWrongAnswers(wrongData || [])
+      // 문제를 볼 수 없는(비공개) 오답은 목록·통계에서 뺀다 (펼칠 때 빈 문제로 멈추지 않게)
+      const wrongData = (wrongAll || []).filter(w => w.questions)
+      setWrongAnswers(wrongData)
 
       // 북마크 불러오기
-      const { data: bmData } = await supabase
+      const { data: bmAll } = await supabase
         .from("bookmarks").select("*, questions(*)")
         .eq("user_id", user.id).order("created_at", { ascending: false })
-      setBookmarkedQs(bmData || [])
+      const bmData = (bmAll || []).filter(b => b.questions)
+      setBookmarkedQs(bmData)
+      setHidden({ wrong: (wrongAll || []).length - wrongData.length, bookmark: (bmAll || []).length - bmData.length })
 
       // 학습기록 불러오기 (스트릭 + 합격예측)
       const { data: logData } = await supabase
@@ -220,6 +227,9 @@ export default function MyPage() {
                 </button>
               )}
             </div>
+            {hidden.wrong > 0 && (
+              <p className="px-5 py-2 text-xs text-gray-500 border-b">비공개로 바뀐 문제의 오답 {hidden.wrong}개는 보이지 않습니다. {RECENT_HIDDEN_TEXT}</p>
+            )}
             {wrongAnswers.length === 0 ? (
               <div className="text-center py-16">
                 <p className="text-4xl mb-3">🎉</p>
@@ -293,6 +303,9 @@ export default function MyPage() {
             <div className="px-5 py-4 border-b">
               <h2 className="font-bold text-gray-800">🔖 북마크 목록</h2>
             </div>
+            {hidden.bookmark > 0 && (
+              <p className="px-5 py-2 text-xs text-gray-500 border-b">비공개로 바뀐 문제의 북마크 {hidden.bookmark}개는 보이지 않습니다. {RECENT_HIDDEN_TEXT}</p>
+            )}
             {bookmarkedQs.length === 0 ? (
               <div className="text-center py-16">
                 <p className="text-4xl mb-3">🔖</p>

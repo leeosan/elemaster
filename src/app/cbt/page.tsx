@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
+import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import Link from "next/link"
 
 
@@ -15,11 +16,11 @@ export default function CBTPage() {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setIsAdmin(user?.email === ADMIN_EMAIL)
     })
-    // 종목마다 문제 수를 세어 문제가 없는 종목은 "준비 중" (2026-12-18)
+    // 종목마다 공개 문제(PUBLIC_MAX_YEAR 까지) 수를 세어 문제가 없는 종목은 "준비 중" (2026-12-18)
     supabase.from("exam_types").select("*").eq("is_active", true).then(async ({ data }) => {
       const types = data || []
       const counts = await Promise.all(types.map((t: any) =>
-        supabase.from("questions").select("id", { count: "exact", head: true }).eq("exam_type_id", t.id).then(r => r.count ?? 0)))
+        supabase.from("questions").select("id", { count: "exact", head: true }).eq("exam_type_id", t.id).lte("year", PUBLIC_MAX_YEAR).then(r => r.count ?? 0)))
       setExamTypes(types.map((t: any, i: number) => ({ ...t, questionCount: counts[i] })))
       setLoading(false)
     })

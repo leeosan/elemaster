@@ -1,8 +1,10 @@
 ﻿import Link from "next/link"
 import { anonClient } from "@/lib/supabase-server"
 import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
+import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 
 // 첫 화면 (2026-12-18 디자인 B). 문제 수·연도는 DB 에서 읽어 6시간마다 새로 만든다(없는 종목은 "준비 중").
+// 공개 문제(PUBLIC_MAX_YEAR 까지)만 센다: 2019년 이후는 관리자 전용(2026-12-18 사용자).
 export const revalidate = 21600
 
 type ExamStat = { id: number; name: string; count: number; minYear: number | null; maxYear: number | null }
@@ -13,11 +15,11 @@ async function getExamStats(): Promise<ExamStat[]> {
     const { data: types } = await db.from("exam_types").select("id, name").eq("is_active", true).order("id")
     if (!types) return []
     return await Promise.all(types.map(async (t: { id: number; name: string }) => {
-      const { count } = await db.from("questions").select("id", { count: "exact", head: true }).eq("exam_type_id", t.id)
+      const { count } = await db.from("questions").select("id", { count: "exact", head: true }).eq("exam_type_id", t.id).lte("year", PUBLIC_MAX_YEAR)
       let minYear: number | null = null, maxYear: number | null = null
       if (count) {
-        const lo = await db.from("questions").select("year").eq("exam_type_id", t.id).order("year", { ascending: true }).limit(1).maybeSingle()
-        const hi = await db.from("questions").select("year").eq("exam_type_id", t.id).order("year", { ascending: false }).limit(1).maybeSingle()
+        const lo = await db.from("questions").select("year").eq("exam_type_id", t.id).lte("year", PUBLIC_MAX_YEAR).order("year", { ascending: true }).limit(1).maybeSingle()
+        const hi = await db.from("questions").select("year").eq("exam_type_id", t.id).lte("year", PUBLIC_MAX_YEAR).order("year", { ascending: false }).limit(1).maybeSingle()
         minYear = lo.data?.year ?? null
         maxYear = hi.data?.year ?? null
       }
