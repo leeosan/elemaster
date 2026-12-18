@@ -1,26 +1,105 @@
 @import "tailwindcss";
 
+/* 디자인 B 안 "배관판 작업장" (2026-12-18 사용자 결정).
+   시뮬레이터의 배관판 베이지·진한 갈색과 맞춘다. 페이지 코드의 Tailwind 기본 색 이름(gray·blue·purple·white)을
+   여기서 B 안 색으로 바꿔 끼워, 기능 코드를 건드리지 않고 사이트 전체 색을 바꾼다.
+   명암비(WCAG): 본문 ink/카드 15.3, 보조 글 muted/바탕 5.4, gray-500/카드 5.4, 흰 글/blue-600 5.9, rust 링크/바탕 5.0 (기준 4.5). */
+@theme {
+  /* B 안 이름 있는 색 */
+  --color-board: #EEE4D2;   /* 바탕 (배관판) */
+  --color-paper: #FBF7EF;   /* 카드 */
+  --color-line: #D8C9AE;    /* 선·테두리 */
+  --color-ink: #2B1D10;     /* 글 */
+  --color-muted: #6B5843;   /* 보조 글 */
+  --color-wood: #3B2616;    /* 머리 띠 (진한 갈색) */
+  --color-onwood: #F3E9D8;  /* 머리 띠 위 글 */
+  --color-amp: #F0A04B;     /* 주황 단추 (글은 ink) */
+  --color-rust: #9A4A0C;    /* 링크 */
+  --color-phase-l1: #7B4A26; /* KEC 상 전선색 갈 */
+  --color-phase-l2: #1E1A17; /* 흑 */
+  --color-phase-l3: #8C8A86; /* 회 */
+
+  /* 흰색 = 카드색 (bg-white 카드가 배관판 위 종이처럼) */
+  --color-white: #FBF7EF;
+
+  /* gray → 따뜻한 갈색 회색 */
+  --color-gray-50: #F5EFE3;
+  --color-gray-100: #EEE4D2;
+  --color-gray-200: #E3D6BF;
+  --color-gray-300: #CFBFA3;
+  --color-gray-400: #9A8870;
+  --color-gray-500: #75634D;
+  --color-gray-600: #5F4D3A;
+  --color-gray-700: #4A3A2A;
+  --color-gray-800: #35281B;
+  --color-gray-900: #2B1D10;
+  --color-gray-950: #1C130A;
+
+  /* blue(주 색) → 구리·녹 갈색 */
+  --color-blue-50: #FBF1E6;
+  --color-blue-100: #F6E1CA;
+  --color-blue-200: #EEC8A2;
+  --color-blue-300: #E2A673;
+  --color-blue-400: #CF8445;
+  --color-blue-500: #B5622A;
+  --color-blue-600: #9A4A0C;
+  --color-blue-700: #7E3C0A;
+  --color-blue-800: #64300B;
+  --color-blue-900: #4E260C;
+  --color-blue-950: #2E1607;
+  --color-indigo-50: #FBF1E6;
+  --color-indigo-100: #F6E1CA;
+  --color-indigo-500: #B5622A;
+  --color-indigo-600: #9A4A0C;
+
+  /* purple(AI 기능) → 차분한 청회색 (N 중성선 청색 계열) */
+  --color-purple-50: #EEF2F5;
+  --color-purple-100: #DCE4EB;
+  --color-purple-200: #BCCAD6;
+  --color-purple-300: #93A9BC;
+  --color-purple-400: #6B87A0;
+  --color-purple-500: #4E6C87;
+  --color-purple-600: #3D5870;
+  --color-purple-700: #31475B;
+  --color-purple-800: #283A4A;
+  --color-purple-900: #1F2D3A;
+  --color-purple-950: #131C25;
+
+  /* 둥근 모서리는 작게, 그림자는 1px 테두리처럼 (둥근 카드·그림자 반복 대신 평평한 종이 카드) */
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.625rem;
+  --shadow-xs: 0 0 0 1px var(--color-line);
+  --shadow-sm: 0 0 0 1px var(--color-line);
+  --shadow-md: 0 0 0 1px var(--color-line), 0 2px 0 0 rgb(59 38 22 / 0.08);
+  --shadow-lg: 0 0 0 1px var(--color-line), 0 4px 10px -4px rgb(59 38 22 / 0.18);
+  --shadow-xl: 0 0 0 1px var(--color-line), 0 8px 20px -8px rgb(59 38 22 / 0.25);
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: var(--color-board);
+  --foreground: var(--color-ink);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
+
+/* 숫자 표(점수·일정·문제 수)는 자리 맞춤 숫자 */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* 머리 띠 아래 3상 전선색 띠 (갈·흑·회) */
+.phase-stripe {
+  height: 6px;
+  background: linear-gradient(to bottom,
+    var(--color-phase-l1) 0 2px, var(--color-phase-l2) 2px 4px, var(--color-phase-l3) 4px 6px);
+}
+
+:focus-visible { outline: 2px solid var(--color-rust); outline-offset: 2px; }

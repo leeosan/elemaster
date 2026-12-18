@@ -5,10 +5,11 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-18)
-- 가지 **`redesign`** (main `c467074` 에서 갈라짐). 미리보기 = 이 가지를 푸시하면 Vercel 이 만든다.
+- 가지 **`redesign`** (main `c467074` 에서 갈라짐). 미리보기 = https://elemaster-git-redesign-leeosans-projects.vercel.app/ (Vercel 로그인 보호: 사용자만 열림).
   **main 합치기·실제 배포는 미리보기를 보고 사용자가 승인한 뒤에만.**
-- 1차 진행 중: ① 보안 3건 → ② 시뮬레이터 데모(elemaster.kr/simulator) → ③ 디자인 B 공통 스타일 + 메인·CBT.
-- 2차: 나머지 페이지 디자인 + 영상·자료 연동.
+- 1차 코드 완료(미리보기 확인 대기): ① 보안 3건(`952ad2c`) → ② 시뮬레이터 데모 `/simulator` → ③ 디자인 B 공통 스타일 + 머리 띠·첫 화면·CBT 4쪽.
+  DB 변경(뷰 권한 회수, `sim_feedback` 표)은 **승인 대기** — `docs/db/2026-12-18-security.sql`.
+- 2차: 나머지 페이지 디자인(이모지 약 180개 남음: admin·mypage·exam-info·calculator 등) + 영상·자료 연동.
 
 ## 결정 (2026-12-18 사용자)
 - 디자인 **B 안 "배관판 작업장"**: 베이지 바탕 #EEE4D2·카드 #FBF7EF·머리 띠 진한 갈색 #3B2616·글 #2B1D10·주황 단추 #F0A04B·링크 #9A4A0C,
@@ -33,12 +34,28 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   로그인한 관리자·회원으로의 확인은 미리보기에서 사용자가 한다(관리자 회원 목록이 보이는지, CBT AI 풀이가 나오는지).
 - 저장소가 GitHub 에 **공개**라 코드의 관리자 이메일·`src/private/` 도 누구나 볼 수 있음(보안 경계는 서버·RLS 로 둬야 함).
 
+## 1차 ②③ 한 것 (2026-12-18)
+- 데모: `public/simulator/build124/` (build124 의 Build 4개·problems/01 4장 해시 같음, 13.9MB) + 틀 `index.html`(화면 가득, 알림창 대신 글, 준비·오류를 부모에 postMessage).
+  `next.config.ts` headers: `*.wasm.br`·`*.js.br`·`*.data.br` 에 `Content-Encoding: br` + 원래 형식 + 1년 캐시. 로컬 `next start` 에서 헤더 맞음·길이 = 파일 크기(다시 압축 안 됨).
+  `/simulator`: 데모 띠(build124·날짜), 단계 ①~⑦, PC 권장·13MB·휴대폰 안내, [시뮬레이터 열기]를 눌러야 받기 시작(전송량 아낌), 전체 화면, [의견 보내기](로그인, `/api/sim-feedback` → `sim_feedback`, 회원당 10분 5번), 원작 표기.
+  **`/simulator?diag=1`** = 같은 출처 HEAD 로 세 파일 헤더를 화면에 보임(미리보기·운영에서 "br, br" 확인용).
+- 디자인 B: `globals.css` 에서 Tailwind 기본 색 이름을 B 안 색으로 바꿔 끼움(gray→따뜻한 갈색 회색, blue→구리·녹 갈색, purple(AI)→청회색, white→카드색), 둥근 모서리 작게, 그림자 → 1px 테두리. 글꼴 Pretendard(jsDelivr). 다크 모드 변수 없앰.
+  명암비: 기존 기본값보다 같거나 높게(gray-500/카드 5.4 ← 4.8, 흰 글/blue-600 5.9 ← 5.2).
+- 머리 띠: 진한 갈색 + 3상 전선색 띠, 이모지 없앰, 넓은 화면(xl)만 한 줄 메뉴(1440 에서 글자 끊김 고침), 좁으면 [메뉴]. 메뉴에 "시뮬레이터" 더함.
+- 첫 화면: 01 필기 CBT 표(종목별 문제 수·연도는 DB 에서 6시간마다, 0문제 종목 = 준비 중) · 02 실기 카드 3 · 03 공부 도구 · 04 2026 일정(`src/lib/exam-schedule.ts`, exam-info 와 같은 값 — 2차에 exam-info 도 이 자료로).
+  제목·설명(메타)에서 "합격의 지름길"·문제 없는 종목 문구 뺌.
+- CBT: `/cbt` 0문제 종목 "준비 중"(버튼 없음), 이모지 → 글(정답·오답 표시는 ○·×, 북마크는 글 단추). 동작·데이터 그대로. (B 시안의 OMR 답안 칸 배치는 2차 후보.)
+- 확인: `tsc` 0, `next build` 통과, 새 파일 eslint 0, 로컬 화면 사진(1440·진짜 390 = iframe; headless Edge 는 492px 밑으로 못 줄여 390 직접 찍기는 잘림 착시였음).
+  Unity 실제 로딩은 headless 에서 못 봄 → 미리보기에서 사용자가 확인.
+- 알아 둔 것: layout 의 canonical 이 모든 쪽에서 첫 화면을 가리킴(SEO, 손대지 않음, 2차 후보). 저장소 루트 밖 `C:\Users\leewj\package-lock.json` 때문에 next build 가 작업 폴더 경고(무해).
+
 ## 할 일
 - [ ] DB: `admin_users_view` anon·authenticated 권한 회수 — SQL ①확인 결과를 받은 뒤 승인받고 실행
 - [ ] RLS 정책 결과 받기 → `ai_explanations`·`questions`·`question_reports`·`ai_exams`·`posts` 쓰기 권한이 관리자만인지 확인
 - [ ] 미리보기 확인 → 보안 커밋 main 합치기(사용자 승인)
-- [ ] 1차 ② 시뮬레이터 데모: `public/simulator/build124/` + `next.config` headers·rewrites(.br), "데모 · build124" 띠, 휴대폰 안내, [의견 보내기](표 `sim_feedback`, DB 변경 승인 필요)
-- [ ] 1차 ③ 디자인 B: 공통(색·글꼴·머리글 줄바꿈·휴대폰 넘침·이모지) → 메인·CBT
+- [ ] 미리보기 `/simulator?diag=1` 세 줄 "맞음" + [시뮬레이터 열기]로 실제 로딩 확인 ("br, br" 이면 멈추고 보고)
+- [ ] DB: `sim_feedback` 표 만들기 (SQL ④, 승인 뒤) — 만들기 전에는 의견 보내기가 "저장하지 못했습니다"
+- [ ] 로그인 화면(CBT 문제 풀기·결과·나의 학습·관리자) 새 색 확인 — 미리보기에서 사용자
 - [ ] 2차: 나머지 페이지 + `media_links` 표(종류·주소·영상 id·제목·출처·설명·공개·순서, 연결 = 종목·과목·문제·주제(topic_tags)·실기 번호; 읽기 = 공개된 것 누구나, 쓰기 = 관리자) + 관리자 "자료 관리" 탭 + 자료실 + 문제 화면 관련 영상
 - [ ] 공개문제 도면(빌드의 `problems/`)을 공개 데모에 넣어도 되는지 확인
 

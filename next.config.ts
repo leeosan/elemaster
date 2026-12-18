@@ -1,7 +1,30 @@
 import type { NextConfig } from "next";
 
+// 시뮬레이터 데모(public/simulator/buildNNN/)의 Unity WebGL 파일은 Brotli 로 미리 압축돼 있다(.br, 압축 풀기 대체 없음).
+// 브라우저가 풀 수 있게 Content-Encoding: br 과 원래 파일 형식을 붙인다. 빌드 번호 폴더라 내용이 바뀌지 않으므로 1년 캐시.
+// 확인: /simulator?diag=1 (같은 출처 fetch 로 헤더를 읽어 보여 줌). "br, br" 이면 Vercel 이 한 번 더 압축한 것 → 멈추고 보고.
+const brotli = (pattern: string, type: string) => ({
+  source: `/simulator/:build(build\\d+)/Build/:file(${pattern})`,
+  headers: [
+    { key: "Content-Encoding", value: "br" },
+    { key: "Content-Type", value: type },
+    { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+    { key: "Vary", value: "Accept-Encoding" },
+  ],
+});
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  async headers() {
+    return [
+      brotli(".+\\.wasm\\.br", "application/wasm"),
+      brotli(".+\\.js\\.br", "application/javascript"),
+      brotli(".+\\.data\\.br", "application/octet-stream"),
+      {
+        source: "/simulator/:build(build\\d+)/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

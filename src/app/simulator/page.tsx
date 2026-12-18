@@ -1,0 +1,194 @@
+"use client"
+import Link from "next/link"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { createClient } from "@/lib/supabase"
+
+// 실기 3D 배선 시뮬레이터 데모 (ElecMasterSim WebGL, 로그인 없이 공개, 의견 보내기는 로그인).
+// 빌드 파일은 public/simulator/<BUILD>/ (Brotli, 헤더는 next.config.ts). 새 빌드는 폴더를 더하고 BUILD 를 바꾼다.
+const BUILD = "build124"
+const BUILD_DATE = "2026-12-17"
+const BUILD_MB = 13
+const SRC = `/simulator/${BUILD}/index.html`
+const STEPS = ["제어판 스케치", "넘버링", "소켓 배선", "배관", "외부 기구 결선", "본체 결합", "시운전·채점"]
+
+const noSubscribe = () => () => {}
+
+type Diag = { file: string; line: string; ok: boolean }
+
+async function runDiag(): Promise<Diag[]> {
+  const want: Record<string, string> = { "webgl.wasm.br": "application/wasm", "webgl.framework.js.br": "application/javascript", "webgl.data.br": "application/octet-stream" }
+  const out: Diag[] = []
+  for (const [file, type] of Object.entries(want)) {
+    try {
+      const r = await fetch(`/simulator/${BUILD}/Build/${file}`, { method: "HEAD", cache: "no-store" })
+      const enc = r.headers.get("content-encoding") ?? "(없음)"
+      const ct = r.headers.get("content-type") ?? "(없음)"
+      out.push({ file, ok: r.ok && enc === "br" && ct.startsWith(type), line: `${r.status} · content-encoding: ${enc} · content-type: ${ct} · cache: ${r.headers.get("cache-control") ?? "-"}` })
+    } catch (e) {
+      out.push({ file, ok: false, line: `받기 실패: ${String(e)}` })
+    }
+  }
+  return out
+}
+
+export default function SimulatorPage() {
+  const [started, setStarted] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [loadError, setLoadError] = useState("")
+  // 서버 그림에서는 false, 브라우저에서 기기 확인 (하이드레이션 어긋남 없이)
+  const mobile = useSyncExternalStore(noSubscribe, () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent), () => false)
+  const [userId, setUserId] = useState<string | null | undefined>(undefined)
+  const [diag, setDiag] = useState<Diag[] | null>(null)
+  const frameRef = useRef<HTMLIFrameElement>(null)
+
+  useEffect(() => {
+    createClient().auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null))
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return
+      if (e.data?.type === "ELEMASTER_SIM_READY") setReady(true)
+      if (e.data?.type === "ELEMASTER_SIM_ERROR") setLoadError(String(e.data.message ?? ""))
+    }
+    window.addEventListener("message", onMsg)
+    if (new URLSearchParams(window.location.search).has("diag")) runDiag().then(setDiag)
+    return () => window.removeEventListener("message", onMsg)
+  }, [])
+
+  const fullscreen = () => { frameRef.current?.requestFullscreen?.().catch(() => {}) }
+
+  return (
+    <main className="min-h-screen bg-board text-ink">
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <p className="text-[13px] font-semibold tracking-wide text-muted">실기 · 3D 배선 시뮬레이터</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+          <h1 className="text-[28px] sm:text-[32px] font-bold leading-tight">전기기능장 실기 판넬을 3D 로 배선해 봅니다</h1>
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold px-2 py-0.5 rounded border border-rust text-rust bg-paper tabular">
+            데모 · {BUILD} · {BUILD_DATE}
+          </span>
+        </div>
+
+        <ol className="mt-4 flex flex-wrap gap-x-1 gap-y-1 text-[14px] text-muted">
+          {STEPS.map((s, i) => (
+            <li key={s} className="whitespace-nowrap">
+              <span className="text-ink font-semibold tabular">{"①②③④⑤⑥⑦"[i]}</span> {s}{i < STEPS.length - 1 && <span className="mx-1 text-line">→</span>}
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-[15px] leading-relaxed max-w-3xl">
+          공개문제를 위 순서대로 단계마다 연습하는 시뮬레이터입니다. 아직 만드는 중인 <b>데모</b>라 화면·기능이 바뀌거나 멈출 수 있고,
+          저장한 연습이 다음 판에서 열리지 않을 수 있습니다. 써 보시고 아래 [의견 보내기]로 알려 주세요.
+        </p>
+        <p className="mt-2 text-[14px] text-muted tabular">PC 크롬·엣지 권장 · 처음 열 때 약 {BUILD_MB}MB 를 받습니다 · 휴대폰·태블릿은 지원하지 않습니다</p>
+
+        {mobile && (
+          <div className="mt-4 border border-rust bg-paper px-4 py-3 text-[14px] rounded">
+            휴대폰·태블릿에서는 화면이 작고 마우스 조작이 맞지 않아 제대로 쓰기 어렵습니다. PC 에서 열어 주세요.
+          </div>
+        )}
+
+        {diag && (
+          <div className="mt-4 border border-line bg-paper px-4 py-3 text-[13px] rounded font-mono">
+            <p className="font-sans font-semibold mb-1">헤더 확인 (?diag)</p>
+            {diag.map(d => <p key={d.file} className={d.ok ? "text-green-800" : "text-red-700"}>{d.ok ? "맞음" : "다름"} · {d.file} · {d.line}</p>)}
+          </div>
+        )}
+
+        <div className="mt-5 relative w-full aspect-[16/10] max-h-[78vh] bg-wood rounded overflow-hidden border border-wood">
+          {started ? (
+            <iframe
+              ref={frameRef}
+              src={SRC}
+              title={`ElecMasterSim ${BUILD} 데모`}
+              className="absolute inset-0 w-full h-full"
+              allow="fullscreen"
+              allowFullScreen
+            />
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-onwood">
+              <button onClick={() => setStarted(true)}
+                className="bg-amp text-ink font-bold text-[17px] px-6 py-3 rounded hover:brightness-105">
+                시뮬레이터 열기
+              </button>
+              <span className="text-[13px] text-onwood/80 tabular">약 {BUILD_MB}MB · 누르면 받기 시작합니다</span>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
+          <button onClick={fullscreen} disabled={!started}
+            className="px-3 py-1.5 rounded border border-wood text-ink bg-paper disabled:opacity-40">
+            전체 화면
+          </button>
+          <span className="text-muted">
+            {!started ? "열기를 누르면 시작합니다." : loadError ? `열지 못함: ${loadError}` : ready ? "준비됨. 판넬을 한 번 누른 뒤 단축키를 쓸 수 있습니다." : "받는 중…"}
+          </span>
+        </div>
+
+        <Feedback userId={userId} started={started} />
+
+        <section className="mt-10 border-t border-line pt-5 text-[14px] text-muted leading-relaxed">
+          <p>원작: CraftsMan (희채의 전기교실 · 정희채). 원작자의 허락을 받아 전기기능장 판넬에 맞게 확장하고 있습니다.</p>
+          <p className="mt-1">로그인 후 쓰는 기존 2D 실기 시뮬레이터는 <Link href="/silgi" className="text-rust underline underline-offset-2">실기</Link> 메뉴에 그대로 있습니다.</p>
+        </section>
+      </div>
+    </main>
+  )
+}
+
+function Feedback({ userId, started }: { userId: string | null | undefined; started: boolean }) {
+  const [text, setText] = useState("")
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle")
+  const [msg, setMsg] = useState("")
+
+  const send = async () => {
+    if (!text.trim()) return
+    setState("sending")
+    try {
+      const res = await fetch("/api/sim-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          build: BUILD,
+          message: text.trim(),
+          screen: `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`,
+          started,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) { setState("done"); setText(""); setMsg("고맙습니다. 의견이 저장됐습니다.") }
+      else { setState("error"); setMsg(data.error || "보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.") }
+    } catch {
+      setState("error"); setMsg("보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+    }
+  }
+
+  return (
+    <section id="feedback" className="mt-8 border border-line bg-paper rounded px-5 py-4">
+      <h2 className="text-[18px] font-bold">의견 보내기</h2>
+      <p className="mt-1 text-[14px] text-muted">
+        막힌 곳·틀린 동작·바랐던 기능을 적어 주세요. 빌드 번호({BUILD})와 화면 크기·브라우저는 같이 저장됩니다.
+      </p>
+      {userId === undefined ? (
+        <p className="mt-3 text-[14px] text-muted">확인 중…</p>
+      ) : userId === null ? (
+        <p className="mt-3 text-[15px]">
+          의견은 로그인한 회원만 보낼 수 있습니다. <Link href="/login" className="text-rust font-semibold underline underline-offset-2">로그인</Link>
+          {" "}· <Link href="/signup" className="text-rust underline underline-offset-2">회원가입</Link>
+        </p>
+      ) : (
+        <div className="mt-3">
+          <textarea value={text} onChange={e => { setText(e.target.value); if (state !== "sending") setState("idle") }} maxLength={2000} rows={4}
+            placeholder="예: ④ 배관에서 새들을 옮기면 관이 따라오지 않습니다."
+            className="w-full border border-line rounded px-3 py-2 text-[15px] bg-white focus:border-rust outline-none" />
+          <div className="mt-2 flex items-center gap-3">
+            <button onClick={send} disabled={state === "sending" || !text.trim()}
+              className="bg-wood text-onwood font-semibold px-4 py-2 rounded disabled:opacity-40">
+              {state === "sending" ? "보내는 중…" : "보내기"}
+            </button>
+            <span className="text-[13px] text-muted tabular">{text.length}/2000</span>
+            {msg && state !== "idle" && <span className={`text-[14px] ${state === "error" ? "text-red-700" : "text-green-800"}`}>{msg}</span>}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

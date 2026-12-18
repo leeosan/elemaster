@@ -33,3 +33,24 @@ select grantee, privilege_type from information_schema.role_table_grants
 -- grant all on public.admin_users_view to anon, authenticated;
 -- SELECT 만 있었으면:
 -- grant select on public.admin_users_view to anon, authenticated;
+
+-- ④ 시뮬레이터 데모 의견 표 (새로 만듦, 사용자 승인 뒤) ------------------------------
+-- 확인: 같은 이름 표가 없는지 (0행이어야 함)
+select table_name from information_schema.tables where table_schema = 'public' and table_name = 'sim_feedback';
+
+create table public.sim_feedback (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  build text not null check (build ~ '^build[0-9]{1,5}$'),
+  message text not null check (char_length(message) between 1 and 2000),
+  screen text,
+  sim_opened boolean not null default false,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+alter table public.sim_feedback enable row level security;
+-- 정책 없음 = anon·authenticated 는 읽기·쓰기 모두 불가, 서버 경로(/api/sim-feedback, service role)만 씀. 보기는 Supabase 표 편집기(관리자 탭은 2차)
+revoke all on public.sim_feedback from anon, authenticated;
+
+-- 되돌리기
+-- drop table public.sim_feedback;

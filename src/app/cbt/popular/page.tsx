@@ -76,7 +76,7 @@ export default function PopularPage() {
       <div className="max-w-2xl mx-auto">
         <div className="mb-6">
           <button onClick={() => router.back()} className="text-gray-500 text-sm mb-3 hover:text-gray-700">← 뒤로</button>
-          <h1 className="text-2xl font-bold text-gray-800">📊 과목별 최다출제문제 {isAdmin && <span className="text-sm text-red-500">(관리자)</span>}</h1>
+          <h1 className="text-2xl font-bold text-gray-800">과목별 최다출제문제 {isAdmin && <span className="text-sm text-red-500">(관리자)</span>}</h1>
           <p className="text-gray-500 text-sm mt-1">2회 이상 출제된 문제 모음</p>
         </div>
 
@@ -103,7 +103,7 @@ export default function PopularPage() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <span className="text-xs bg-blue-100 text-blue-600 font-bold px-2 py-0.5 rounded-full">
-                          📌 {q.cnt}회 출제
+                          {q.cnt}회 출제
                         </span>
                         <span className="text-xs text-gray-400">{q.appearances}</span>
                       </div>
@@ -118,20 +118,20 @@ export default function PopularPage() {
                       {[1, 2, 3, 4].map(num => (
                         <div key={num} className={`px-4 py-3 rounded-xl border-2 text-sm
                           ${num === q.answer ? "border-green-500 bg-green-50 text-green-700 font-semibold" : "border-gray-200 text-gray-600"}`}>
-                          {num === q.answer && <span className="mr-1">✓</span>}
+                          {num === q.answer && <span className="mr-1 font-bold text-green-700">○</span>}
                           {num}. {q[`option_${num}`]}
                         </div>
                       ))}
                     </div>
                     {q.explanation && (
                       <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-3 text-sm text-gray-700">
-                        <p className="font-semibold text-yellow-700 mb-1">💡 해설</p>
+                        <p className="font-semibold text-yellow-700 mb-1">해설</p>
                         <p>{q.explanation}</p>
                       </div>
                     )}
                     <button onClick={() => getSingleAi(i, q)} disabled={singleAiLoading === i}
                       className="mt-3 w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
-                      {singleAiLoading === i ? "🤖 생성 중..." : "🤖 AI 풀이법 & 답 보기"}
+                      {singleAiLoading === i ? "생성 중..." : "AI 풀이법 & 답 보기"}
                     </button>
                     {singleAi[i] && (
                       <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">

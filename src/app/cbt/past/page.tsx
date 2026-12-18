@@ -89,21 +89,21 @@ function CBTPastInner() {
             onClick={() => setTab("past")}
             className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === "past" ? "bg-blue-600 text-white" : "bg-white text-gray-600 border border-gray-200"}`}
           >
-            📝 과년도 기출문제
+            과년도 기출문제
           </button>
           {isAdmin && (
             <button
               onClick={() => setTab("ai")}
               className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === "ai" ? "bg-purple-600 text-white" : "bg-white text-gray-600 border border-gray-200"}`}
             >
-              🤖 AI 추천 문제 <span className="text-xs opacity-70">(관리자)</span>
+              AI 추천 문제 <span className="text-xs opacity-70">(관리자)</span>
             </button>
           )}
             <button
               onClick={() => router.push("/cbt/popular")}
               className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
             >
-              📊 최다출제 {isAdmin && <span className="text-xs opacity-70">(관리자)</span>}
+              최다출제 {isAdmin && <span className="text-xs opacity-70">(관리자)</span>}
             </button>
         </div>
 
@@ -137,7 +137,7 @@ function CBTPastInner() {
         {tab === "ai" && isAdmin && (
           <div>
             <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 mb-4">
-              <p className="text-purple-700 text-sm font-semibold mb-1">🤖 AI 추천 모의고사 (관리자 전용)</p>
+              <p className="text-purple-700 text-sm font-semibold mb-1">AI 추천 모의고사 (관리자 전용)</p>
               <p className="text-purple-600 text-xs leading-relaxed">
                 2019~2025년 최신 기출 문제를 실제 출제 비중에 맞게 선별한 모의고사예요.<br/>
                 전기이론 12문제 · 전기기기 15문제 · 전력전자 7문제 · 전기설비 11문제 · 송배전공학 5문제 · 디지털공학 4문제 · 공업경영 6문제

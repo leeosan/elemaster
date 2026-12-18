@@ -7,10 +7,10 @@ import { useSearchParams, useRouter } from "next/navigation"
 
 // 신고 유형 정의
 const REPORT_TYPES = [
-  { value: "wrong_answer", label: "❌ 정답 오류", desc: "표시된 정답이 틀렸어요" },
-  { value: "wrong_content", label: "📝 문제/보기 오류", desc: "문제 본문이나 보기에 오타·오류가 있어요" },
-  { value: "wrong_image", label: "🖼 이미지 오류", desc: "이미지가 잘못됐거나 안 보여요" },
-  { value: "etc", label: "💬 기타", desc: "그 외 문제점" },
+  { value: "wrong_answer", label: "정답 오류", desc: "표시된 정답이 틀렸어요" },
+  { value: "wrong_content", label: "문제/보기 오류", desc: "문제 본문이나 보기에 오타·오류가 있어요" },
+  { value: "wrong_image", label: "이미지 오류", desc: "이미지가 잘못됐거나 안 보여요" },
+  { value: "etc", label: "기타", desc: "그 외 문제점" },
 ]
 
 function CBTStartInner() {
@@ -208,7 +208,7 @@ function CBTStartInner() {
       <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setReportTarget(null)}>
         <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-bold text-red-700">🚨 문제 오류 신고</p>
+            <p className="text-sm font-bold text-red-700">문제 오류 신고</p>
             <button onClick={() => setReportTarget(null)} className="text-gray-400 text-2xl leading-none">×</button>
           </div>
           <div className="bg-gray-50 rounded-lg px-3 py-2 mb-3">
@@ -354,7 +354,7 @@ function CBTStartInner() {
     return (
       <div className="bg-white rounded-xl shadow p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-bold text-gray-800 text-sm">📋 문제 번호</h3>
+          <h3 className="font-bold text-gray-800 text-sm">문제 번호</h3>
           <button onClick={() => setShowNav(false)} className="lg:hidden text-gray-400 text-2xl leading-none">×</button>
         </div>
 
@@ -454,7 +454,6 @@ function CBTStartInner() {
       <div className="min-h-screen bg-gray-50 px-4 py-10">
         <div className="max-w-2xl mx-auto">
           <div className="bg-white rounded-2xl shadow p-8 text-center mb-6">
-            <div className="text-5xl mb-4">{score >= 60 ? "🎉" : "😅"}</div>
             <h1 className="text-2xl font-bold mb-2">{score >= 60 ? "합격!" : "불합격"}</h1>
             <p className="text-gray-500 mb-6">합격 기준: 60점 이상</p>
             <div className="bg-gray-50 rounded-xl p-6 mb-6">
@@ -463,7 +462,7 @@ function CBTStartInner() {
             </div>
             <button onClick={getAiAnalysis} disabled={aiLoading}
               className="w-full py-3 bg-purple-600 text-white rounded-xl font-semibold hover:bg-purple-700 disabled:opacity-50 mb-3">
-              {aiLoading ? "🤖 AI 분석 중..." : "🤖 AI 학습 분석 받기"}
+              {aiLoading ? "AI 분석 중..." : "AI 학습 분석 받기"}
             </button>
             {aiAnalysis && (
               <div className="bg-purple-50 border border-purple-200 rounded-xl p-5 mb-4 text-left text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
@@ -477,7 +476,7 @@ function CBTStartInner() {
             </div>
           </div>
           <div className="bg-white rounded-2xl shadow overflow-hidden">
-            <div className="px-6 py-4 border-b"><h2 className="font-bold text-gray-800">📋 문제별 정답 확인</h2></div>
+            <div className="px-6 py-4 border-b"><h2 className="font-bold text-gray-800">문제별 정답 확인</h2></div>
             <div className="divide-y">
               {questions.map((q, i) => {
                 const myAnswer = answers[i]
@@ -486,7 +485,7 @@ function CBTStartInner() {
                 return (
                   <div key={i} className={isCorrect ? "bg-white" : "bg-red-50"}>
                     <button onClick={() => setReviewIndex(isOpen ? null : i)} className="w-full text-left px-6 py-4 flex items-center gap-3">
-                      <span className={`text-lg ${isCorrect ? "text-green-500" : "text-red-500"}`}>{isCorrect ? "⭕" : "❌"}</span>
+                      <span className={`text-lg font-bold ${isCorrect ? "text-green-700" : "text-red-700"}`}>{isCorrect ? "○" : "×"}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-gray-700 truncate"><span className="text-gray-400 mr-1">{i + 1}.</span>{q.question_text}</p>
                         <div className="flex gap-3 mt-1 text-xs">
@@ -504,28 +503,28 @@ function CBTStartInner() {
                               ${num === q.answer ? "border-green-500 bg-green-50 text-green-700 font-semibold" : ""}
                               ${num === myAnswer && num !== q.answer ? "border-red-400 bg-red-50 text-red-600" : ""}
                               ${num !== q.answer && num !== myAnswer ? "border-gray-200 text-gray-600" : ""}`}>
-                              {num === q.answer && <span className="mr-1">✅</span>}
-                              {num === myAnswer && num !== q.answer && <span className="mr-1">❌</span>}
+                              {num === q.answer && <span className="mr-1 font-bold text-green-700">○</span>}
+                              {num === myAnswer && num !== q.answer && <span className="mr-1 font-bold text-red-700">×</span>}
                               {num}. <RenderOption text={q[`option_${num}`]} />
                             </div>
                           ))}
                         </div>
                         {q.explanation && (
                           <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-sm text-gray-700 mb-3">
-                            <p className="font-semibold text-yellow-700 mb-1">📖 해설</p>
+                            <p className="font-semibold text-yellow-700 mb-1">해설</p>
                             <p>{q.explanation}</p>
                           </div>
                         )}
                         <div className="flex gap-2">
                           <button onClick={() => getSingleAi(i + 1000, q)} disabled={singleAiLoading === i + 1000}
                             className="flex-1 py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
-                            {singleAiLoading === i + 1000 ? "🤖 생성 중..." : "🤖 AI 암기법 & 풀이 보기"}
+                            {singleAiLoading === i + 1000 ? "생성 중..." : "AI 암기법 & 풀이 보기"}
                           </button>
                           <button onClick={() => { if (!reportedIds.has(q.id)) setReportTarget(q) }}
                             className={`px-3 py-2 rounded-xl text-sm font-semibold border transition-all ${reportedIds.has(q.id)
                               ? "bg-gray-100 text-gray-400 border-gray-200 cursor-default"
                               : "bg-white text-red-500 border-red-200 hover:bg-red-50"}`}>
-                            {reportedIds.has(q.id) ? "✓ 신고됨" : "🚨 오류 신고"}
+                            {reportedIds.has(q.id) ? "신고됨" : "오류 신고"}
                           </button>
                         </div>
                         {singleAi[i + 1000] && (
@@ -560,18 +559,18 @@ function CBTStartInner() {
           <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs font-semibold flex-shrink-0">
             <button onClick={() => changeMode("exam")}
               className={`px-3 py-1.5 transition-all ${mode === "exam" ? "bg-blue-600 text-white" : "bg-white text-gray-500 hover:bg-gray-50"}`}>
-              📝 시험 모드
+              시험 모드
             </button>
             <button onClick={() => changeMode("instant")}
               className={`px-3 py-1.5 transition-all ${mode === "instant" ? "bg-green-600 text-white" : "bg-white text-gray-500 hover:bg-gray-50"}`}>
-              ✅ 정답 모드
+              정답 모드
             </button>
           </div>
 
           {mode === "exam" ? (
-            <span className={`text-lg font-bold flex-shrink-0 ${timeLeft < 300 ? "text-red-500" : "text-blue-600"}`}>⏱ {formatTime(timeLeft)}</span>
+            <span className={`text-lg font-bold flex-shrink-0 ${timeLeft < 300 ? "text-red-500" : "text-blue-600"}`}>{formatTime(timeLeft)}</span>
           ) : (
-            <span className="text-xs font-semibold text-green-600 flex-shrink-0 hidden sm:inline">⏱ 시간 제한 없음</span>
+            <span className="text-xs font-semibold text-green-600 flex-shrink-0 hidden sm:inline">시간 제한 없음</span>
           )}
 
           <button onClick={async () => { setFinished(true); await saveWrongAnswers() }} className="text-sm bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 flex-shrink-0">제출</button>
@@ -585,7 +584,6 @@ function CBTStartInner() {
         <div className="flex-1 min-w-0 max-w-2xl lg:max-w-none mx-auto lg:mx-0">
           {q.is_deprecated && (
             <div className="bg-red-50 border border-red-300 rounded-xl px-4 py-3 mb-3 flex items-start gap-2">
-              <span className="text-red-500 text-lg">🚫</span>
               <div>
                 <p className="text-red-700 font-semibold text-sm">출제기준 변경 문제</p>
                 <p className="text-red-500 text-xs">현재 출제기준과 다릅니다. 학습 참고용으로만 활용하세요.</p>
@@ -597,8 +595,8 @@ function CBTStartInner() {
             <div className="flex items-start justify-between mb-3">
               <div className="flex flex-wrap gap-2">
                 <p className="text-xs text-gray-400">{q.subject} · {aiset ? `AI 추천 문제 ${aiset}` : `${q.year}년 ${q.round}회`}</p>
-                {q.importance === "필수" && <span className="text-xs bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">⭐ 필수문제</span>}
-                {q.importance === "중요" && <span className="text-xs bg-yellow-100 text-yellow-700 font-bold px-2 py-0.5 rounded-full">✨ 중요문제</span>}
+                {q.importance === "필수" && <span className="text-xs bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">필수문제</span>}
+                {q.importance === "중요" && <span className="text-xs bg-yellow-100 text-yellow-700 font-bold px-2 py-0.5 rounded-full">중요문제</span>}
               </div>
               <div className="flex items-center gap-2 ml-2 flex-shrink-0">
                 {/* 🚨 오류 신고 버튼 */}
@@ -607,10 +605,11 @@ function CBTStartInner() {
                   className={`text-xs px-2 py-1 rounded-lg border transition-all ${reportedIds.has(q.id)
                     ? "bg-gray-100 text-gray-400 border-gray-200 cursor-default"
                     : "bg-white text-red-500 border-red-200 hover:bg-red-50"}`}>
-                  {reportedIds.has(q.id) ? "✓ 신고됨" : "🚨 오류 신고"}
+                  {reportedIds.has(q.id) ? "신고됨" : "오류 신고"}
                 </button>
-                <button onClick={() => toggleBookmark(q.id)} className="text-xl">
-                  {bookmarks.has(q.id) ? "🔖" : "📄"}
+                <button onClick={() => toggleBookmark(q.id)} aria-pressed={bookmarks.has(q.id)}
+                  className={`text-xs px-2 py-1 rounded-lg border ${bookmarks.has(q.id) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"}`}>
+                  {bookmarks.has(q.id) ? "북마크됨" : "북마크"}
                 </button>
               </div>
             </div>
@@ -619,7 +618,6 @@ function CBTStartInner() {
 
             {q.duplicate_cnt >= 2 && (
               <div className="mt-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 flex items-start gap-2">
-                <span className="text-blue-500 text-sm">🔁</span>
                 <div>
                   <p className="text-blue-700 text-xs font-semibold">{q.duplicate_cnt}회 동일 출제</p>
                   <p className="text-blue-500 text-xs">{q.duplicate_appearances}</p>
@@ -634,12 +632,12 @@ function CBTStartInner() {
             )}
           </div>
 
-          {/* ✅ 정답 모드: 채점 결과 배너 */}
+          {/* 정답 모드: 채점 결과 배너 */}
           {mode === "instant" && answered && (
             <div className={`rounded-xl px-4 py-3 mb-3 flex items-center gap-2 border ${isCorrectNow
               ? "bg-green-50 border-green-300"
               : "bg-red-50 border-red-300"}`}>
-              <span className="text-xl">{isCorrectNow ? "⭕" : "❌"}</span>
+              <span className="text-xl font-bold">{isCorrectNow ? "○" : "×"}</span>
               <p className={`text-sm font-semibold ${isCorrectNow ? "text-green-700" : "text-red-600"}`}>
                 {isCorrectNow ? "정답입니다!" : `오답입니다. 정답은 ${q.answer}번입니다.`}
               </p>
@@ -661,8 +659,8 @@ function CBTStartInner() {
               }
               return (
                 <button key={num} onClick={() => selectAnswer(num)} className={cls}>
-                  {mode === "instant" && answered && num === q.answer && <span className="mr-1">✅</span>}
-                  {mode === "instant" && answered && num === answers[current] && num !== q.answer && <span className="mr-1">❌</span>}
+                  {mode === "instant" && answered && num === q.answer && <span className="mr-1 font-bold text-green-700">○</span>}
+                  {mode === "instant" && answered && num === answers[current] && num !== q.answer && <span className="mr-1 font-bold text-red-700">×</span>}
                   {num}. <RenderOption text={q[`option_${num}`]} />
                 </button>
               )
@@ -676,7 +674,7 @@ function CBTStartInner() {
           )}
           {showExplanation && q.explanation && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-4 text-sm text-gray-700">
-              <p className="font-semibold text-yellow-700 mb-1">📖 해설</p>
+              <p className="font-semibold text-yellow-700 mb-1">해설</p>
               <p>{q.explanation}</p>
             </div>
           )}
@@ -685,7 +683,7 @@ function CBTStartInner() {
             <div className="mb-3">
               <button onClick={() => getSingleAi(current, questions[current])} disabled={singleAiLoading === current}
                 className="w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
-                {singleAiLoading === current ? "🤖 생성 중..." : "🤖 AI 암기법 & 풀이 보기"}
+                {singleAiLoading === current ? "생성 중..." : "AI 암기법 & 풀이 보기"}
               </button>
               {singleAi[current] && (
                 <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
@@ -696,14 +694,14 @@ function CBTStartInner() {
           )}
 
           <button onClick={handleToggleNotes} className="w-full py-2 text-sm text-purple-600 hover:underline mb-3 border border-purple-200 rounded-xl bg-purple-50">
-            {showNotes ? "✏️ 풀이 닫기 ▲" : "✏️ 풀이 보기 / 작성 ▼"}
+            {showNotes ? "풀이 닫기 ▲" : "풀이 보기 / 작성 ▼"}
           </button>
 
           {showNotes && (
             <div className="bg-white rounded-xl shadow p-5 mb-4">
               {user ? (
                 <div className="mb-5">
-                  <p className="text-sm font-semibold text-gray-700 mb-2">✏️ 내 풀이 작성</p>
+                  <p className="text-sm font-semibold text-gray-700 mb-2">내 풀이 작성</p>
                   <textarea value={myNote} onChange={e => setMyNote(e.target.value)}
                     placeholder="이 문제의 풀이를 작성해보세요. 다른 수험생에게 도움이 됩니다!"
                     className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm resize-none focus:outline-none focus:border-purple-400" rows={4} />
@@ -718,7 +716,7 @@ function CBTStartInner() {
                 </div>
               )}
               <div>
-                <p className="text-sm font-semibold text-gray-700 mb-3">👥 다른 수험생 풀이 {notes.length > 0 && <span className="text-gray-400 font-normal">({notes.length}개)</span>}</p>
+                <p className="text-sm font-semibold text-gray-700 mb-3">다른 수험생 풀이 {notes.length > 0 && <span className="text-gray-400 font-normal">({notes.length}개)</span>}</p>
                 {notesLoading ? (
                   <p className="text-xs text-gray-400 text-center py-4">불러오는 중...</p>
                 ) : notes.length === 0 ? (
@@ -727,13 +725,13 @@ function CBTStartInner() {
                   <div className="flex flex-col gap-3">
                     {notes.map((note, idx) => (
                       <div key={note.id} className={`rounded-xl border p-4 ${idx === 0 ? "border-yellow-300 bg-yellow-50" : "border-gray-200 bg-gray-50"}`}>
-                        {idx === 0 && <span className="text-xs text-yellow-600 font-bold mb-1 block">🏆 베스트 풀이</span>}
+                        {idx === 0 && <span className="text-xs text-yellow-600 font-bold mb-1 block">베스트 풀이</span>}
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs text-gray-400">{note.user_id === user?.id ? "✏️ 내 풀이" : `수험생 ${note.user_id.slice(0, 6)}`}</span>
+                          <span className="text-xs text-gray-400">{note.user_id === user?.id ? "내 풀이" : `수험생 ${note.user_id.slice(0, 6)}`}</span>
                           <button onClick={() => toggleLike(note.id)} disabled={!user}
                             className={`flex items-center gap-1 text-xs px-3 py-1 rounded-full border transition-all
                               ${likedNotes.has(note.id) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-500 border-gray-300 hover:border-blue-400"}`}>
-                            👍 {note.like_count}
+                            추천 {note.like_count}
                           </button>
                         </div>
                         <p className="text-sm text-gray-700 whitespace-pre-wrap">{note.content}</p>
@@ -764,10 +762,10 @@ function CBTStartInner() {
       {/* 모바일 플로팅 버튼 */}
       <button
         onClick={() => setShowNav(true)}
-        className="lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl z-20 hover:bg-blue-700 active:scale-95 transition"
+        className="lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center text-[15px] font-bold z-20 hover:bg-blue-700 active:scale-95 transition"
         aria-label="문제 번호 네비게이션 열기"
       >
-        📋
+        번호
       </button>
 
       {/* 모바일 바텀시트 */}

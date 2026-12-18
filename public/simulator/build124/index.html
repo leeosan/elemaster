@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ElecMasterSim 데모 · build124</title>
+<link rel="icon" href="favicon.ico">
+<!-- elemaster.kr/simulator 에 끼워 넣는 틀 (Unity 기본 틀 대신: 화면 가득, 알림창 대신 글).
+     빌드 설정(dataUrl 등)은 build124 의 index.html 과 같다. 파일 헤더(.br)는 next.config.ts headers. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #2B1D10; overflow: hidden; }
+  #unity-canvas { display: block; width: 100%; height: 100%; background: #2B1D10; outline: none; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+             color: #FBF7EF; font: 15px/1.6 Pretendard, "Malgun Gothic", system-ui, sans-serif; text-align: center; padding: 0 24px; }
+  #bar { width: min(360px, 70vw); height: 8px; background: #5A4430; border-radius: 2px; overflow: hidden; }
+  #fill { height: 100%; width: 0; background: #F0A04B; transition: width .2s; }
+  #msg.error { color: #FFD7C2; }
+  #banner { position: fixed; left: 12px; bottom: 12px; max-width: 60vw; color: #2B1D10; background: #F0A04B; font: 13px/1.5 system-ui, sans-serif;
+            padding: 6px 10px; border-radius: 3px; display: none; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="loading">
+  <div id="msg">시뮬레이터를 받는 중입니다 (처음 한 번 약 13MB)</div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="pct">0%</div>
+</div>
+<div id="banner"></div>
+<script>
+  var canvas = document.getElementById("unity-canvas");
+  var loading = document.getElementById("loading");
+  var msg = document.getElementById("msg");
+  var fill = document.getElementById("fill");
+  var pct = document.getElementById("pct");
+  var banner = document.getElementById("banner");
+  var bannerTimer = 0;
+
+  function showError(text) {
+    loading.style.display = "flex";
+    msg.className = "error";
+    msg.textContent = "시뮬레이터를 열지 못했습니다: " + text;
+    pct.textContent = "PC 의 크롬·엣지 최신판에서 다시 열어 보세요. 계속되면 [의견 보내기]로 알려 주세요.";
+    try { parent.postMessage({ type: "ELEMASTER_SIM_ERROR", build: "build124", message: String(text).slice(0, 300) }, location.origin); } catch (e) {}
+  }
+
+  function unityShowBanner(text, type) {
+    if (type == "error") { showError(text); return; }
+    banner.textContent = text;
+    banner.style.display = "block";
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { banner.style.display = "none"; }, 5000);
+  }
+
+  var buildUrl = "Build";
+  var config = {
+    dataUrl: buildUrl + "/webgl.data.br",
+    frameworkUrl: buildUrl + "/webgl.framework.js.br",
+    codeUrl: buildUrl + "/webgl.wasm.br",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "elemaster",
+    productName: "ElecMasterSim",
+    productVersion: "0.4.0",
+    showBanner: unityShowBanner,
+  };
+
+  var script = document.createElement("script");
+  script.src = buildUrl + "/webgl.loader.js";
+  script.onload = function () {
+    createUnityInstance(canvas, config, function (progress) {
+      var p = Math.round(progress * 100);
+      fill.style.width = p + "%";
+      pct.textContent = p + "%";
+    }).then(function () {
+      loading.style.display = "none";
+      canvas.focus();
+      try { parent.postMessage({ type: "ELEMASTER_SIM_READY", build: "build124" }, location.origin); } catch (e) {}
+    }).catch(function (message) {
+      showError(message);
+    });
+  };
+  script.onerror = function () { showError("불러오기 파일(webgl.loader.js)을 받지 못함"); };
+  document.body.appendChild(script);
+  canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+</script>
+</body>
+</html>

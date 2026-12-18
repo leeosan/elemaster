@@ -3,13 +3,14 @@ import Link from "next/link"
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
-import { useRouter } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [user, setUser] = useState<any>(null)
   const router = useRouter()
+  const pathname = usePathname()
   const supabase = createClient()
 
   useEffect(() => {
@@ -26,90 +27,106 @@ export default function Header() {
   }
 
   const isAdmin = user?.email === ADMIN_EMAIL
+  const name = user ? (user.user_metadata?.name || user.email?.split("@")[0]) : ""
+
+  // 메뉴 (2026-12-18 디자인 B: 이모지 빼고 글만, 링크·순서는 그대로 + 시뮬레이터 데모)
+  const NAV: { href: string; label: string; match: string }[] = [
+    { href: "/cbt/past?exam=1", label: "필기 CBT", match: "/cbt" },
+    { href: "/silgi", label: "실기", match: "/silgi" },
+    { href: "/simulator", label: "시뮬레이터", match: "/simulator" },
+    { href: "/electrician", label: "전기기능사", match: "/electrician" },
+    { href: "/sobang", label: "소방기사", match: "/sobang" },
+    { href: "/mypage", label: "나의 학습", match: "/mypage" },
+    { href: "/exam-info", label: "시험정보", match: "/exam-info" },
+    { href: "/calculator", label: "공학용계산기", match: "/calculator" },
+    { href: "/tools/karnaugh", label: "카르노맵", match: "/tools" },
+    { href: "/community", label: "커뮤니티", match: "/community" },
+  ]
+  const isOn = (m: string) => pathname === m || pathname?.startsWith(m + "/")
 
   return (
-    <header className="bg-white shadow-sm sticky top-0 z-50">
-      <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="text-xl font-bold text-blue-600">
-          ⚡ EleMaster
+    <header className="sticky top-0 z-50 bg-wood text-onwood">
+      <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="EleMaster 처음으로">
+          <span aria-hidden className="flex gap-[3px]">
+            <span className="w-[5px] h-5 rounded-[1px] bg-phase-l1" />
+            <span className="w-[5px] h-5 rounded-[1px] bg-phase-l2 ring-1 ring-onwood/30" />
+            <span className="w-[5px] h-5 rounded-[1px] bg-phase-l3" />
+          </span>
+          <span className="text-[19px] font-bold tracking-tight text-onwood">EleMaster</span>
         </Link>
 
-        {/* 데스크탑 메뉴 */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
-          <Link href="/cbt/past?exam=1" className="hover:text-blue-600">필기 CBT</Link>
-          <Link href="/electrician" className="hover:text-blue-600">전기기능사</Link>
-          <Link href="/sobang" className="hover:text-blue-600">소방기사</Link>
-          <Link href="/silgi" className="hover:text-blue-600">실기</Link>
-          <Link href="/mypage" className="hover:text-blue-600">나의 학습</Link>
-          <Link href="/exam-info" className="hover:text-blue-600">시험정보</Link>
-          <Link href="/calculator" className="hover:text-blue-600">공학용계산기</Link>
-          <Link href="/tools/karnaugh" className="hover:text-blue-600">도구</Link>
-          <Link href="/community" className="hover:text-blue-600">커뮤니티</Link>
+        {/* 데스크탑 메뉴 (넓은 화면만: 좁으면 글자가 줄바꿈되던 것 고침) */}
+        <nav className="hidden xl:flex items-center gap-5 text-[14px] font-medium whitespace-nowrap">
+          {NAV.map(n => (
+            <Link key={n.href} href={n.href}
+              className={`py-1 border-b-2 ${isOn(n.match) ? "border-amp text-onwood" : "border-transparent text-onwood/80 hover:text-onwood hover:border-onwood/40"}`}>
+              {n.label}
+            </Link>
+          ))}
           {isAdmin && (
-            <Link href="/admin" className="hover:text-red-600 text-red-500 font-bold">🛠 관리자</Link>
+            <Link href="/admin" className="py-1 border-b-2 border-transparent text-amp font-bold hover:border-amp">관리자</Link>
           )}
         </nav>
 
         {/* 로그인/로그아웃 버튼 */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden xl:flex items-center gap-3 shrink-0 whitespace-nowrap">
           {user ? (
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-600">
-                {user.user_metadata?.name || user.email?.split("@")[0]}님
-              </span>
+            <>
+              <span className="text-[14px] text-onwood/85">{name}님</span>
               <button
                 onClick={handleLogout}
-                className="text-sm bg-gray-100 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-200"
+                className="text-[14px] px-3 py-1.5 rounded border border-onwood/40 text-onwood hover:bg-onwood/10"
               >
                 로그아웃
               </button>
-            </div>
+            </>
           ) : (
             <>
-              <Link href="/login" className="text-sm text-gray-600 hover:text-blue-600">로그인</Link>
-              <Link href="/signup" className="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+              <Link href="/login" className="text-[14px] text-onwood/85 hover:text-onwood">로그인</Link>
+              <Link href="/signup" className="text-[14px] font-semibold bg-amp text-ink px-3.5 py-1.5 rounded hover:brightness-105">
                 회원가입
               </Link>
             </>
           )}
         </div>
 
-        {/* 모바일 햄버거 */}
+        {/* 좁은 화면 메뉴 단추 */}
         <button
-          className="md:hidden text-gray-600"
+          className="xl:hidden text-[14px] px-3 py-1.5 rounded border border-onwood/40 text-onwood"
+          aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
         >
-          {menuOpen ? "✕" : "☰"}
+          {menuOpen ? "닫기" : "메뉴"}
         </button>
       </div>
+      <div className="phase-stripe" aria-hidden />
 
-      {/* 모바일 메뉴 */}
+      {/* 좁은 화면 메뉴 */}
       {menuOpen && (
-        <div className="md:hidden bg-white border-t px-4 py-3 flex flex-col gap-3 text-sm font-medium text-gray-600">
-          <Link href="/cbt/past?exam=1" onClick={() => setMenuOpen(false)}>📝 필기 CBT</Link>
-          <Link href="/electrician" onClick={() => setMenuOpen(false)}>⚙️ 전기기능사</Link>
-          <Link href="/sobang" onClick={() => setMenuOpen(false)}>🚒 소방기사</Link>
-          <Link href="/silgi" onClick={() => setMenuOpen(false)}>🔧 실기</Link>
-          <Link href="/mypage" onClick={() => setMenuOpen(false)}>📊 나의 학습</Link>
-          <Link href="/exam-info" onClick={() => setMenuOpen(false)}>ℹ️ 시험정보</Link>
-          <Link href="/calculator" onClick={() => setMenuOpen(false)}>📱 공학용계산기</Link>
-          <Link href="/tools/karnaugh" onClick={() => setMenuOpen(false)}>🧮 도구 (카르노맵)</Link>
-          <Link href="/community" onClick={() => setMenuOpen(false)}>💬 커뮤니티</Link>
+        <div className="xl:hidden bg-wood border-t border-onwood/15 px-4 py-2 grid grid-cols-2 sm:grid-cols-3 gap-x-4 text-[15px]">
+          {NAV.map(n => (
+            <Link key={n.href} href={n.href} onClick={() => setMenuOpen(false)}
+              className={`py-2.5 border-b border-onwood/10 ${isOn(n.match) ? "text-amp font-semibold" : "text-onwood"}`}>
+              {n.label}
+            </Link>
+          ))}
           {isAdmin && (
-            <Link href="/admin" onClick={() => setMenuOpen(false)} className="text-red-500 font-bold">🛠 관리자</Link>
+            <Link href="/admin" onClick={() => setMenuOpen(false)} className="py-2.5 border-b border-onwood/10 text-amp font-bold">관리자</Link>
           )}
-          <hr />
-          {user ? (
-            <>
-              <span className="text-gray-600">{user.user_metadata?.name || user.email?.split("@")[0]}님</span>
-              <button onClick={handleLogout} className="text-left text-red-500">로그아웃</button>
-            </>
-          ) : (
-            <>
-              <Link href="/login" onClick={() => setMenuOpen(false)}>로그인</Link>
-              <Link href="/signup" onClick={() => setMenuOpen(false)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-center">회원가입</Link>
-            </>
-          )}
+          <div className="col-span-full flex items-center justify-between gap-3 py-3">
+            {user ? (
+              <>
+                <span className="text-onwood/85">{name}님</span>
+                <button onClick={handleLogout} className="px-3 py-1.5 rounded border border-onwood/40 text-onwood">로그아웃</button>
+              </>
+            ) : (
+              <>
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="text-onwood">로그인</Link>
+                <Link href="/signup" onClick={() => setMenuOpen(false)} className="bg-amp text-ink font-semibold px-4 py-2 rounded">회원가입</Link>
+              </>
+            )}
+          </div>
         </div>
       )}
     </header>

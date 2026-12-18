@@ -1,12 +1,10 @@
 ﻿import type { Metadata } from "next"
-import { Geist } from "next/font/google"
 import "./globals.css"
 import Header from "./components/Header"
-const geist = Geist({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "EleMaster - 전기 자격증 합격의 지름길",
-  description: "전기기능장, 전기기사, 전기기능사 CBT 모의고사 및 과년도 기출문제 무료 제공. 출제빈도 분석, 해설, 풀이 공유까지!",
+  title: "EleMaster · 전기기능장 필기 CBT와 실기 3D 배선 시뮬레이터",
+  description: "전기기능장 필기 기출(2006~2025) CBT 모의고사·해설·출제빈도, 실기 공개문제 3D 배선 시뮬레이터, 시험 일정.",
   keywords: ["전기기능장", "전기기사", "전기기능사", "CBT", "기출문제", "모의고사", "필기", "과년도", "전기자격증"],
   authors: [{ name: "EleMaster" }],
   creator: "EleMaster",
@@ -15,8 +13,8 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     url: "https://elemaster.kr",
     siteName: "EleMaster",
-    title: "EleMaster - 전기 자격증 합격의 지름길",
-    description: "전기기능장, 전기기사, 전기기능사 CBT 모의고사 및 과년도 기출문제 무료 제공",
+    title: "EleMaster · 전기기능장 필기 CBT와 실기 3D 배선 시뮬레이터",
+    description: "전기기능장 필기 기출 CBT, 실기 공개문제 3D 배선 시뮬레이터",
     images: [
       {
         url: "/og-image.png",
@@ -28,8 +26,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "EleMaster - 전기 자격증 합격의 지름길",
-    description: "전기기능장, 전기기사, 전기기능사 CBT 모의고사 및 과년도 기출문제 무료 제공",
+    title: "EleMaster · 전기기능장 필기 CBT와 실기 3D 배선 시뮬레이터",
+    description: "전기기능장 필기 기출 CBT, 실기 공개문제 3D 배선 시뮬레이터",
   },
   robots: {
     index: true,
@@ -53,8 +51,11 @@ export default function RootLayout({
     <html lang="ko">
       <head>
         <link rel="canonical" href="https://elemaster.kr" />
+        {/* 글꼴 Pretendard (SIL OFL 1.1, 공식 배포 jsDelivr, 쓰는 글자만 나눠 받음) */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
       </head>
-      <body className={geist.className}>
+      <body className="antialiased">
         <Header />
         {children}
       </body>

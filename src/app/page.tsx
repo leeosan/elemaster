@@ -1,39 +1,195 @@
 ﻿import Link from "next/link"
-export default function Home() {
+import { anonClient } from "@/lib/supabase-server"
+import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
+
+// 첫 화면 (2026-12-18 디자인 B). 문제 수·연도는 DB 에서 읽어 6시간마다 새로 만든다(없는 종목은 "준비 중").
+export const revalidate = 21600
+
+type ExamStat = { id: number; name: string; count: number; minYear: number | null; maxYear: number | null }
+
+async function getExamStats(): Promise<ExamStat[]> {
+  try {
+    const db = anonClient()
+    const { data: types } = await db.from("exam_types").select("id, name").eq("is_active", true).order("id")
+    if (!types) return []
+    return await Promise.all(types.map(async (t: { id: number; name: string }) => {
+      const { count } = await db.from("questions").select("id", { count: "exact", head: true }).eq("exam_type_id", t.id)
+      let minYear: number | null = null, maxYear: number | null = null
+      if (count) {
+        const lo = await db.from("questions").select("year").eq("exam_type_id", t.id).order("year", { ascending: true }).limit(1).maybeSingle()
+        const hi = await db.from("questions").select("year").eq("exam_type_id", t.id).order("year", { ascending: false }).limit(1).maybeSingle()
+        minYear = lo.data?.year ?? null
+        maxYear = hi.data?.year ?? null
+      }
+      return { id: t.id, name: t.name, count: count ?? 0, minYear, maxYear }
+    }))
+  } catch {
+    return []
+  }
+}
+
+function Section({ no, title, more, children }: { no: string; title: string; more?: { href: string; label: string }; children: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-4xl font-bold text-blue-600 mb-4">⚡ EleMaster</h1>
-        <p className="text-xl text-gray-600 mb-2">전기 자격증 합격의 지름길</p>
-        <p className="text-sm text-gray-400 mb-8">전기기능장 · 전기기사 · 전기기능사 · 소방기사</p>
-        <div className="grid grid-cols-2 gap-4 mt-12">
-          <Link href="/cbt/past?exam=1" className="bg-white rounded-xl p-6 shadow hover:shadow-md hover:border-blue-300 border border-transparent transition-all">
-            <div className="text-3xl mb-2">📝</div>
-            <h2 className="font-bold text-lg">필기 CBT</h2>
-            <p className="text-gray-500 text-sm mt-1">모의고사 / 과년도 문제</p>
+    <section className="max-w-6xl mx-auto px-4 py-8">
+      <div className="flex items-baseline gap-3 border-b-2 border-wood pb-2">
+        <span className="text-[15px] font-bold text-rust tabular">{no}</span>
+        <h2 className="text-[22px] font-bold">{title}</h2>
+        {more && <Link href={more.href} className="ml-auto text-[14px] text-rust font-semibold hover:underline underline-offset-2">{more.label} →</Link>}
+      </div>
+      <div className="mt-5">{children}</div>
+    </section>
+  )
+}
+
+export default async function Home() {
+  const stats = await getExamStats()
+  const master = stats.find(s => s.id === 1)
+  const nf = new Intl.NumberFormat("ko-KR")
+
+  return (
+    <main className="bg-board text-ink pb-12">
+      {/* 첫 화면 */}
+      <section className="max-w-6xl mx-auto px-4 pt-10 pb-6 grid lg:grid-cols-[1.15fr_1fr] gap-8 items-center">
+        <div>
+          <p className="text-[13px] font-semibold tracking-wide text-muted">전기기능장 필기 · 실기</p>
+          <h1 className="mt-2 text-[28px] sm:text-[32px] leading-[1.3] font-bold text-balance">
+            필기는 기출{master?.count ? <> <span className="tabular">{nf.format(master.count)}</span>문제로,</> : "문제로,"}
+            <br />실기는 3D 판넬에서 직접 배선해 봅니다
+          </h1>
+          <p className="mt-4 text-[16px] leading-relaxed max-w-xl">
+            {master?.minYear && master?.maxYear ? <><span className="tabular">{master.minYear}~{master.maxYear}</span>년 </> : null}
+            전기기능장 필기 기출을 CBT 로 풀고 해설·출제빈도를 봅니다.
+            실기는 공개문제를 제어판 스케치부터 시운전·채점까지 단계별로 연습하는 시뮬레이터(데모)로 준비합니다.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/cbt/past?exam=1" className="bg-amp text-ink font-bold text-[16px] px-5 py-3 rounded hover:brightness-105">필기 CBT 풀기</Link>
+            <Link href="/simulator" className="bg-paper border-2 border-wood text-ink font-bold text-[16px] px-5 py-[10px] rounded hover:bg-white">실기 시뮬레이터 데모</Link>
+          </div>
+        </div>
+        <figure className="bg-paper border border-line rounded p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/home/sim_test.webp" width={1200} height={625} className="block w-full h-auto rounded-sm"
+            alt="시뮬레이터 화면: 판넬 기기와 전선, 오른쪽에 자동 동작 시험 결과 칸" />
+          <figcaption className="px-1 pt-2 text-[13px] text-muted">공개문제 1번 · ⑦ 시운전 [자동 동작 시험] 화면 (시뮬레이터 build124)</figcaption>
+        </figure>
+      </section>
+
+      <Section no="01" title="필기 CBT" more={{ href: "/cbt", label: "종목 고르기" }}>
+        <div className="bg-paper border border-line rounded overflow-x-auto">
+          <table className="w-full text-[15px]">
+            <thead>
+              <tr className="text-left text-[13px] text-muted border-b border-line">
+                <th className="px-4 py-2.5 font-semibold">종목</th>
+                <th className="px-4 py-2.5 font-semibold text-right">기출 문제</th>
+                <th className="px-4 py-2.5 font-semibold">연도</th>
+                <th className="px-4 py-2.5 font-semibold sr-only sm:not-sr-only">풀기</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.length === 0 && (
+                <tr><td colSpan={4} className="px-4 py-4 text-muted">문제 수를 불러오지 못했습니다. <Link href="/cbt" className="text-rust underline">필기 CBT</Link> 에서 고르세요.</td></tr>
+              )}
+              {stats.map(s => (
+                <tr key={s.id} className="border-b border-line last:border-0">
+                  <td className="px-4 py-3 font-semibold whitespace-nowrap">{s.name}</td>
+                  <td className="px-4 py-3 text-right tabular whitespace-nowrap">{s.count ? `${nf.format(s.count)}문제` : <span className="text-muted">-</span>}</td>
+                  <td className="px-4 py-3 tabular whitespace-nowrap">{s.minYear && s.maxYear ? `${s.minYear}~${s.maxYear}` : <span className="text-muted">-</span>}</td>
+                  <td className="px-4 py-3">
+                    {s.count ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Link href={`/cbt/past?exam=${s.id}`} className="bg-wood text-onwood text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">과년도 풀기</Link>
+                        <Link href={`/cbt/start?exam=${s.id}&mode=random`} className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">랜덤 모의고사</Link>
+                      </div>
+                    ) : (
+                      <span className="text-[14px] text-muted">준비 중</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-[13px] text-muted">랜덤 모의고사·오답 저장·AI 풀이는 로그인 후 쓸 수 있습니다.</p>
+      </Section>
+
+      <Section no="02" title="실기">
+        <div className="grid md:grid-cols-3 gap-4">
+          <Link href="/simulator" className="group bg-paper border border-line rounded overflow-hidden hover:border-wood">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/home/sim_conduit.webp" width={800} height={417} alt="시뮬레이터 배관 작업 화면" className="block w-full h-40 object-cover" />
+            <div className="p-4">
+              <div className="flex items-center gap-2">
+                <h3 className="text-[17px] font-bold group-hover:text-rust">3D 배선 시뮬레이터</h3>
+                <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded border border-rust text-rust">데모 build124</span>
+              </div>
+              <p className="mt-1.5 text-[14px] leading-relaxed">공개문제를 ① 제어판 스케치부터 ⑦ 시운전·채점까지 단계별로 연습합니다.</p>
+              <p className="mt-2 text-[13px] text-muted">PC 크롬·엣지 권장 · 약 13MB · 로그인 없이 · 의견 보내기</p>
+            </div>
           </Link>
-          <Link href="/silgi" className="bg-white rounded-xl p-6 shadow hover:shadow-md hover:border-blue-300 border border-transparent transition-all">
-            <div className="text-3xl mb-2">🔧</div>
-            <h2 className="font-bold text-lg">실기</h2>
-            <p className="text-gray-500 text-sm mt-1">필답형 / PLC 작업형</p>
+          <Link href="/silgi" className="group bg-paper border border-line rounded p-4 hover:border-wood flex flex-col">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[17px] font-bold group-hover:text-rust">실기 시뮬레이터 (2D)</h3>
+              <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded border border-line text-muted">로그인</span>
+            </div>
+            <p className="mt-1.5 text-[14px] leading-relaxed">기존 실기 시뮬레이터입니다. 진행 상황이 계정에 저장됩니다.</p>
+            <span className="mt-auto pt-3 text-[14px] text-rust font-semibold">열기 →</span>
           </Link>
-          <Link href="/mypage" className="bg-white rounded-xl p-6 shadow hover:shadow-md hover:border-blue-300 border border-transparent transition-all">
-            <div className="text-3xl mb-2">📊</div>
-            <h2 className="font-bold text-lg">나의 학습</h2>
-            <p className="text-gray-500 text-sm mt-1">오답노트 / 학습통계</p>
-          </Link>
-          <Link href="/exam-info" className="bg-white rounded-xl p-6 shadow hover:shadow-md hover:border-blue-300 border border-transparent transition-all">
-            <div className="text-3xl mb-2">ℹ️</div>
-            <h2 className="font-bold text-lg">시험정보</h2>
-            <p className="text-gray-500 text-sm mt-1">일정 / 합격률 / 준비물</p>
+          <Link href="/electrician/silgi" className="group bg-paper border border-line rounded p-4 hover:border-wood flex flex-col">
+            <h3 className="text-[17px] font-bold group-hover:text-rust">전기기능사 실기 · CraftsMan</h3>
+            <p className="mt-1.5 text-[14px] leading-relaxed">희채의 전기교실 정희채 선생님의 3D 시뮬레이터 CraftsMan 받기와 사용법 영상.
+              이 사이트의 3D 시뮬레이터는 CraftsMan 을 허락받아 전기기능장용으로 넓힌 것입니다.</p>
+            <span className="mt-auto pt-3 text-[14px] text-rust font-semibold">안내 보기 →</span>
           </Link>
         </div>
-        <Link href="/community" className="mt-4 block w-full bg-white rounded-xl p-6 shadow hover:shadow-md hover:border-blue-300 border border-transparent transition-all">
-          <div className="text-3xl mb-2">💬</div>
-          <h2 className="font-bold text-lg">커뮤니티</h2>
-          <p className="text-gray-500 text-sm mt-1">자유게시판 / 질문답변 / 합격후기</p>
-        </Link>
-      </div>
+      </Section>
+
+      <Section no="03" title="공부 도구">
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 border-t border-line">
+          {[
+            { href: "/mypage", t: "나의 학습", d: "오답노트·학습 기록 (로그인)" },
+            { href: "/calculator", t: "공학용계산기", d: "CASIO FX-991CW 사용법" },
+            { href: "/tools/karnaugh", t: "카르노맵", d: "논리식 간략화 도구" },
+            { href: "/community", t: "커뮤니티", d: "자유게시판·질문답변·합격후기" },
+            { href: "/electrician", t: "전기기능사", d: "전기기능사 필기·실기 안내" },
+            { href: "/sobang", t: "소방기사", d: "소방기사 필기·실기 안내" },
+          ].map(x => (
+            <li key={x.href} className="border-b border-line">
+              <Link href={x.href} className="flex items-baseline justify-between gap-3 py-3 group">
+                <span className="font-semibold text-[15px] group-hover:text-rust">{x.t}</span>
+                <span className="text-[13px] text-muted text-right">{x.d}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section no="04" title={`${EXAM_YEAR}년 전기기능장 시험 일정`} more={{ href: "/exam-info", label: "시험정보" }}>
+        <div className="bg-paper border border-line rounded overflow-x-auto">
+          <table className="w-full text-[15px] tabular">
+            <thead>
+              <tr className="text-left text-[13px] text-muted border-b border-line">
+                <th className="px-4 py-2.5 font-semibold">회차</th>
+                <th className="px-4 py-2.5 font-semibold">구분</th>
+                <th className="px-4 py-2.5 font-semibold">원서접수</th>
+                <th className="px-4 py-2.5 font-semibold">시험</th>
+                <th className="px-4 py-2.5 font-semibold">합격발표</th>
+              </tr>
+            </thead>
+            <tbody>
+              {EXAM_SCHEDULE.map((r, i) => (
+                <tr key={i} className="border-b border-line last:border-0">
+                  <td className="px-4 py-2.5 whitespace-nowrap">{i % 2 === 0 ? r.round : ""}</td>
+                  <td className="px-4 py-2.5 font-semibold">{r.kind}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">{r.apply}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">{r.exam}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">{r.result}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-[13px] text-muted">원서접수는 Q-Net 에서, 첫날 10:00 ~ 마지막 날 18:00. 일정은 Q-Net 공고로 다시 확인하세요.</p>
+      </Section>
     </main>
   )
 }
