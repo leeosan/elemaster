@@ -5,7 +5,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-18)
-- **운영(main) = `af7be57`** = 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포) + **1차 데모·디자인 B(`477de10`, 19:59 배포, 사용자 "배포까지해줘")** + **공개 범위 코드(`af7be57`, 21:41 배포)**.
+- **운영(main) = `af7be57`** = 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포) + **1차 데모·디자인 B(`477de10`, 19:59 배포, 사용자 "배포까지해줘")** + **공개 범위 코드(`af7be57`, 21:41 배포)** + **시험 일정 2027·2D 시뮬레이터 지움(`535c1f6`, 22:45 배포)**.
   확인은 아래 "운영 1차 데모·디자인 배포 확인". **되돌리기**: 데모·디자인만 = Vercel Instant Rollback 으로 `eb56e51` 배포, 관리자 화면까지 = 아래 "관리자 쓰기 확인 순서표" 끝.
 - **DB ② 실행함** (2026-12-18 사용자가 SQL 편집기에서, Success). ⑤: a 정책 19개 · b RLS 꺼진 표 0 · c questions_with_meta·top_frequent_topics 만 SELECT · d 관리자 1명 · e anon 수정 0건.
   백업 스키마 `sec_backup_20261218` 남김(③ 되돌리기용).
@@ -13,7 +13,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   **DB ④ `sim_feedback` 표는 아직 안 만듦**(사용자 승인 뒤) → 그 전까지 운영 [의견 보내기]는 "저장하지 못했습니다(의견 표 준비 중일 수 있음)".
 - **필기 문제 공개 범위 = 2018년까지, 2019년부터 관리자만** (2026-12-18 사용자). 코드(`af7be57`, 운영 21:41)는 화면·AI 분석이 같은 기준으로 거름(아래 절).
   **실제로 막는 DB ⑥(`docs/db/2026-12-18-public-years.sql`)은 아직 안 함** → 그 전까지 anon 키로 2019 이후 836문제가 읽힘. ⓪ 확인 결과를 사용자에게 받은 뒤 최종 ① 승인.
-- **시험 일정 2027(제81·82회) + 기존 2D 실기 시뮬레이터(`/silgi`) 지움** (2026-12-18 사용자, 가지 `redesign`, **운영 미배포** = 승인 뒤 main 빨리감기). 아래 절.
+- **시험 일정 2027(제81·82회) + 기존 2D 실기 시뮬레이터(`/silgi`) 지움** (2026-12-18 사용자, `535c1f6` 운영 22:45 배포, 사용자 "진행"). 아래 절.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동 + posts·comments 관리자 정책.
 
 ## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
@@ -70,6 +70,8 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   **DB 표 `simulator_progress`(2D 진행 저장)는 그대로 둠**(지우려면 따로 SELECT·되돌리기 SQL 뒤). `/electrician/silgi`·`/sobang/silgi`(다른 종목 안내 쪽)는 그대로.
 - 확인: `tsc` 0·`next build` 통과·바꾼 파일 새 lint 없음, 로컬 `next start`: 첫 화면·시험정보 "2027년", 81·82회 날짜 위와 같음·79·80회 0, 모든 쪽 `href="/silgi"` 0,
   `/silgi` 308 → `/simulator`, `/api/silgi/simulator/phase1-main` 404, sitemap 에 silgi 없음, `/`·`/exam-info`·`/simulator`·`/cbt`·`/electrician/silgi`·`/sobang/silgi` 200.
+- 운영(`535c1f6`, 22:44 푸시·22:45 반영): 첫 화면·시험정보 2027·제81·82회(79·80회 0)·`href="/silgi"` 0, `/silgi` 308 → https://elemaster.kr/simulator, 옛 API 404, sitemap silgi 0,
+  페이지 11개 200, ai-analysis·admin/op 401, 데모 wasm `br`.
 
 ## 관리자 쓰기 확인 순서표 (사용자, 운영에서 관리자로)
 1. 문제 설정: 한 문제 중요도 바꾸기 → 저장 ✓ → 새로고침해도 그대로 → 원래 값으로. 출제기준변경 체크 → 해제.
@@ -162,7 +164,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [ ] DB: `sim_feedback` 표 만들기 (SQL ④, 승인 뒤) — 만들기 전에는 의견 보내기가 "저장하지 못했습니다"
 - [ ] 로그인 화면(CBT 문제 풀기·결과·나의 학습·관리자) 새 색 확인 — 운영에서 사용자
 - [ ] Vercel 요금제(Hobby·Pro) 결정 — 데모 한 번 열 때 약 13.9MB 전송(1년 캐시라 같은 브라우저 다시 열 때는 거의 0)
-- [ ] 시험 일정 2027 + 2D 시뮬레이터 지움 운영 배포 (사용자 승인 뒤 main 빨리감기)
+- [x] 시험 일정 2027 + 2D 시뮬레이터 지움 운영 배포 `535c1f6` (2026-12-18 22:45)
 - [ ] 2027 일정을 큐넷 원본 공고로 확인 (`src/lib/exam-schedule.ts` 의 "큐넷 확인 필요" 지우기)
 - [ ] DB 표 `simulator_progress`(지운 2D 시뮬레이터 진행 저장) 정리할지 결정
 - [ ] DB ⑥ 공개 범위(2018까지): 사용자 ⓪ 확인 결과 → 최종 ① 승인 → 실행 → ③ 확인(anon 1505·2019 이후 0), Claude 가 anon 키로도 확인
