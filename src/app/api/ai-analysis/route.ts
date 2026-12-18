@@ -1,26 +1,75 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@/lib/supabase"
+import { anonClient, getSessionUser, serviceClient } from "@/lib/supabase-server"
+
+// AI 풀이·분석 (로그인한 회원만).
+// 2026-12-18 보안 정리: 예전에는 로그인 확인이 없고 브라우저가 보낸 문제 글을 그대로 프롬프트에 넣어
+// 누구나 사이트의 Anthropic 키로 아무 질문이나 보낼 수 있었다(+ 그 결과를 아무 문제의 풀이로 저장).
+// 이제 문제 id 만 받아 DB 의 문제 글로 프롬프트를 만들고, 회원마다 횟수를 제한한다.
+
+const MAX_QUESTIONS = 100
+const LIMIT_WINDOW_MS = 10 * 60 * 1000
+const LIMIT_SINGLE = 30   // 10분에 새 풀이 생성 (저장된 풀이 돌려주기는 세지 않음)
+const LIMIT_ANALYSIS = 5  // 10분에 전체·오답 분석
+
+// 서버 인스턴스 하나 안에서의 횟수 (Vercel 은 인스턴스가 여럿일 수 있어 느슨한 상한)
+const hits = new Map<string, number[]>()
+function overLimit(key: string, max: number): boolean {
+  const now = Date.now()
+  const list = (hits.get(key) ?? []).filter(t => now - t < LIMIT_WINDOW_MS)
+  if (list.length >= max) { hits.set(key, list); return true }
+  list.push(now); hits.set(key, list)
+  return false
+}
+
+const QUESTION_COLUMNS = "id, subject, question_text, option_1, option_2, option_3, option_4, answer"
+type Q = { id: number; subject: string; question_text: string; option_1: string; option_2: string; option_3: string; option_4: string; answer: number }
+
+function toId(v: unknown): number | null {
+  const n = typeof v === "string" ? Number(v) : v
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null
+}
+
+async function callClaude(prompt: string): Promise<string> {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": process.env.ANTHROPIC_API_KEY!,
+      "anthropic-version": "2023-06-01"
+    },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  })
+  const data = await res.json()
+  return data.content?.[0]?.text || "분석 실패"
+}
+
+const BUSY = { result: "AI 분석 요청이 많습니다. 10분 뒤 다시 시도해주세요." }
 
 export async function POST(req: NextRequest) {
+  const user = await getSessionUser()
+  if (!user) return NextResponse.json({ result: "로그인 후 이용할 수 있습니다." }, { status: 401 })
+
   try {
     const { questions, answers, mode, singleQuestion } = await req.json()
-    let prompt = ""
+    const db = anonClient()
 
     if (mode === "single" && singleQuestion) {
-      const q = singleQuestion
+      const id = toId(singleQuestion?.id)
+      if (!id) return NextResponse.json({ result: "분석 실패" }, { status: 400 })
 
-      const supabase = createClient()
-      const { data: cached } = await supabase
-        .from("ai_explanations")
-        .select("content")
-        .eq("question_id", q.id)
-        .single()
+      const { data: cached } = await db.from("ai_explanations").select("content").eq("question_id", id).maybeSingle()
+      if (cached?.content) return NextResponse.json({ result: cached.content })
 
-      if (cached?.content) {
-        return NextResponse.json({ result: cached.content })
-      }
+      if (overLimit(`s:${user.id}`, LIMIT_SINGLE)) return NextResponse.json(BUSY, { status: 429 })
 
-      prompt = `당신은 전기기능사 자격증 전문 강사입니다.
+      const { data: q } = await db.from("questions").select(QUESTION_COLUMNS).eq("id", id).maybeSingle<Q>()
+      if (!q) return NextResponse.json({ result: "분석 실패" }, { status: 404 })
+
+      const prompt = `당신은 전기기능사 자격증 전문 강사입니다.
 다음 문제에 대해 설명해주세요:
 [문제] ${q.question_text}
 [과목] ${q.subject}
@@ -29,7 +78,7 @@ export async function POST(req: NextRequest) {
 2번: ${q.option_2}
 3번: ${q.option_3}
 4번: ${q.option_4}
-[정답] ${q.answer}번: ${q["option_" + q.answer]}
+[정답] ${q.answer}번: ${(q as unknown as Record<string, string>)["option_" + q.answer]}
 다음 형식으로 깔끔하게 설명해주세요:
 ## 🧠 핵심 개념
 이 문제의 핵심 개념 및 이론 설명
@@ -38,67 +87,46 @@ export async function POST(req: NextRequest) {
 ## 🔑 암기법
 이 개념을 쉽게 기억할 수 있는 암기 요령`
 
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": process.env.ANTHROPIC_API_KEY!,
-          "anthropic-version": "2023-06-01"
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          messages: [{ role: "user", content: prompt }]
-        })
-      })
-
-      const data = await res.json()
-      const text = data.content?.[0]?.text || "분석 실패"
-
+      const text = await callClaude(prompt)
       if (text !== "분석 실패") {
-        await supabase.from("ai_explanations").upsert({
-          question_id: q.id,
-          content: text
-        }, { onConflict: "question_id" })
+        // DB 문제 글로 만든 풀이만 저장 (서버 키로 저장 → 나중에 RLS 를 관리자 쓰기로 좁혀도 이 저장은 그대로 됨)
+        await serviceClient().from("ai_explanations").upsert({ question_id: q.id, content: text }, { onConflict: "question_id" })
       }
-
       return NextResponse.json({ result: text })
+    }
 
-    } else {
-      const wrongQs = mode === "wrongOnly"
-        ? questions
-        : questions.filter((q: any, i: number) => answers[i] !== q.answer)
+    // 전체·오답 분석: 문제 id 만 믿고 글은 DB 에서 읽는다
+    const list: unknown[] = Array.isArray(questions) ? questions.slice(0, MAX_QUESTIONS) : []
+    const ids = list.map(x => toId((x as { id?: unknown })?.id))
+    const validIds = [...new Set(ids.filter((x): x is number => x !== null))]
+    if (validIds.length === 0) return NextResponse.json({ result: "분석 실패" }, { status: 400 })
 
-      prompt = `당신은 전기기능사 자격증 전문 강사입니다.
+    if (overLimit(`a:${user.id}`, LIMIT_ANALYSIS)) return NextResponse.json(BUSY, { status: 429 })
+
+    const { data: rows } = await db.from("questions").select(QUESTION_COLUMNS).in("id", validIds)
+    const byId = new Map((rows as Q[] | null ?? []).map(r => [r.id, r]))
+    // 화면의 문제 순서(= answers 의 번호)를 지킨다
+    const ordered = ids.map(id => (id ? byId.get(id) : undefined))
+    const picked = ordered.filter((q): q is Q => !!q)
+    const ans = (answers && typeof answers === "object") ? answers as Record<string, unknown> : {}
+    const wrongQs = mode === "wrongOnly"
+      ? picked
+      : ordered.filter((q, i): q is Q => !!q && Number(ans[i]) !== q.answer)
+
+    const prompt = `당신은 전기기능사 자격증 전문 강사입니다.
 [${mode === "wrongOnly" ? "오답 노트 문제" : "전체 문제"}]
-${questions.map((q: any, i: number) => `${i + 1}. [${q.subject}] ${q.question_text} (정답: ${q.answer}번)`).join("\n")}
+${picked.map((q, i) => `${i + 1}. [${q.subject}] ${q.question_text} (정답: ${q.answer}번)`).join("\n")}
 [오답 문제]
-${wrongQs.length === 0 ? "없음 (모두 정답!)" : wrongQs.map((q: any) => `- [${q.subject}] ${q.question_text}`).join("\n")}
+${wrongQs.length === 0 ? "없음 (모두 정답!)" : wrongQs.map(q => `- [${q.subject}] ${q.question_text}`).join("\n")}
 다음 형식으로 간단히 분석해주세요:
 ## 📊 취약 과목 분석
 ## 📚 핵심 학습 포인트 3가지
 ## 🔑 암기 요령
 ## 📅 다음 학습 권장`
 
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": process.env.ANTHROPIC_API_KEY!,
-          "anthropic-version": "2023-06-01"
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          messages: [{ role: "user", content: prompt }]
-        })
-      })
-
-      const data = await res.json()
-      const text = data.content?.[0]?.text || "분석 실패"
-      return NextResponse.json({ result: text })
-    }
-  } catch (e) {
+    const text = await callClaude(prompt)
+    return NextResponse.json({ result: text })
+  } catch {
     return NextResponse.json({ result: "AI 분석 서비스가 일시적으로 이용 불가합니다. 잠시 후 다시 시도해주세요." }, { status: 500 })
   }
 }

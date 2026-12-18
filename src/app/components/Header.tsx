@@ -2,9 +2,9 @@
 import Link from "next/link"
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
+import { ADMIN_EMAIL } from "@/lib/admin"
 import { useRouter } from "next/navigation"
 
-const ADMIN_EMAIL = "jaetech01@gmail.com"
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)

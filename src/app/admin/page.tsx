@@ -1,9 +1,9 @@
 "use client"
 import React, { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
+import { ADMIN_EMAIL } from "@/lib/admin"
 import { useRouter } from "next/navigation"
 
-const ADMIN_EMAIL = "jaetech01@gmail.com"
 
 // 신고 유형 라벨
 const REPORT_TYPE_LABELS: { [key: string]: string } = {
@@ -410,9 +410,10 @@ export default function AdminPage() {
   const fetchUsers = async () => {
     if (users.length > 0) return
     setUsersLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase.from("admin_users_view").select("*").order("created_at", { ascending: false })
-    setUsers(data || [])
+    // 2026-12-18 보안 정리: 회원 목록은 서버 경로(관리자 확인)를 거쳐 읽는다 (admin_users_view 는 브라우저에서 못 읽게 막을 예정)
+    const res = await fetch("/api/admin/users", { cache: "no-store" })
+    const json = res.ok ? await res.json() : { users: [] }
+    setUsers(json.users || [])
     setUsersLoading(false)
   }
 

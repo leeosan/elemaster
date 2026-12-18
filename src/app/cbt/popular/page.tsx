@@ -1,9 +1,9 @@
 ﻿"use client"
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
+import { ADMIN_EMAIL } from "@/lib/admin"
 import { useRouter } from "next/navigation"
 
-const ADMIN_EMAIL = "jaetech01@gmail.com"
 
 const SUBJECTS = ["전기이론", "전기기기", "전기설비", "전력전자", "송배전공학", "디지털공학", "공업경영"]
 

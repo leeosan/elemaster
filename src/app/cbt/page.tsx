@@ -1,9 +1,9 @@
 ﻿"use client"
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
+import { ADMIN_EMAIL } from "@/lib/admin"
 import Link from "next/link"
 
-const ADMIN_EMAIL = "jaetech01@gmail.com"
 
 export default function CBTPage() {
   const [examTypes, setExamTypes] = useState<any[]>([])

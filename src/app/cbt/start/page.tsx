@@ -1,9 +1,9 @@
 "use client"
 import { useState, useEffect, Suspense } from "react"
 import { createClient } from "@/lib/supabase"
+import { ADMIN_EMAIL } from "@/lib/admin"
 import { useSearchParams, useRouter } from "next/navigation"
 
-const ADMIN_EMAIL = "jaetech01@gmail.com"
 
 // 신고 유형 정의
 const REPORT_TYPES = [

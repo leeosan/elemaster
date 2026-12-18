@@ -1,10 +1,10 @@
 ﻿"use client"
 import { useState, useEffect, Suspense } from "react"
 import { createClient } from "@/lib/supabase"
+import { ADMIN_EMAIL } from "@/lib/admin"
 import { useRouter, useSearchParams } from "next/navigation"
 
 // 🔒 관리자 전용 이메일
-const ADMIN_EMAIL = "jaetech01@gmail.com"
 
 function CBTPastInner() {
   const router = useRouter()
