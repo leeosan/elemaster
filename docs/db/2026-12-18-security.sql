@@ -176,11 +176,16 @@ select table_name, grantee, privilege_type from information_schema.role_table_gr
  order by 1, 2, 3;
 -- ⑤-d 관리자 1명
 select count(*) as admins from public.admins;
--- ⑤-e anon 으로 문제 고치기가 막히는지 — "UPDATE 0" 이어야 함 (바로 되돌림)
-begin;
-set local role anon;
-update public.questions set explanation = explanation where id = (select min(id) from public.questions);
-rollback;
+-- ⑤-e 로그인 없이(anon) 문제 고치기가 막히는지. 결과는 "오류" 로 나오는 것이 정상(일부러 오류를 내어 전부 되돌림):
+--      메시지 "확인용(되돌림): anon 이 고친 문제 수 = 0" 이어야 함. "permission denied" 가 나와도 막힌 것(정상)
+do $$
+declare n int;
+begin
+  set local role anon;
+  update public.questions set explanation = explanation where id = (select min(id) from public.questions);
+  get diagnostics n = row_count;
+  raise exception '확인용(되돌림): anon 이 고친 문제 수 = %', n;
+end $$;
 
 
 -- ③ 되돌리기 (② 직후 상태로, 백업에서 그대로 복원) =================================
