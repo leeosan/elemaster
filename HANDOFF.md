@@ -5,11 +5,19 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-18)
-- 가지 **`redesign`** (main `c467074` 에서 갈라짐). 미리보기 = https://elemaster-git-redesign-leeosans-projects.vercel.app/ (Vercel 로그인 보호: 사용자만 열림).
-  **main 합치기·실제 배포는 미리보기를 보고 사용자가 승인한 뒤에만.**
-- 1차 코드 완료(미리보기 확인 대기): ① 보안 3건(`952ad2c`) → ② 시뮬레이터 데모 `/simulator` → ③ 디자인 B 공통 스타일 + 머리 띠·첫 화면·CBT 4쪽.
-  DB 변경(뷰 권한 회수, `sim_feedback` 표)은 **승인 대기** — `docs/db/2026-12-18-security.sql`.
-- 2차: 나머지 페이지 디자인(이모지 약 180개 남음: admin·mypage·exam-info·calculator 등) + 영상·자료 연동.
+- **운영(main) = `acff5e3` 보안만 배포함** (2026-12-18 13:18, 사용자 승인). 보안 커밋 `952ad2c` + `requireAdmin` is_admin·SQL 기록 `acff5e3`. 데모·디자인은 운영에 없음.
+- **DB ② 실행함** (2026-12-18 사용자가 SQL 편집기에서, Success). ⑤: a 정책 19개 · b RLS 꺼진 표 0 · c questions_with_meta·top_frequent_topics 만 SELECT · d 관리자 1명 · e anon 수정 0건.
+  백업 스키마 `sec_backup_20261218` 남김(③ 되돌리기용).
+- 가지 **`redesign`** = main + 1차 데모·디자인(`477de10`). 미리보기 = https://elemaster-git-redesign-leeosans-projects.vercel.app/ (Vercel 로그인 보호).
+  **1차 나머지(데모·디자인)는 사용자가 미리보기를 본 뒤 정함.** DB ④ `sim_feedback` 표도 그때.
+- 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동 + posts·comments 관리자 정책.
+
+## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
+- `/api/admin/delete-user`: 없는 id(0 UUID)·틀린 형식·빈 요청 모두 **403 "권한 없음"** (지울 수 있는 id 는 보내지 않음)
+- `/api/admin/users` 403 · `/api/ai-analysis` 401 · `/`·`/cbt`·`/cbt/past`·`/exam-info`·`/community`·`/login` 200 · `/simulator` 404(운영에 아직 없음)
+- anon 키 읽기: admin_users_view·similar_questions·login_history·ai_exams_v2·admins **막힘(401)**, ai_exams 0행·question_reports 0행(관리자만),
+  questions 2341·ai_explanations 1913·questions_with_meta 2341·top_frequent_topics 175·question_topics 5322·topic_tags 175 읽힘(예전과 같음), is_admin() = false
+- 로그인한 관리자 화면(회원 목록·문제 수정·신고 처리)·회원 CBT(AI 풀이·신고)는 사용자 확인 필요
 
 ## 결정 (2026-12-18 사용자)
 - 디자인 **B 안 "배관판 작업장"**: 베이지 바탕 #EEE4D2·카드 #FBF7EF·머리 띠 진한 갈색 #3B2616·글 #2B1D10·주황 단추 #F0A04B·링크 #9A4A0C,
@@ -25,10 +33,10 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 ## 보안 정리 (1차 ①, 2026-12-18)
 | | 문제 (조사 때 운영 사이트) | 고친 것 | 상태 |
 |---|---|---|---|
-| S1 | `/api/admin/delete-user` 로그인·관리자 확인 없음 → 누구나 회원 id 로 계정 삭제 가능 | 서버에서 관리자 확인(`requireAdmin`) + id 형식 검사 + 관리자 자신 삭제 막음 | 코드 완료(`redesign`), **운영은 main 배포 전까지 그대로** |
-| S2 | `admin_users_view` 를 anon 키로 읽음 → 회원 29명 이메일·이름·접속 기록 노출 | 관리자 화면 회원 목록을 서버 경로 `/api/admin/users`(관리자 확인 + service role)로 | 코드 완료, **DB 권한 회수 승인 대기** (`docs/db/2026-12-18-security.sql`) |
-| S3 | `/api/ai-analysis` 로그인 확인 없음 + 브라우저가 보낸 글을 그대로 프롬프트에 → Anthropic 키 무단 사용·아무 문제 풀이 덮어쓰기 | 로그인 필수, 문제 id 만 받아 DB 글로 프롬프트, 회원당 10분 30회(풀이)·5회(분석) (인스턴스별 느슨한 상한), 풀이 저장은 service role | 코드 완료 |
-| S4 | 사용자 ① 확인(2026-12-18): **questions UPDATE 정책이 using=true → 누구나 문제 수정 가능**, RLS 꺼짐 ai_explanations·ai_exams_v2·login_history, 뷰 4개(admin_users_view·questions_with_meta·similar_questions·top_frequent_topics)에 anon·authenticated 모든 권한, 관리자 정책이 이메일 하드코딩(ai_exams 중복 4개 등) | SQL ②: 백업 → `admins` 표 + `is_admin()` → 대상 9개 표 정책 다시 만듦 → RLS 켬 → 뷰 권한 줄임. ③ 은 백업에서 그대로 복원. `requireAdmin` 은 `is_admin()` 을 쓰고, 함수가 없을 때만(PGRST202) 이메일로 | **SQL ② 승인 대기** (`docs/db/2026-12-18-security.sql`) |
+| S1 | `/api/admin/delete-user` 로그인·관리자 확인 없음 → 누구나 회원 id 로 계정 삭제 가능 | 서버에서 관리자 확인(`requireAdmin`) + id 형식 검사 + 관리자 자신 삭제 막음 | **운영 배포 `acff5e3`, 로그인 없이 403 확인** |
+| S2 | `admin_users_view` 를 anon 키로 읽음 → 회원 29명 이메일·이름·접속 기록 노출 | 관리자 화면 회원 목록을 서버 경로 `/api/admin/users`(관리자 확인 + service role)로 | **운영 배포 + DB ② 실행, anon 401 확인** |
+| S3 | `/api/ai-analysis` 로그인 확인 없음 + 브라우저가 보낸 글을 그대로 프롬프트에 → Anthropic 키 무단 사용·아무 문제 풀이 덮어쓰기 | 로그인 필수, 문제 id 만 받아 DB 글로 프롬프트, 회원당 10분 30회(풀이)·5회(분석) (인스턴스별 느슨한 상한), 풀이 저장은 service role | **운영 배포, 401 확인** |
+| S4 | 사용자 ① 확인(2026-12-18): **questions UPDATE 정책이 using=true → 누구나 문제 수정 가능**, RLS 꺼짐 ai_explanations·ai_exams_v2·login_history, 뷰 4개(admin_users_view·questions_with_meta·similar_questions·top_frequent_topics)에 anon·authenticated 모든 권한, 관리자 정책이 이메일 하드코딩(ai_exams 중복 4개 등) | SQL ②: 백업 → `admins` 표 + `is_admin()` → 대상 9개 표 정책 다시 만듦 → RLS 켬 → 뷰 권한 줄임. ③ 은 백업에서 그대로 복원. `requireAdmin` 은 `is_admin()` 을 쓰고, 함수가 없을 때만(PGRST202) 이메일로 | **DB ② 실행(⑤ 예상대로) + 코드 운영 배포** |
 - 관리자 이메일 상수는 `src/lib/admin.ts` 한 곳으로 모음(화면 표시용, 실제 권한은 서버·RLS).
 - 확인: `npx tsc --noEmit` 0, `npx next build` 통과, 로컬 `next start` 에서 로그인 없이 부르면 delete-user 403·users 403·ai-analysis 401.
   로그인한 관리자·회원으로의 확인은 미리보기에서 사용자가 한다(관리자 회원 목록이 보이는지, CBT AI 풀이가 나오는지).
@@ -64,9 +72,10 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - ② 를 main 배포 전에 돌려도 되는 까닭: 지금 운영 코드에서 달라지는 것은 관리자 회원 목록이 비는 것, AI 분석이 새로 만든 풀이를 저장하지 못하는 것(풀이는 나옴) 두 가지뿐.
 
 ## 할 일
-- [ ] DB: ⓪ 확인 끝(2026-12-18 사용자: 이메일 1개·⓪-b 0행·⓪-c 0행) → **② 실행 승인됨**, 사용자가 SQL 편집기에서 실행 → ⑤ 결과 받기
+- [x] DB ② 실행·⑤ 확인 (2026-12-18)
+- [x] 보안만 운영 배포 `acff5e3` + 로그인 없이 확인 (2026-12-18)
+- [ ] 운영에서 로그인한 관리자·회원 화면 확인 (사용자)
 - [ ] 2차: posts·comments 에 관리자 정책(`is_admin()`)을 같은 방식(백업 → 변경 → 확인, 되돌리기)으로 더함 (2026-12-18 사용자 결정)
-- [ ] 미리보기 확인 → 보안 커밋 main 합치기(사용자 승인)
 - [ ] 미리보기 `/simulator?diag=1` 세 줄 "맞음" + [시뮬레이터 열기]로 실제 로딩 확인 ("br, br" 이면 멈추고 보고)
 - [ ] DB: `sim_feedback` 표 만들기 (SQL ④, 승인 뒤) — 만들기 전에는 의견 보내기가 "저장하지 못했습니다"
 - [ ] 로그인 화면(CBT 문제 풀기·결과·나의 학습·관리자) 새 색 확인 — 미리보기에서 사용자
