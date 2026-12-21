@@ -27,6 +27,7 @@ const posInt = (v: unknown, name: string): number => {
 const dbFail = (what: string, e: { message?: string; code?: string } | null) =>
   new Error(`${what}: ${e?.message ?? "알 수 없는 오류"}${e?.code ? ` (${e.code})` : ""}`)
 
+const FEEDBACK_LIMIT = 500   // 시뮬레이터 의견은 최근 500건까지 보임(전체 건수는 따로)
 const QUESTION_LIST_COLS = "id, question_number, question_text, year, round, subject, is_deprecated, importance"
 const QUESTION_EDIT_COLS = "id, question_text, option_1, option_2, option_3, option_4, answer, image_url"
 const QUESTION_PATCH_KEYS = ["is_deprecated", "importance", "question_text", "option_1", "option_2", "option_3", "option_4", "answer", "image_url"] as const
@@ -225,6 +226,26 @@ const OPS: Record<string, (db: Db, a: Args) => Promise<unknown>> = {
       return [r.id, r]
     }))
     return list.map((l) => ({ relevance: l.relevance, questions: qMap.get(l.question_id) })).filter((r) => r.questions)
+  },
+
+  // ── 시뮬레이터 의견 (데모 /simulator 의 [의견 보내기], 2026-12-21). 읽기만(지우기 없음).
+  // sim_feedback 은 RLS 켬·정책 없음 = 서버 키로만 읽힘. 보낸 사람 이메일은 회원 관리와 같은 admin_users_view 에서.
+  "feedback.list": async (db) => {
+    const { data, error, count } = await db.from("sim_feedback")
+      .select("id, user_id, build, message, screen, sim_opened, user_agent, created_at", { count: "exact" })
+      .order("created_at", { ascending: false }).order("id", { ascending: false })
+      .limit(FEEDBACK_LIMIT)
+    if (error) throw dbFail("시뮬레이터 의견 읽기", error)
+    const list = (data ?? []) as Row[]
+    const ids = [...new Set(list.map((r) => r.user_id).filter((v): v is string => typeof v === "string"))]
+    const emails = new Map<string, string>()
+    for (let i = 0; i < ids.length; i += 100) {   // 주소 길이 때문에 100명씩
+      const { data: us, error: uErr } = await db.from("admin_users_view").select("id, email").in("id", ids.slice(i, i + 100))
+      if (uErr) throw dbFail("보낸 사람 이메일 읽기", uErr)
+      for (const u of (us ?? []) as Row[]) if (typeof u.email === "string") emails.set(String(u.id), u.email)
+    }
+    const rows = list.map((r) => ({ ...r, email: typeof r.user_id === "string" ? emails.get(r.user_id) ?? null : null }))
+    return { total: count ?? rows.length, rows }
   },
 
   // ── 게시판 관리

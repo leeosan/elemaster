@@ -4,6 +4,28 @@ import { adminOp, adminUsers, adminDeleteUser, adminUpload, AdminApiError, errTe
 import { useRouter } from "next/navigation"
 
 
+// 🎮 시뮬레이터 의견 (2026-12-21): 데모 /simulator 의 [의견 보내기] 를 서버 경로(feedback.list)로 읽기만 한다
+type FeedbackRow = {
+  id: number; user_id: string | null; email: string | null; build: string; message: string
+  screen: string | null; sim_opened: boolean; user_agent: string | null; created_at: string
+}
+type FeedbackList = { total: number; rows: FeedbackRow[] }
+
+// 브라우저 글(user agent)을 "Chrome 131 · Windows" 처럼 짧게 (앞에 있는 것이 먼저: Edge·웨일·삼성은 글에 Chrome 도 들어 있음)
+const UA_BROWSERS: [RegExp, string][] = [
+  [/Edg\/(\d+)/, "Edge"], [/Whale\/(\d+)/, "웨일"], [/SamsungBrowser\/(\d+)/, "삼성 인터넷"],
+  [/Firefox\/(\d+)/, "Firefox"], [/Chrome\/(\d+)/, "Chrome"], [/Version\/(\d+).*Safari/, "Safari"],
+]
+const UA_OSES: [RegExp, string][] = [
+  [/Windows/, "Windows"], [/Android/, "Android"], [/iPhone|iPad/, "iOS"], [/Mac OS X/, "Mac"], [/Linux/, "Linux"],
+]
+function shortUa(ua: string | null): string {
+  if (!ua) return "-"
+  const b = UA_BROWSERS.map(([re, name]) => { const m = re.exec(ua); return m ? `${name} ${m[1]}` : null }).find(Boolean)
+  const os = UA_OSES.find(([re]) => re.test(ua))?.[1]
+  return [b, os].filter(Boolean).join(" · ") || ua.slice(0, 30)
+}
+
 // 신고 유형 라벨
 const REPORT_TYPE_LABELS: { [key: string]: string } = {
   wrong_answer: "❌ 정답 오류",
@@ -54,6 +76,10 @@ export default function AdminPage() {
   const [reportFilter, setReportFilter] = useState<"pending" | "all">("pending")
   const [reportSaving, setReportSaving] = useState<number | null>(null)
   const [pendingCount, setPendingCount] = useState(0)
+
+  // 🎮 시뮬레이터 의견 상태
+  const [feedback, setFeedback] = useState<FeedbackList | null>(null)
+  const [feedbackLoading, setFeedbackLoading] = useState(false)
 
   // ✏️ AI 풀이(ai_explanations) 편집 상태
   const [aiEditId, setAiEditId] = useState<number | null>(null)      // 편집 중인 question_id
@@ -412,6 +438,14 @@ export default function AdminPage() {
     finally { setPostsLoading(false) }
   }
 
+  const fetchFeedback = async () => {
+    setFeedbackLoading(true)
+    setErr("feedback", null)
+    try { setFeedback(await adminOp<FeedbackList>("feedback.list")) }
+    catch (e) { setFeedback(null); setErr("feedback", "시뮬레이터 의견을 불러오지 못했습니다: " + errText(e)) }
+    finally { setFeedbackLoading(false) }
+  }
+
   const fetchAiSets = async () => {
     setAiLoading(true)
     setErr("ai", null)
@@ -460,6 +494,7 @@ export default function AdminPage() {
     if (t === "ai") fetchAiSets()
     if (t === "topics") fetchTopics(topicSubject)
     if (t === "reports") fetchReports()
+    if (t === "feedback") fetchFeedback()
   }
 
   const updateField = async (id: number, field: string, value: any) => {
@@ -622,6 +657,7 @@ export default function AdminPage() {
               { key: "topics", label: "📊 빈출 분석" },
               { key: "users", label: "👥 회원 관리" },
               { key: "posts", label: "💬 게시판 관리" },
+              { key: "feedback", label: "🎮 시뮬레이터 의견" },
             ].map(t => (
               <button key={t.key} onClick={() => handleTabChange(t.key)}
                 className={"px-4 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap " + (tab === t.key ? "bg-blue-600 text-white" : t.key === "reports" && pendingCount > 0 ? "bg-red-100 text-red-600" : "bg-gray-100 text-gray-600")}>
@@ -667,6 +703,15 @@ export default function AdminPage() {
               <input type="text" placeholder="제목 / 내용 검색..." value={postSearch} onChange={e => setPostSearch(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-64" />
               <span className="text-xs text-gray-400 self-center">총 {filteredPosts.length}개</span>
+            </div>
+          )}
+          {tab === "feedback" && (
+            <div className="flex gap-2">
+              <button onClick={fetchFeedback} disabled={feedbackLoading}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 disabled:opacity-50">새로 고침</button>
+              <span className="text-xs text-gray-400 self-center">
+                {feedback ? (feedback.total > feedback.rows.length ? `총 ${feedback.total}건 중 최근 ${feedback.rows.length}건` : `총 ${feedback.total}건`) : ""}
+              </span>
             </div>
           )}
         </div>
@@ -1100,6 +1145,55 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
+            )}
+          </div>
+        )}
+
+        {/* 시뮬레이터 의견 (읽기만) */}
+        {tab === "feedback" && (
+          <div className="bg-white rounded-xl shadow overflow-hidden">
+            {feedbackLoading ? (
+              <div className="text-center py-12 text-gray-400 text-sm">불러오는 중...</div>
+            ) : errs.feedback ? (
+              <ErrorBox text={errs.feedback} onRetry={fetchFeedback} />
+            ) : !feedback || feedback.rows.length === 0 ? (
+              <div className="text-center py-12 text-gray-400 text-sm">받은 의견이 없습니다</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm min-w-[760px]">
+                  <thead className="bg-gray-100 text-gray-600 text-xs">
+                    <tr>
+                      <th className="px-4 py-3 text-center w-32">받은 때</th>
+                      <th className="px-4 py-3 text-left w-48">보낸 사람</th>
+                      <th className="px-4 py-3 text-left">내용</th>
+                      <th className="px-4 py-3 text-center w-28">빌드 · 화면 크기</th>
+                      <th className="px-4 py-3 text-center w-24">시뮬레이터</th>
+                      <th className="px-4 py-3 text-left w-32">브라우저</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {feedback.rows.map(f => (
+                      <tr key={f.id} className="hover:bg-gray-50 align-top">
+                        <td className="px-4 py-3 text-center text-xs text-gray-500">{formatDate(f.created_at)}</td>
+                        <td className="px-4 py-3 text-xs text-gray-700 break-all">
+                          {f.email ?? <span className="text-gray-400">{f.user_id ? "(이메일 없음)" : "(탈퇴한 회원)"}</span>}
+                        </td>
+                        <td className="px-4 py-3 text-gray-800 whitespace-pre-wrap break-words">{f.message}</td>
+                        <td className="px-4 py-3 text-center text-xs text-gray-500">
+                          <div>{f.build}</div>
+                          <div className="text-gray-400">{f.screen || "-"}</div>
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={"text-xs px-2 py-0.5 rounded-full font-medium " + (f.sim_opened ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600")}>
+                            {f.sim_opened ? "열었음" : "안 열었음"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-gray-500" title={f.user_agent ?? ""}>{shortUa(f.user_agent)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         )}

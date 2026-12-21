@@ -126,7 +126,7 @@ export default function SimulatorPage() {
         <Feedback userId={userId} started={started} />
 
         <section className="mt-10 border-t border-line pt-5 text-[14px] text-muted leading-relaxed">
-          <p>원작: CraftsMan (희채의 전기교실 · 정희채). 원작자의 허락을 받아 전기기능장 판넬에 맞게 확장하고 있습니다.</p>
+          <p>공개문제 1번 완료 후 2~10번 추가 예정입니다.</p>
         </section>
       </div>
     </main>
