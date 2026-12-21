@@ -225,6 +225,9 @@ commit;
 
 
 -- ④ 시뮬레이터 데모 의견 표 (새로 만듦, ② 와 따로 승인) ==============================
+-- ★ 실행함: 2026-12-21 09:02 (사용자 승인, 채팅 Claude 가 Supabase 커넥터로, begin … commit 으로 감쌈).
+--   확인: 표 있음·RLS 켬·정책 0 / anon 읽기·쓰기 42501 / 서버 키 빈 표 → /api/sim-feedback 실제 코드로 시험 1건(id 1, "[테스트] … 지워도 됨") 200, 잘못된 입력 400.
+--   시험 1건 지우기(원하면): delete from public.sim_feedback where id = 1;
 -- 확인: 같은 이름 표가 없는지 (0행이어야 함)
 select table_name from information_schema.tables where table_schema = 'public' and table_name = 'sim_feedback';
 
