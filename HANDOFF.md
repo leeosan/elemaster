@@ -18,6 +18,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **필기 자료 연동 `media_links` DB 만듦**(2026-12-21 11:56, 사용자 승인 → 채팅 Claude 커넥터): 표·읽기 정책·함수 `media_for_question`, 공개 키 확인. 아래 "필기 자료 연동" 절, SQL `docs/db/2026-12-21-media-links.sql`.
   **1차 관리자 "🎬 자료 관리" 탭 = 가지 `media-links`**(아래 "관리자 자료 관리 탭" 절): 확인·운영 DB 시험(가짜 줄 넣고 모두 지움)까지 끝, **운영 배포함**(2026-12-21 13:50, 사용자 결정 카드 "운영에 올리기" → Claude 의 main 푸시가 자동 권한 검사에 막혀 사용자가 직접 `git push origin media-links:main` = `7c9d47a..c40fb23`).
   되돌리기 = Vercel Instant Rollback 으로 `7c9d47a` 배포(자료 관리 탭만 빠짐, DB 그대로).
+- **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only`**(아래 절): 확인 끝, 미리보기 로그인 확인·운영 배포 승인 기다림.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
 
 ## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
@@ -130,6 +131,20 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **운영 배포**(2026-12-21 13:50, 위): Vercel 운영 배포 성공(GitHub 상태 `c40fb23`) · 운영 `/`·`/admin`·`/cbt/past`·`/simulator` 200 · `/api/admin/op`(media.list)·`/api/admin/upload`(purpose=media) 로그인 없이 401 ·
   운영 `/admin` JS 묶음에 "자료 관리" 탭·`media.bulkSave` 있음 · `media_links` 공개 키 0줄·서버 키 0줄. **로그인한 관리자 화면에서 탭을 열어 보는 것은 브라우저 로그인이 없어 사용자 확인**.
 - 다음: 주제별 후보 영상 표. 2차(문제 화면 "관련 영상"·자료실)는 따로. 그 뒤 "AI 추천 문제(최신 기출) 개념만 남기고 새로 쓰기" 검토(사용자 2026-12-21: 동영상 링크 작업 끝난 뒤).
+
+## 실기 시뮬레이터 회원 전용 (2026-12-21, 가지 `sim-members-only` = `media-links` `21f6bd1` + `ba2e735`)
+- 사용자 요청: 로그인 안 한 사람은 /simulator 에서 안내 + [로그인]·[회원가입], 로그인 뒤 돌아오기. 빌드 파일 직접 받기도 막을 것. 방안(proxy·속도·Hobby 영향) 승인 "진행" 뒤 작성.
+- 조사: 운영에서 로그인 없이 `/simulator/build124/` index.html·loader·framework·wasm(6,961,795B)·data(6,708,124B) 모두 200 → 페이지만 막으면 부족.
+- `src/proxy.ts`(Next 16 의 미들웨어): matcher `/simulator/buildNNN`·`/simulator/buildNNN/*` 만. 로그인 쿠키 `sb-<ref>-auth-token`(나뉜 조각·base64- 포함)에서 access token 을 꺼내 `auth.getClaims(token)` = ES256 공개 키(JWKS 기억)로 서명·만료 확인, sub·role=authenticated.
+  세션 갱신은 proxy 에서 하지 않음(갱신 토큰 돌리면 브라우저와 어긋남, 갱신은 /simulator 의 브라우저 클라이언트가 함). 막힘: 폴더·index.html = /simulator 로 307, 나머지 = 401 no-store.
+- 화면: /simulator 는 로그인 확인 전 "로그인 확인 중…", 비회원 = 시뮬레이터 칸에 "회원만 이용할 수 있습니다" + [로그인]·[회원가입](`?next=/simulator`), 전체 화면·열기 줄·의견 칸 숨김. 소개 글에 "회원 전용".
+  `/login`·`/signup`: `?next=` 를 `src/lib/next-path.ts` `safeNext`(이 사이트 안 "/" 주소만, "//"·"/\\"·제어 문자·200자 넘음 = "/")로 받아 비밀번호 로그인·가입 뒤 그리로, 카카오·구글 `redirectTo` 도 `origin+next`. 서로 넘어가는 링크도 next 유지.
+  첫 화면 02 실기 카드에 "회원 전용" 표시, "로그인 없이" 글 지움. 위 메뉴 글은 그대로(관리자 메뉴 여백 27px).
+- 확인: `tsc` 0 · `next build` 통과(Proxy 표시) · 새 lint 0 · 로컬 next start: 쿠키 없음·엉터리·**위조 서명 토큰**·위조 조각 쿠키 네 가지 모두 파일 9개 401 + 폴더·index.html → /simulator, /·/simulator·/login·/cbt/past 200.
+  화면(헤드리스 Edge): 비회원 안내·첫 화면 표시 캡처, [로그인] 링크 `/login?next=%2Fsimulator`, `/signup?next=/simulator` 의 로그인 링크 next 유지, `/login?next=//evil.example` = next 버림. 콘솔 오류 0(로그인 화면의 `/reset-password` 미리 불러오기 404 는 예전부터).
+  Vercel 미리보기 주소 생김(로그인 보호라 Claude 는 못 엶).
+- 남은 확인: **로그인한 상태에서 열리는지 = 미리보기에서 사용자** · 운영 배포 뒤 로그인 없이 파일 401(Vercel 이 정적 파일을 캐시해도 proxy 를 먼저 거치는지) · 카카오·구글 로그인 뒤 /simulator 로 돌아오는지(Supabase Auth → URL Configuration 허용 목록에 없으면 첫 화면으로 감 → `https://elemaster.kr/**` 추가).
+- 남는 한계: 이미 받은 사람의 파일, 무료 회원이면 누구나 받을 수 있음.
 
 ## 시험 일정 2027 + 기존 2D 시뮬레이터 지움 (2026-12-18)
 - 사용자: "시험일정을 2027년 기준으로, 코드 구조는 그대로 일정 데이터만" + "기존 2D 시뮬레이터는 삭제". 이 사이트 저장소만 해당(Unity 앱 `D:\Unity\ElecMasterSim` 에는 일정·D-day 없음, 찾아봄).
@@ -251,6 +266,8 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [ ] (나중) 실기 공개문제 번호 연결 칸 (2026-12-21 이번에 뺌)
 - [ ] (발견) `/electrician/silgi` 유튜브 iframe 을 누를 때 불러오기로 · 모든 화면이 첫 화면 그림 129KB 를 받는 원인 확인
 - [ ] 2차: 나머지 페이지 디자인 + posts·comments 관리자 정책
+- [x] 실기 시뮬레이터 회원 전용(proxy·안내·로그인 돌아오기, 가지 `sim-members-only` `ba2e735`, 2026-12-21)
+- [ ] 회원 전용: 미리보기에서 로그인한 채 열기(사용자) → 운영 배포(사용자 승인) → 운영 로그인 없이 파일 401 확인 · 카카오·구글 돌아오기 확인
 - [ ] 공개문제 도면(빌드의 `problems/`)을 공개 데모에 넣어도 되는지 확인 — **2026-12-18 19:59 부터 운영에 공개됨**(`/simulator/build124/problems/01/` 4장). 안 되면 그 폴더를 빼고 다시 배포
 
 ## 작업 환경
