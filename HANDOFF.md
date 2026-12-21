@@ -5,7 +5,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-21)
-- **운영(main) = `c40fb23`**(2026-12-21 13:50 관리자 "🎬 자료 관리" 탭, 아래 19줄) = 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포) + **1차 데모·디자인 B(`477de10`, 19:59 배포, 사용자 "배포까지해줘")** + **공개 범위 코드(`af7be57`, 21:41 배포)** + **시험 일정 2027·2D 시뮬레이터 지움(`535c1f6`, 22:45 배포)** + **관리자 시뮬레이터 의견 탭·`/simulator` 문구·상단 메뉴 문구(`75d2480`·`7c9d47a`, 2026-12-21 10:57 배포, 사용자 승인)**.
+- **운영(main) = `7455132`**(2026-12-21 14:15 실기 시뮬레이터 회원 전용, 아래 절) = `c40fb23`(13:50 관리자 "🎬 자료 관리" 탭) + 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포) + **1차 데모·디자인 B(`477de10`, 19:59 배포, 사용자 "배포까지해줘")** + **공개 범위 코드(`af7be57`, 21:41 배포)** + **시험 일정 2027·2D 시뮬레이터 지움(`535c1f6`, 22:45 배포)** + **관리자 시뮬레이터 의견 탭·`/simulator` 문구·상단 메뉴 문구(`75d2480`·`7c9d47a`, 2026-12-21 10:57 배포, 사용자 승인)**.
   확인은 아래 "운영 1차 데모·디자인 배포 확인". **되돌리기**: 12-21 배포만 = Vercel Instant Rollback 으로 `535c1f6` 배포, 데모·디자인만 = Vercel Instant Rollback 으로 `eb56e51` 배포, 관리자 화면까지 = 아래 "관리자 쓰기 확인 순서표" 끝.
 - **DB ② 실행함** (2026-12-18 사용자가 SQL 편집기에서, Success). ⑤: a 정책 19개 · b RLS 꺼진 표 0 · c questions_with_meta·top_frequent_topics 만 SELECT · d 관리자 1명 · e anon 수정 0건.
   백업 스키마 `sec_backup_20261218` 남김(③ 되돌리기용).
@@ -18,7 +18,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **필기 자료 연동 `media_links` DB 만듦**(2026-12-21 11:56, 사용자 승인 → 채팅 Claude 커넥터): 표·읽기 정책·함수 `media_for_question`, 공개 키 확인. 아래 "필기 자료 연동" 절, SQL `docs/db/2026-12-21-media-links.sql`.
   **1차 관리자 "🎬 자료 관리" 탭 = 가지 `media-links`**(아래 "관리자 자료 관리 탭" 절): 확인·운영 DB 시험(가짜 줄 넣고 모두 지움)까지 끝, **운영 배포함**(2026-12-21 13:50, 사용자 결정 카드 "운영에 올리기" → Claude 의 main 푸시가 자동 권한 검사에 막혀 사용자가 직접 `git push origin media-links:main` = `7c9d47a..c40fb23`).
   되돌리기 = Vercel Instant Rollback 으로 `7c9d47a` 배포(자료 관리 탭만 빠짐, DB 그대로).
-- **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only`**(아래 절): 확인 끝, 미리보기 로그인 확인·운영 배포 승인 기다림.
+- **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only` → 운영 배포 14:15**(사용자 "운영올려" → 사용자가 직접 `git push origin sim-members-only:main` = `c40fb23..7455132`). 되돌리기 = Vercel Instant Rollback 으로 `c40fb23` 배포.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
 
 ## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
@@ -155,6 +155,8 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   Vercel 미리보기 주소 생김(로그인 보호라 Claude 는 못 엶).
 - 남은 확인: **로그인한 상태에서 열리는지 = 미리보기에서 사용자** · 운영 배포 뒤 로그인 없이 파일 401(Vercel 이 정적 파일을 캐시해도 proxy 를 먼저 거치는지) · 카카오·구글 로그인 뒤 /simulator 로 돌아오는지(Supabase Auth → URL Configuration 허용 목록에 없으면 첫 화면으로 감 → `https://elemaster.kr/**` 추가).
 - 남는 한계: 이미 받은 사람의 파일, 무료 회원이면 누구나 받을 수 있음.
+- **운영 배포**(2026-12-21 14:15, 위): 로그인 없이 운영 `/simulator/build124/` index.html → /simulator 307, loader·framework·wasm·data·favicon·problems 모두 **401**(캐시 깨는 주소 없이도 401 = Vercel 정적 파일 캐시보다 proxy 가 먼저), 엉터리 쿠키 401 ·
+  `/`·`/simulator`·`/login?next=/simulator`·`/signup`·`/cbt/past`·`/admin` 200 · 첫 화면 "회원 전용" 있음. 로그인한 채 열기·카카오·구글 돌아오기는 사용자 확인.
 
 ## 시험 일정 2027 + 기존 2D 시뮬레이터 지움 (2026-12-18)
 - 사용자: "시험일정을 2027년 기준으로, 코드 구조는 그대로 일정 데이터만" + "기존 2D 시뮬레이터는 삭제". 이 사이트 저장소만 해당(Unity 앱 `D:\Unity\ElecMasterSim` 에는 일정·D-day 없음, 찾아봄).
@@ -278,7 +280,8 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [ ] (발견) `/electrician/silgi` 유튜브 iframe 을 누를 때 불러오기로 · 모든 화면이 첫 화면 그림 129KB 를 받는 원인 확인
 - [ ] 2차: 나머지 페이지 디자인 + posts·comments 관리자 정책
 - [x] 실기 시뮬레이터 회원 전용(proxy·안내·로그인 돌아오기, 가지 `sim-members-only` `ba2e735`, 2026-12-21)
-- [ ] 회원 전용: 미리보기에서 로그인한 채 열기(사용자) → 운영 배포(사용자 승인) → 운영 로그인 없이 파일 401 확인 · 카카오·구글 돌아오기 확인
+- [x] 회원 전용 운영 배포 `7455132`(2026-12-21 14:15) · 로그인 없이 파일 401 확인
+- [ ] 회원 전용: 운영에서 로그인한 채 [시뮬레이터 열기] · 카카오·구글 로그인 뒤 /simulator 로 돌아오는지 (사용자)
 - [ ] 공개문제 도면(빌드의 `problems/`)을 공개 데모에 넣어도 되는지 확인 — **2026-12-18 19:59 부터 운영에 공개됨**(`/simulator/build124/problems/01/` 4장). 안 되면 그 폴더를 빼고 다시 배포
 
 ## 작업 환경
