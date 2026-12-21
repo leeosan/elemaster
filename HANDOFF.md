@@ -144,6 +144,17 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **운영 배포**(2026-12-21 15:22, 사용자가 직접 `git push origin media-videos:main` = `36d6731`, "완료"): 운영 `/videos` 200(썸네일·목록 있음, Vercel 캐시 HIT) · 첫 화면 메뉴에 "영상 강의" · sitemap 에 /videos · `/`·`/cbt/start`·`/simulator` 200 · 시뮬레이터 빌드 파일 여전히 401.
   되돌리기 = Vercel Instant Rollback 으로 `f1fb7a4` 배포.
 
+## 자료 관리: 새 영상 찾기·끊긴 영상 점검 (2026-12-21, 가지 `media-finder` = `media-videos` + 이 일)
+- 사용자 승인(운영 배포까지): YouTube Data API 로 주제별 최근 후보 → 퍼가기 되는 것만 `media_links` 에 비공개로 + "새로 n개" · 지워졌거나 퍼가기 막힌 영상 숨김 · AI 호출 없음 · 키는 서버 환경변수.
+- 파일: `src/app/api/admin/op/media-find.ts`(media.findNew·media.checkLinks) · `src/app/admin/MediaFind.tsx`(두 칸) · `MediaTab.tsx` 단추 두 개·"이번에 찾은 것만 보기" · `media.ts` 도우미 내보내기. DB 모양은 그대로.
+- **찾기**: 주제 하나씩 부름(화면이 차례로, 멈추기·이어서). 주제 하나 = search.list 1번(**기본 하루 100번**, 태평양 자정 = 한국 오후 4~5시에 다시 채워짐) + videos.list 1번(따로 하루 10,000). 주제 175개라 "영상 없는 주제"(지금 49) 또는 과목(25씩)으로 고름.
+  거르기 = 퍼가기·공개·한국 차단·나이 제한·생방송·3분 이하(쇼츠)·제목/설명에 주제 말 없음. 주제마다 많아야 3개. 목록에 이미 있는 영상(비공개도)은 다시 안 넣음 → **버릴 영상은 지우지 말고 비공개로**.
+- **점검**: 키 있으면 videos.list(50개씩), 없으면 유튜브 oEmbed. 끊긴 것은 두 번 확인 → 공개 끔 + 설명 앞 `[끊김 날짜: 까닭]`, 살아나면 표시만 지움(공개는 사람이). 절반 넘게 끊겼다고 나오면 아무것도 안 바꾸고 멈춤.
+- 확인: `tsc` 0·새 lint 0·`next build` 통과. 실제 서버 코드로 가짜 유튜브 응답 시험(거르기·키 없음·키 틀림·할당량·모두 끊김) · 실제 영상 183개 oEmbed 점검 2.8초 = 끊긴 것 0 ·
+  운영 DB 에 시험 한 줄 넣기 → 숨김 → 살아남 → 지움(앞뒤 219줄 같음). 화면 = 로컬 next start + 헤드리스 Edge(두 칸, 콘솔 오류 0). **진짜 키로 검색한 적은 없음**(키가 아직 없음).
+- **키 넣기(사용자)**: ① console.cloud.google.com 에서 프로젝트 고르기(없으면 만들기) ② "API 및 서비스 → 라이브러리" 에서 **YouTube Data API v3** 사용 설정 ③ "사용자 인증 정보 → 사용자 인증 정보 만들기 → API 키" ④ 만든 키 → "API 제한사항" 을 YouTube Data API v3 하나로(애플리케이션 제한은 없음으로: Vercel 서버는 주소가 바뀜)
+  ⑤ Vercel → 프로젝트 elemaster → Settings → Environment Variables → 이름 `YOUTUBE_API_KEY`, 값 = 키, Production 체크 → Save ⑥ Deployments → 맨 위 배포 ⋯ → Redeploy(환경변수는 새 배포부터). 키를 채팅·git 에 붙이지 않기.
+
 ## 필기 자료 연동 2차: 문제 화면 "관련 영상" (2026-12-21, 가지 `media-links-2` = main `7455132` + `4e163e2`)
 - 사용자 승인 지시문(채팅 Claude 가 씀): 해설이 나온 뒤 해설 아래, 풀기 전에는 안 보임 · media_for_question 12개 순서 그대로 · 없으면 칸 숨김 · 썸네일·제목·채널 → 누를 때만 플레이어(youtube-nocookie, 시작 초)·인스타 embed.js · 쇼츠·릴스 세로 · 해설 열기 전 추가 요청 0.
 - 파일: `src/app/cbt/RelatedMedia.tsx`(새) · `src/app/cbt/start/page.tsx` 두 곳(풀이 중 [해설 보기] 연 뒤 해설 아래, 제출 뒤 "문제별 정답 확인"에서 펼친 문제 해설 아래). `/cbt/popular` 은 이번에 안 붙임.
@@ -292,6 +303,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [x] 상단 메뉴 "영상 강의" `/videos`(가지 `media-videos` `d003884`, 2026-12-21)
 - [x] `/videos` 운영 배포 `36d6731`(2026-12-21 15:22, 사용자 직접 푸시)
 - [ ] `/videos` 회원 전용 여부 결정(제안: 공개 유지)
+- [ ] `YOUTUBE_API_KEY` 만들어 Vercel 에 넣기(사용자, 방법 = "새 영상 찾기" 절 끝) → 관리자 자료 관리에서 [새 영상 찾기] 한 번
 - [ ] (나중) 실기 공개문제 번호 연결 칸 (2026-12-21 이번에 뺌)
 - [ ] (발견) `/electrician/silgi` 유튜브 iframe 을 누를 때 불러오기로 · 모든 화면이 첫 화면 그림 129KB 를 받는 원인 확인
 - [ ] 2차: 나머지 페이지 디자인 + posts·comments 관리자 정책

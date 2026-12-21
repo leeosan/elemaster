@@ -10,19 +10,19 @@ import {
 //  - 여러 줄 넣기는 모두 비공개로만 저장(사용자 2026-12-21), 한 번에 50줄까지, 잘못된 줄은 건너뛰고 이유를 돌려준다.
 //  - 유튜브 제목·채널은 유튜브 oEmbed(키 없음). 인스타는 Meta oEmbed 가 썸네일·작성자를 안 주고 토큰이 필요해 부르지 않는다.
 
-const EXAM_TYPE = 1          // 기능장 필기만 (exam_types.id)
-const TITLE_MAX = 200, SOURCE_MAX = 100, DESC_MAX = 1000
+export const EXAM_TYPE = 1   // 기능장 필기만 (exam_types.id)
+export const TITLE_MAX = 200, SOURCE_MAX = 100, DESC_MAX = 1000
 const OEMBED_TIMEOUT_MS = 5000
 const OEMBED_PARALLEL = 6
 
 type Topic = { id: number; subject: string; chapter: string; topic: string }
-type Target = { target: MediaTarget; subject: string | null; chapter: string | null; topic_id: number | null; question_id: number | null }
-type KeyRow = Target & { id: number; provider: string; external_id: string; sort_order: number }
+export type Target = { target: MediaTarget; subject: string | null; chapter: string | null; topic_id: number | null; question_id: number | null }
+export type KeyRow = Target & { id: number; provider: string; external_id: string; sort_order: number }
 
-const NO_TARGET = { subject: null, chapter: null, topic_id: null, question_id: null }
+export const NO_TARGET = { subject: null, chapter: null, topic_id: null, question_id: null }
 const TARGET_RANK: Record<string, number> = { exam: 0, subject: 1, chapter: 2, topic: 3, question: 4 }
 
-const str = (v: unknown, max: number): string | null => {
+export const str = (v: unknown, max: number): string | null => {
   if (typeof v !== "string") return null
   const t = v.trim()
   return t ? t.slice(0, max) : null
@@ -30,20 +30,20 @@ const str = (v: unknown, max: number): string | null => {
 
 const groupKey = (t: Target) => [t.target, t.subject ?? "", t.chapter ?? "", t.topic_id ?? 0, t.question_id ?? 0].join("|")
 const dupKey = (provider: string, externalId: string, t: Target) => `${provider}|${externalId}|${groupKey(t)}`
-const nextOrder = (rows: KeyRow[], t: Target) => {
+export const nextOrder = (rows: KeyRow[], t: Target) => {
   const g = groupKey(t)
   const inGroup = rows.filter((r) => groupKey(r) === g)
   return inGroup.length ? Math.max(...inGroup.map((r) => r.sort_order)) + 10 : 0
 }
 
-async function loadTopics(db: Db): Promise<Topic[]> {
+export async function loadTopics(db: Db): Promise<Topic[]> {
   const { data, error } = await db.from("topic_tags").select("id, subject, chapter, topic").order("subject").order("chapter").order("id")
   if (error) throw dbFail("과목·단원·주제 읽기", error)
   return (data ?? []) as Topic[]
 }
 
 /** 지금 있는 자료의 열쇠 칸(같은 곳 중복·순서 계산용). 표가 작아 통째로 읽는다. */
-async function loadKeys(db: Db): Promise<KeyRow[]> {
+export async function loadKeys(db: Db): Promise<KeyRow[]> {
   const out: KeyRow[] = []
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db.from("media_links")
@@ -56,7 +56,7 @@ async function loadKeys(db: Db): Promise<KeyRow[]> {
   }
 }
 
-function targetLabel(t: Target, topics: Topic[], q?: Row): string {
+export function targetLabel(t: Target, topics: Topic[], q?: Row): string {
   switch (t.target) {
     case "exam": return "기능장 전체"
     case "subject": return t.subject ?? ""
@@ -118,7 +118,7 @@ function specToTarget(topics: Topic[], spec: TargetSpec): Target | string {
 type YtInfo = { title: string | null; author: string | null; status: "ok" | "blocked" | "missing" | "unknown"; note?: string }
 
 /** 유튜브 oEmbed: 제목·채널. 401/403 = 퍼가기 막힘·비공개, 400/404 = 없는 영상. */
-async function youtubeInfo(m: ParsedMedia): Promise<YtInfo> {
+export async function youtubeInfo(m: Pick<ParsedMedia, "externalId">): Promise<YtInfo> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), OEMBED_TIMEOUT_MS)
   try {
@@ -136,7 +136,7 @@ async function youtubeInfo(m: ParsedMedia): Promise<YtInfo> {
   }
 }
 
-async function eachLimit<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {
+export async function eachLimit<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {
   let i = 0
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
     while (i < items.length) { const x = items[i++]; await fn(x) }
@@ -212,7 +212,7 @@ const bulkView = (r: BulkRow) => ({
   thumb: r.media?.provider === "youtube" ? youtubeThumb(r.media.externalId) : null,
 })
 
-const rowFor = (m: ParsedMedia, t: Target, f: { title: string; source: string | null; description: string | null; thumbnail_url: string | null; sort_order: number; is_public: boolean }) => ({
+export const rowFor = (m: ParsedMedia, t: Target, f: { title: string; source: string | null; description: string | null; thumbnail_url: string | null; sort_order: number; is_public: boolean }) => ({
   provider: m.provider, url: m.url, external_id: m.externalId, is_vertical: m.isVertical, start_seconds: m.startSeconds,
   title: f.title, source: f.source, description: f.description, thumbnail_url: f.thumbnail_url,
   exam_type_id: EXAM_TYPE, target: t.target, subject: t.subject, chapter: t.chapter, topic_id: t.topic_id, question_id: t.question_id,

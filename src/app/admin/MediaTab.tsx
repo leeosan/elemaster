@@ -1,6 +1,7 @@
 "use client"
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { adminOp, adminUploadMediaThumb, errText } from "./adminApi"
+import { CheckPanel, FindPanel } from "./MediaFind"
 import { BULK_MAX_LINES, parseMediaUrl, TARGET_LABEL, type MediaTarget, type ParsedMedia } from "@/lib/media-url"
 
 // 🎬 자료 관리 (필기 자료 연동 media_links, 2026-12-21). 서버 작업은 /api/admin/op 의 media.* (src/app/api/admin/op/media.ts).
@@ -84,7 +85,8 @@ export default function MediaTab() {
   const [fSubject, setFSubject] = useState("")
   const [fTarget, setFTarget] = useState("")
   const [fPublic, setFPublic] = useState("")
-  const [mode, setMode] = useState<"none" | "one" | "bulk">("none")
+  const [mode, setMode] = useState<"none" | "one" | "bulk" | "find" | "check">("none")
+  const [onlyIds, setOnlyIds] = useState<Set<number> | null>(null)   // 이번에 찾은 것만 보기
 
   const load = async () => {
     setLoading(true)
@@ -110,8 +112,10 @@ export default function MediaTab() {
   }
 
   const subjects = useMemo(() => [...new Set(topics.map((t) => t.subject))], [topics])
+  const usedTopicIds = useMemo(() => new Set(rows.flatMap((r) => (r.topic_id ? [r.topic_id] : []))), [rows])
   const shown = rows.filter((r) =>
-    (!fSubject || r.subjectOf === fSubject || (fSubject === "__all" && r.target === "exam"))
+    (!onlyIds || onlyIds.has(r.id))
+    && (!fSubject || r.subjectOf === fSubject || (fSubject === "__all" && r.target === "exam"))
     && (!fTarget || r.target === fTarget)
     && (!fPublic || (fPublic === "on" ? r.is_public : !r.is_public)))
 
@@ -279,6 +283,8 @@ export default function MediaTab() {
         <button onClick={openNew} className={BTN_MAIN}>＋ 자료 넣기</button>
         <button onClick={() => { setMode(mode === "bulk" ? "none" : "bulk"); setBulkErr(null); setBulkDone(null) }}
           className={BTN + (mode === "bulk" ? " !bg-gray-700 !text-white" : "")}>여러 줄 한 번에 넣기</button>
+        <button onClick={() => setMode("find")} className={BTN + (mode === "find" ? " !bg-gray-700 !text-white" : "")}>새 영상 찾기</button>
+        <button onClick={() => setMode("check")} className={BTN + (mode === "check" ? " !bg-gray-700 !text-white" : "")}>끊긴 영상 점검</button>
         <span className="flex-1" />
         <select value={fSubject} onChange={(e) => setFSubject(e.target.value)} className={INPUT} aria-label="과목으로 거르기">
           <option value="">모든 과목</option>
@@ -520,10 +526,18 @@ export default function MediaTab() {
         </div>
       )}
 
+      {/* 새 영상 찾기·끊긴 영상 점검 = MediaFind.tsx */}
+      {mode === "find" && (
+        <FindPanel topics={topics} usedTopicIds={usedTopicIds} onChanged={reloadList} onClose={() => setMode("none")}
+          onShow={(ids) => { setOnlyIds(new Set(ids)); setFSubject(""); setFTarget(""); setFPublic("") }} />
+      )}
+      {mode === "check" && <CheckPanel onChanged={reloadList} onClose={() => setMode("none")} />}
+
       {/* 목록 */}
       <div className="bg-white rounded-xl shadow overflow-hidden">
         <div className="px-4 py-2 text-xs text-gray-500 border-b border-gray-100 flex justify-between">
-          <span>자료 {shown.length}개{shown.length !== rows.length ? ` (전체 ${rows.length}개)` : ""} · 공개 {rows.filter((r) => r.is_public).length}개</span>
+          <span>자료 {shown.length}개{shown.length !== rows.length ? ` (전체 ${rows.length}개)` : ""} · 공개 {rows.filter((r) => r.is_public).length}개
+            {onlyIds && <button onClick={() => setOnlyIds(null)} className="ml-2 text-blue-600 hover:underline">이번에 찾은 것만 보는 중 — 모두 보기</button>}</span>
           <button onClick={reloadList} className="text-gray-500 hover:text-gray-700">새로 고침</button>
         </div>
         {shown.length === 0 ? (
