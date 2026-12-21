@@ -3,6 +3,7 @@ import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
 import { useRouter } from "next/navigation"
+import Bars from "@/app/components/Bars"
 
 
 const SUBJECTS = ["전기이론", "전기기기", "전기설비", "전력전자", "송배전공학", "디지털공학", "공업경영"]
@@ -107,7 +108,7 @@ export default function PopularPage() {
                         </span>
                         <span className="text-xs text-gray-400">{q.appearances}</span>
                       </div>
-                      <p className="text-sm text-gray-800 font-medium leading-relaxed">{q.question_text}</p>
+                      <p className="text-sm text-gray-800 font-medium leading-relaxed"><Bars text={q.question_text} /></p>
                     </div>
                     <span className="text-gray-400 text-xs flex-shrink-0">{expanded === i ? "▲" : "▼"}</span>
                   </div>
@@ -119,14 +120,14 @@ export default function PopularPage() {
                         <div key={num} className={`px-4 py-3 rounded-xl border-2 text-sm
                           ${num === q.answer ? "border-green-500 bg-green-50 text-green-700 font-semibold" : "border-gray-200 text-gray-600"}`}>
                           {num === q.answer && <span className="mr-1 font-bold text-green-700">○</span>}
-                          {num}. {q[`option_${num}`]}
+                          {num}. <Bars text={q[`option_${num}`]} />
                         </div>
                       ))}
                     </div>
                     {q.explanation && (
                       <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-3 text-sm text-gray-700">
                         <p className="font-semibold text-yellow-700 mb-1">해설</p>
-                        <p>{q.explanation}</p>
+                        <p><Bars text={q.explanation} /></p>
                       </div>
                     )}
                     <button onClick={() => getSingleAi(i, q)} disabled={singleAiLoading === i}
@@ -135,7 +136,7 @@ export default function PopularPage() {
                     </button>
                     {singleAi[i] && (
                       <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                        {singleAi[i]}
+                        <Bars text={singleAi[i]} />
                       </div>
                     )}
                   </div>

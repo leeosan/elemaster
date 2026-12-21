@@ -5,6 +5,7 @@ import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
+import Bars from "@/app/components/Bars"
 
 
 // 신고 유형 정의
@@ -226,7 +227,7 @@ function CBTStartInner() {
           </div>
           <div className="bg-gray-50 rounded-lg px-3 py-2 mb-3">
             <p className="text-xs text-gray-400">{reportTarget.year}년 {reportTarget.round}회 · {reportTarget.question_number}번</p>
-            <p className="text-xs text-gray-600 mt-0.5">{reportTarget.question_text?.length > 60 ? reportTarget.question_text.slice(0, 60) + "..." : reportTarget.question_text}</p>
+            <p className="text-xs text-gray-600 mt-0.5"><Bars text={reportTarget.question_text?.length > 60 ? reportTarget.question_text.slice(0, 60) + "..." : reportTarget.question_text} /></p>
           </div>
           <div className="grid grid-cols-2 gap-2 mb-3">
             {REPORT_TYPES.map(rt => (
@@ -479,7 +480,7 @@ function CBTStartInner() {
             </button>
             {aiAnalysis && (
               <div className="bg-purple-50 border border-purple-200 rounded-xl p-5 mb-4 text-left text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                {aiAnalysis}
+                <Bars text={aiAnalysis} />
               </div>
             )}
             <div className="flex gap-3">
@@ -500,7 +501,7 @@ function CBTStartInner() {
                     <button onClick={() => setReviewIndex(isOpen ? null : i)} className="w-full text-left px-6 py-4 flex items-center gap-3">
                       <span className={`text-lg font-bold ${isCorrect ? "text-green-700" : "text-red-700"}`}>{isCorrect ? "○" : "×"}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-gray-700 truncate"><span className="text-gray-400 mr-1">{i + 1}.</span>{q.question_text}</p>
+                        <p className="text-sm text-gray-700 truncate"><span className="text-gray-400 mr-1">{i + 1}.</span><Bars text={q.question_text} /></p>
                         <div className="flex gap-3 mt-1 text-xs">
                           <span className={myAnswer ? (isCorrect ? "text-green-600" : "text-red-500") : "text-gray-400"}>내 답: {myAnswer ? `${myAnswer}번` : "미응답"}</span>
                           {!isCorrect && <span className="text-blue-600 font-semibold">정답: {q.answer}번</span>}
@@ -525,7 +526,7 @@ function CBTStartInner() {
                         {q.explanation && (
                           <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-sm text-gray-700 mb-3">
                             <p className="font-semibold text-yellow-700 mb-1">해설</p>
-                            <p>{q.explanation}</p>
+                            <p><Bars text={q.explanation} /></p>
                           </div>
                         )}
                         {/* 관련 영상 (필기 자료 연동 2차): 제출 뒤 정답 확인에서 펼친 문제만 */}
@@ -544,7 +545,7 @@ function CBTStartInner() {
                         </div>
                         {singleAi[i + 1000] && (
                           <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                            {singleAi[i + 1000]}
+                            <Bars text={singleAi[i + 1000]} />
                           </div>
                         )}
                       </div>
@@ -629,7 +630,7 @@ function CBTStartInner() {
               </div>
             </div>
 
-            <p className="text-base font-medium text-gray-800 leading-relaxed mb-3 whitespace-pre-wrap">{q.question_number}. {q.question_text}</p>
+            <p className="text-base font-medium text-gray-800 leading-relaxed mb-3 whitespace-pre-wrap">{q.question_number}. <Bars text={q.question_text} /></p>
 
             {q.duplicate_cnt >= 2 && (
               <div className="mt-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 flex items-start gap-2">
@@ -690,7 +691,7 @@ function CBTStartInner() {
           {showExplanation && q.explanation && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-4 text-sm text-gray-700">
               <p className="font-semibold text-yellow-700 mb-1">해설</p>
-              <p>{q.explanation}</p>
+              <p><Bars text={q.explanation} /></p>
             </div>
           )}
           {/* 관련 영상 (필기 자료 연동 2차): 답을 고르고 [해설 보기]를 연 뒤에만 그려짐 → 그때 한 번 불러옴 */}
@@ -704,7 +705,7 @@ function CBTStartInner() {
               </button>
               {singleAi[current] && (
                 <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                  {singleAi[current]}
+                  <Bars text={singleAi[current]} />
                 </div>
               )}
             </div>
@@ -751,7 +752,7 @@ function CBTStartInner() {
                             추천 {note.like_count}
                           </button>
                         </div>
-                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{note.content}</p>
+                        <p className="text-sm text-gray-700 whitespace-pre-wrap"><Bars text={note.content} /></p>
                       </div>
                     ))}
                   </div>
@@ -806,7 +807,7 @@ function RenderOption({ text }: { text: string | null | undefined }) {
   if (imgMatch) {
     return <img src={imgMatch[2]} alt={imgMatch[1] || "보기"} className="inline-block max-w-full h-auto my-1" />;
   }
-  return <>{text}</>;
+  return <Bars text={text} />;
 }
 
 export default function 

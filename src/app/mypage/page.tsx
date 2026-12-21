@@ -3,6 +3,7 @@ import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
 import { useRouter } from "next/navigation"
 import { RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
+import Bars from "@/app/components/Bars"
 
 export default function MyPage() {
   const [user, setUser] = useState<any>(null)
@@ -179,7 +180,7 @@ export default function MyPage() {
             </button>
             {aiAnalysis && (
               <div className="mt-3 bg-purple-50 border border-purple-200 rounded-xl p-5 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                {aiAnalysis}
+                <Bars text={aiAnalysis} />
               </div>
             )}
           </div>
@@ -246,7 +247,7 @@ export default function MyPage() {
                       <button onClick={() => setReviewIndex(isOpen ? null : i)} className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-gray-50">
                         <span className="text-red-400 text-lg">❌</span>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-700 truncate">{q?.question_text}</p>
+                          <p className="text-sm text-gray-700 truncate"><Bars text={q?.question_text} /></p>
                           <div className="flex gap-3 mt-1 text-xs">
                             <span className="text-gray-400">{q?.year}년 {q?.round}회</span>
                             <span className="text-red-500">내 답: {w.my_answer}번</span>
@@ -268,14 +269,14 @@ export default function MyPage() {
                                 ${num !== w.correct_answer && num !== w.my_answer ? "border-gray-200 text-gray-600" : ""}`}>
                                 {num === w.correct_answer && <span className="mr-1">✅</span>}
                                 {num === w.my_answer && num !== w.correct_answer && <span className="mr-1">❌</span>}
-                                {num}. {q[`option_${num}`]}
+                                {num}. <Bars text={q[`option_${num}`]} />
                               </div>
                             ))}
                           </div>
                           {q.explanation && (
                             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-sm text-gray-700 mb-3">
                               <p className="font-semibold text-yellow-700 mb-1">📖 해설</p>
-                              <p>{q.explanation}</p>
+                              <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
                           <button onClick={() => getSingleAi(i, q)} disabled={singleAiLoading === i}
@@ -284,7 +285,7 @@ export default function MyPage() {
                           </button>
                           {singleAi[i] && (
                             <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                              {singleAi[i]}
+                              <Bars text={singleAi[i]} />
                             </div>
                           )}
                         </div>
@@ -322,7 +323,7 @@ export default function MyPage() {
                       <button onClick={() => setReviewIndex(isOpen ? null : i + 1000)} className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-gray-50">
                         <span className="text-yellow-500 text-lg">🔖</span>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-700 truncate">{q?.question_text}</p>
+                          <p className="text-sm text-gray-700 truncate"><Bars text={q?.question_text} /></p>
                           <p className="text-xs text-gray-400 mt-1">{q?.subject} · {q?.year}년 {q?.round}회</p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -332,20 +333,20 @@ export default function MyPage() {
                       </button>
                       {isOpen && q && (
                         <div className="px-5 pb-4">
-                          <p className="text-sm text-gray-800 font-medium mb-3">{q.question_text}</p>
+                          <p className="text-sm text-gray-800 font-medium mb-3"><Bars text={q.question_text} /></p>
                           <div className="flex flex-col gap-2 mb-3">
                             {[1, 2, 3, 4].map(num => (
                               <div key={num} className={`px-4 py-3 rounded-xl border-2 text-sm
                                 ${num === q.answer ? "border-green-500 bg-green-50 text-green-700 font-semibold" : "border-gray-200 text-gray-600"}`}>
                                 {num === q.answer && <span className="mr-1">✅</span>}
-                                {num}. {q[`option_${num}`]}
+                                {num}. <Bars text={q[`option_${num}`]} />
                               </div>
                             ))}
                           </div>
                           {q.explanation && (
                             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-sm text-gray-700 mb-3">
                               <p className="font-semibold text-yellow-700 mb-1">📖 해설</p>
-                              <p>{q.explanation}</p>
+                              <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
                           <button onClick={() => getSingleAi(i + 1000, q)} disabled={singleAiLoading === i + 1000}
@@ -354,7 +355,7 @@ export default function MyPage() {
                           </button>
                           {singleAi[i + 1000] && (
                             <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                              {singleAi[i + 1000]}
+                              <Bars text={singleAi[i + 1000]} />
                             </div>
                           )}
                         </div>
