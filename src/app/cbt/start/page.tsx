@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import { useSearchParams, useRouter } from "next/navigation"
+import RelatedMedia from "../RelatedMedia"
 
 
 // 신고 유형 정의
@@ -527,6 +528,8 @@ function CBTStartInner() {
                             <p>{q.explanation}</p>
                           </div>
                         )}
+                        {/* 관련 영상 (필기 자료 연동 2차): 제출 뒤 정답 확인에서 펼친 문제만 */}
+                        {q.id && <RelatedMedia questionId={q.id} />}
                         <div className="flex gap-2">
                           <button onClick={() => getSingleAi(i + 1000, q)} disabled={singleAiLoading === i + 1000}
                             className="flex-1 py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
@@ -690,6 +693,8 @@ function CBTStartInner() {
               <p>{q.explanation}</p>
             </div>
           )}
+          {/* 관련 영상 (필기 자료 연동 2차): 답을 고르고 [해설 보기]를 연 뒤에만 그려짐 → 그때 한 번 불러옴 */}
+          {answered && showExplanation && q.id && <RelatedMedia questionId={q.id} />}
 
           {answered && (
             <div className="mb-3">
