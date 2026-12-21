@@ -29,7 +29,7 @@ async function all(path) {
 // ── 겹침 ──────────────────────────────────────────────
 /** 빈칸·문장부호를 빼고 숫자는 모두 # 로(숫자만 바꾼 문장도 같은 문장으로 봄). */
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[\d.,]*\d/g, "#").replace(/[^\p{L}#%]/gu, "")
-const optKey = (s) => String(s ?? "").toLowerCase().replace(/[\s[\]()（）.,·:]/g, "")
+const optKey = (s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d)/g, "$1").replace(/(?<!\d)\.|\.(?!\d)|[\s[\],·:]/g, "")   // 소수점·괄호는 남김(3.0 ≠ 30)
 const grams = (s) => { const g = new Set(); for (let i = 0; i + 3 <= s.length; i++) g.add(s.slice(i, i + 3)); return g }
 const shared = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n }
 const overlap = (a, b) => (a.size && b.size ? shared(a, b) / Math.min(a.size, b.size) : 0)   // 원본용: 짧은 쪽이 얼마나 들어 있나(엄격)
