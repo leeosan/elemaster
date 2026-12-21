@@ -565,7 +565,7 @@ export default function MediaTab() {
                       {r.late && <div className="mt-0.5"><Badge c="amber">관리자만 보임</Badge></div>}
                     </td>
                     <td className="px-3 py-2 text-center">
-                      <span className={"text-xs px-2 py-0.5 rounded-full font-medium " + (r.is_public ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500")}>
+                      <span className={"text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap " + (r.is_public ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500")}>
                         {r.is_public ? "공개" : "비공개"}
                       </span>
                     </td>
