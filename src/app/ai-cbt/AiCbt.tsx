@@ -67,7 +67,7 @@ function RoundList() {
       <h1 className="mt-1 text-[26px] sm:text-[28px] font-bold">최신 AI 복원문제</h1>
       <p className="mt-2 text-[15px] leading-relaxed">
         2019년 이후 기출이 묻는 개념을 바탕으로 AI가 문장·수치·보기를 새로 쓴 연습 문제입니다. 실제 시험 문제를 그대로 옮긴 것이 아닙니다.
-        점수와 오답은 저장되지 않습니다.
+        점수와 오답은 저장되지 않습니다. 자주 나온 개념부터 5문제씩 복습하려면 <Link href="/quiz" className="text-rust underline">빈출 퀴즈</Link>를 이용하세요.
       </p>
       {!data ? <Status err={err} onRetry={load} /> : data.rounds.length === 0 ? (
         <div className={CARD + " mt-6 p-6 text-[15px]"}>
