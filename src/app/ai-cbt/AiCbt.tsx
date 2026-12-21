@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { AiQuestion, AiRound } from "@/lib/ai-cbt"
 import { withNext } from "@/lib/next-path"
+import { splitQuestion } from "@/lib/question-image"
+import Bars from "@/app/components/Bars"
 
 // "최신 AI 복원문제" 회차 목록(/ai-cbt)과 풀기(/ai-cbt?set=202578).
 // /cbt/start 를 같이 쓰지 않는 까닭: 그 화면의 북마크·오답·신고·풀이는 questions 의 id 로 저장하는데 여기 문제는 다른 표라 번호가 겹친다.
@@ -142,7 +144,8 @@ function Quiz({ title, questions, onAgain }: { title: string; questions: AiQuest
 
         <article className={CARD + " p-5"}>
           <p className="text-[13px] text-muted">{q.subject} · <span className="tabular">{at + 1} / {questions.length}</span></p>
-          <p className="mt-2 text-[16px] font-medium leading-relaxed whitespace-pre-wrap break-words">{at + 1}. {q.question_text}</p>
+          <p className="mt-2 text-[16px] font-medium leading-relaxed whitespace-pre-wrap break-words">{at + 1}. <Bars text={splitQuestion(q.question_text).text} /></p>
+          <Figure q={q} />
         </article>
 
         <div className="space-y-2.5">
@@ -152,7 +155,7 @@ function Quiz({ title, questions, onAgain }: { title: string; questions: AiQuest
             return (
               <button key={n} onClick={() => setAnswers((p) => ({ ...p, [at]: n }))} disabled={open} aria-pressed={mine === n}
                 className={"block w-full text-left px-4 py-3.5 rounded border-2 text-[15px] break-words " + look}>
-                {n}. {option(q, n)}{open && n === q.answer ? " (정답)" : open && n === mine ? " (내 답)" : ""}
+                {n}. <Bars text={option(q, n)} />{open && n === q.answer ? " (정답)" : open && n === mine ? " (내 답)" : ""}
               </button>
             )
           })}
@@ -187,12 +190,18 @@ function Quiz({ title, questions, onAgain }: { title: string; questions: AiQuest
   )
 }
 
+function Figure({ q }: { q: AiQuestion }) {
+  const { image } = splitQuestion(q.question_text)
+  // eslint-disable-next-line @next/next/no-img-element
+  return image && <img src={image.src} alt={image.alt} className="mt-3 max-w-full max-h-80 bg-[#fff] border border-line rounded p-2" />
+}
+
 function Explain({ q, right }: { q: AiQuestion; right?: boolean }) {
   return (
     <div className={CARD + " p-4 text-[15px] leading-relaxed"}>
       {right !== undefined && <p className={"font-bold mb-1 " + (right ? "text-green-800" : "text-red-700")}>{right ? "맞았습니다" : `틀렸습니다. 정답은 ${q.answer}번입니다`}</p>}
       <p className="text-[13px] text-muted">풀이 · {q.concept_tag}</p>
-      <p className="mt-1 whitespace-pre-wrap break-words">{q.explanation}</p>
+      <p className="mt-1 whitespace-pre-wrap break-words"><Bars text={q.explanation} /></p>
     </div>
   )
 }
@@ -227,13 +236,14 @@ function Result({ title, questions, answers, timeOver, onAgain }: {
             <li key={q.id}>
               <details className={CARD}>
                 <summary className="px-4 py-3 cursor-pointer text-[15px] break-words">
-                  <b className={mine === q.answer ? "text-green-800" : "text-red-700"}>{mine === q.answer ? "맞음" : mine ? "틀림" : "안 풂"}</b> <span className="tabular">{i + 1}.</span> {q.question_text}
+                  <b className={mine === q.answer ? "text-green-800" : "text-red-700"}>{mine === q.answer ? "맞음" : mine ? "틀림" : "안 풂"}</b> <span className="tabular">{i + 1}.</span> <Bars text={splitQuestion(q.question_text).text} />
                 </summary>
                 <div className="px-4 pb-4 space-y-3">
+                  <Figure q={q} />
                   <ul className="text-[15px] space-y-1">
                     {NUMS.map((n) => (
                       <li key={n} className={"break-words " + (n === q.answer ? "font-semibold text-green-800" : n === mine ? "text-red-700" : "")}>
-                        {n}. {option(q, n)}{n === q.answer ? " (정답)" : n === mine ? " (내 답)" : ""}
+                        {n}. <Bars text={option(q, n)} />{n === q.answer ? " (정답)" : n === mine ? " (내 답)" : ""}
                       </li>
                     ))}
                   </ul>

@@ -2,6 +2,8 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { adminOp, errText } from "./adminApi"
 import OptCell from "./OptCell"
+import Bars from "@/app/components/Bars"
+import { joinQuestion, splitQuestion } from "@/lib/question-image"
 
 // 관리자 "🆕 새 문제 검토" (2026-12-21): 2019년 이후 기출의 개념으로 새로 쓴 문제를 회차마다 원본과 견줘 보고 고치고 공개 표시.
 // 서버 작업 = src/app/api/admin/op/rewrites.ts. 공개한 문제는 바로 회원 화면 "최신 AI 복원문제"(/ai-cbt)에 나온다.
@@ -157,18 +159,19 @@ function Card({ item, busy, openOriginal, onPublish, onSaved }: {
   const [err, setErr] = useState<string | null>(null)
   const showOrig = own ?? openOriginal
   const o = item.original
+  const { text, image } = splitQuestion(item.question_text)
 
   const edit = () => {
     setErr(null)
     setDraft({
-      question_text: item.question_text, option_1: item.option_1, option_2: item.option_2, option_3: item.option_3, option_4: item.option_4,
+      question_text: text, option_1: item.option_1, option_2: item.option_2, option_3: item.option_3, option_4: item.option_4,
       answer: item.answer, explanation: item.explanation, concept_tag: item.concept_tag, difficulty: item.difficulty,
     })
   }
   const save = async () => {
     if (!draft) return
     setSaving(true); setErr(null)
-    try { onSaved(await adminOp<Omit<Item, "original">>("rewrites.save", { id: item.id, ...draft })); setDraft(null) }
+    try { onSaved(await adminOp<Omit<Item, "original">>("rewrites.save", { id: item.id, ...draft, question_text: joinQuestion({ text: draft.question_text, image }) })); setDraft(null) }
     catch (e) { setErr("저장하지 못했습니다: " + errText(e)) }
     finally { setSaving(false) }
   }
@@ -189,6 +192,7 @@ function Card({ item, busy, openOriginal, onPublish, onSaved }: {
             <label className="block text-xs text-gray-600">문제
               <textarea value={draft.question_text} onChange={(e) => set({ question_text: e.target.value })} rows={4} className={INPUT + " w-full mt-1"} />
             </label>
+            {image && <img src={image.src} alt={image.alt} className="max-w-full max-h-72 bg-[#fff] border border-gray-200 rounded-lg p-2" />}
             {NUMS.map((n) => (
               <div key={n} className="flex items-center gap-2">
                 <input type="radio" name={`ans-${item.id}`} checked={draft.answer === n} onChange={() => set({ answer: n })} aria-label={`${n}번을 정답으로`} />
@@ -207,9 +211,10 @@ function Card({ item, busy, openOriginal, onPublish, onSaved }: {
           </div>
         ) : (
           <div className="space-y-2 min-w-0">
-            <p className="text-sm text-gray-900 whitespace-pre-wrap break-words">{item.question_text}</p>
+            <p className="text-sm text-gray-900 whitespace-pre-wrap break-words"><Bars text={text} /></p>
+            {image && <img src={image.src} alt={image.alt} className="max-w-full max-h-72 bg-[#fff] border border-gray-200 rounded-lg p-2" />}
             <OptionList o={item} answer={item.answer} />
-            <p className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap break-words">{item.explanation}</p>
+            <p className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap break-words"><Bars text={item.explanation} /></p>
           </div>
         )}
         {showOrig && (
@@ -217,7 +222,7 @@ function Card({ item, busy, openOriginal, onPublish, onSaved }: {
             <p className="text-xs font-semibold text-gray-500">원본 기출(관리자만)</p>
             {o ? (
               <>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap break-words">{o.question_text}</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap break-words"><Bars text={o.question_text} /></p>
                 {o.image_url && <img src={o.image_url} alt="원본 그림" className="max-h-48" />}
                 <OptionList o={o} answer={o.answer} />
               </>

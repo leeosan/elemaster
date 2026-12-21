@@ -1,5 +1,6 @@
 import { BadInput, dbFail, posInt, type Db, type Op, type Row } from "./shared"
 import { EXAM_TYPE } from "./media"
+import { splitQuestion } from "@/lib/question-image"
 
 // 관리자 "새 문제 검토" (2026-12-21): 2019년 이후 기출의 개념만 뽑아 새로 쓴 문제(ai_exams_v2, generated_by = claude-rewrite)를 원본과 나란히 보고 고치고 공개 표시.
 //  - set_number = 연도*100+회차, question_order = 원본 문제 번호, verified = 공개 표시(false = 비공개), similarity_score = 원본 문장과 겹침(0~1)
@@ -14,7 +15,7 @@ const QUESTION_MAX = 2000, OPTION_MAX = 500, EXPLANATION_MAX = 4000, CONCEPT_MAX
 const PUBLISH_MAX = 100   // 한 번에 바꿀 수 있는 문제 수(한 회차 60)
 
 // 겹침: scripts/rewrite_round.mjs 의 norm·overlap 과 같은 셈(숫자는 #, 세 글자 묶음, 짧은 쪽 기준). 문장을 고치면 다시 잰다.
-const norm = (s: string) => s.toLowerCase().replace(/[\d.,]*\d/g, "#").replace(/[^\p{L}#%]/gu, "")
+const norm = (s: string) => splitQuestion(s).text.toLowerCase().replace(/[\d.,]*\d/g, "#").replace(/[^\p{L}#%]/gu, "")
 const grams = (s: string) => new Set(Array.from({ length: Math.max(0, s.length - 2) }, (_, i) => s.slice(i, i + 3)))
 function overlap(a: string, b: string): number {
   const x = grams(norm(a)), y = grams(norm(b))

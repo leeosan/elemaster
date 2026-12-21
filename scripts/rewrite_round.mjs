@@ -3,6 +3,7 @@
 //   node scripts/rewrite_round.mjs check 2025 78 글파일    검사만
 //   node scripts/rewrite_round.mjs save 2025 78 글파일     검사에 걸린 것이 없을 때만 ai_exams_v2 에 비공개로 저장
 //   node scripts/rewrite_round.mjs status                  회차별 저장·공개 수
+//   node scripts/rewrite_round.mjs patch 글파일 [save]     고른 문제만 바꿈(번호 = 연도-회차-번호, G 그림파일.svg | 설명). save 를 붙이면 그림을 올리고 비공개로 저장
 // ★ 저장소가 공개라 문제 글파일(원본·새 문제)은 git 에 넣지 않는다.
 // 저장: set_number = 연도*100+회차, question_order = 원본 문제 번호(→ 원본과 이어짐), verified = 공개(false = 비공개), similarity_score = 원본과 겹침(0~1).
 // 글파일 한 문제:  @번호 | 개념 | 하·중·상  /  Q 문제  /  O 정답  /  X 오답 ×3  /  C 검산식(JS) 또는 "-"(값을 외우는 문제)  /  E 풀이(여러 줄)
@@ -28,7 +29,7 @@ async function all(path) {
 
 // ── 겹침 ──────────────────────────────────────────────
 /** 빈칸·문장부호를 빼고 숫자는 모두 # 로(숫자만 바꾼 문장도 같은 문장으로 봄). */
-const norm = (s) => String(s ?? "").toLowerCase().replace(/[\d.,]*\d/g, "#").replace(/[^\p{L}#%]/gu, "")
+const norm = (s) => String(s ?? "").replace(/!\[[^\]]*\]\([^)]*\)/g, "").toLowerCase().replace(/[\d.,]*\d/g, "#").replace(/[^\p{L}#%]/gu, "")
 const optKey = (s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d)/g, "$1").replace(/(?<!\d)\.|\.(?!\d)|[\s[\],·:]/g, "")   // 소수점·괄호는 남김(3.0 ≠ 30)
 const grams = (s) => { const g = new Set(); for (let i = 0; i + 3 <= s.length; i++) g.add(s.slice(i, i + 3)); return g }
 const shared = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n }
@@ -62,9 +63,10 @@ function parse(text) {
   for (const line of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
     if (line.startsWith("@")) {
       const [n, concept = "", level = ""] = line.slice(1).split("|").map((x) => x.trim())
-      cur = { n: Number(n), concept, level, Q: "", O: [], X: [], C: null, E: "" }; last = null; out.push(cur); continue
+      const [, py, pr, pn] = n.match(/^(\d{4})-(\d+)-(\d+)$/) ?? []   // patch 의 번호
+      cur = { n: Number(pn ?? n), set: py ? Number(py) * 100 + Number(pr) : null, concept, level, Q: "", O: [], X: [], C: null, E: "" }; last = null; out.push(cur); continue
     }
-    const m = cur && line.match(/^([QOXCE]) (.*)$/)
+    const m = cur && line.match(/^([QOXCEG]) (.*)$/)
     if (m) {
       const v = m[2].trim(); last = m[1]
       if (last === "O" || last === "X") cur[last].push(v); else cur[last] = v
@@ -78,7 +80,8 @@ function parse(text) {
 function arrange(set, q) {
   const opts = [...q.O, ...q.X], v = opts.map(num)
   let idx = [0, 1, 2, 3]
-  if (v.every((x) => x !== null)) idx.sort((a, b) => v[a] - v[b])
+  if (opts.every((x) => /^[㉠-㉭]$/.test(x))) idx.sort((a, b) => opts[a].localeCompare(opts[b]))   // ㉠㉡㉢㉣ 은 차례대로
+  else if (v.every((x) => x !== null)) idx.sort((a, b) => v[a] - v[b])
   else {
     let s = (set * 131 + q.n * 7919) >>> 0
     const rnd = () => { s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return s / 2 ** 32 }
@@ -87,17 +90,18 @@ function arrange(set, q) {
   return { opts: idx.map((i) => opts[i]), answer: idx.indexOf(0) + 1 }
 }
 
-async function check(year, round, file) {
+/** only = 바꿀 문제만(patch): 빠진 번호를 따지지 않고, 같은 회차의 다른 새 문제와도 견준다. */
+async function check(year, round, file, only = null) {
   const set = year * 100 + round
-  const qs = parse(fs.readFileSync(file, "utf8"))
+  const qs = only ?? parse(fs.readFileSync(file, "utf8"))
   const [orig, others] = await Promise.all([
     all("questions?select=id,year,round,question_number,subject,question_text,option_1,option_2,option_3,option_4&order=id"),
-    all(`ai_exams_v2?select=set_number,question_order,question_text&generated_by=eq.${TAG}&set_number=neq.${set}&order=id`),
+    all(`ai_exams_v2?select=set_number,question_order,question_text&generated_by=eq.${TAG}${only ? "" : `&set_number=neq.${set}`}&order=id`),
   ])
   const src = new Map(orig.filter((o) => o.year === year && o.round === round).map((o) => [o.question_number, o]))
   const pool = [
     ...orig.map((o) => ({ name: `기출 ${o.year}-${o.round}-${o.question_number}`, id: o.id, g: grams(norm(o.question_text)), text: o.question_text })),
-    ...others.map((o) => ({ name: `새 문제 ${o.set_number}-${o.question_order}`, g: grams(norm(o.question_text)), text: o.question_text })),
+    ...others.filter((o) => !only || o.set_number !== set || !only.some((q) => q.n === o.question_order)).map((o) => ({ name: `새 문제 ${o.set_number}-${o.question_order}`, g: grams(norm(o.question_text)), text: o.question_text })),
   ]
   const bad = [], note = [], seen = new Set(), rows = []
   for (const q of qs) {
@@ -139,10 +143,45 @@ async function check(year, round, file) {
   const dist = [1, 2, 3, 4].map((n) => rows.filter((r) => r.answer === n).length)
   const avg = rows.reduce((n, r) => n + r.similarity_score, 0) / Math.max(1, rows.length)
   console.log(`${year}-${round}: ${rows.length}/${src.size}문제 · 원본 겹침 평균 ${avg.toFixed(2)}·최대 ${Math.max(0, ...rows.map((r) => r.similarity_score))} · 검산식 ${qs.filter((q) => q.C && q.C !== "-").length} · 정답 자리 ${dist.join("/")}`)
-  if (missing.length) console.log("빠진 번호:", missing.join(","))
+  if (missing.length && !only) console.log("빠진 번호:", missing.join(","))
   if (note.length) console.log("조금 높음(통과):", note.join(" · "))
   console.log(bad.length ? `걸린 것 ${bad.length}\n` + bad.join("\n") : "걸린 것 없음")
-  return { set, rows, ok: bad.length === 0 && missing.length === 0 }
+  return { set, rows, ok: bad.length === 0 && (only !== null || missing.length === 0) }
+}
+
+/** 고른 문제만 바꾸기. 저장하면 언제나 비공개(내용이 바뀌었으니 다시 검토). 그림은 저장소 exam-images/ai-cbt/ 에 짐작할 수 없는 이름으로. */
+async function patch(file, save) {
+  const qs = parse(fs.readFileSync(file, "utf8")), bySet = new Map(), done = []
+  for (const q of qs) { if (!q.set) throw new Error(`번호 모양: ${q.n}`); if (!bySet.has(q.set)) bySet.set(q.set, []); bySet.get(q.set).push(q) }
+  let ok = true
+  for (const [set, list] of bySet) {
+    const res = await check(Math.floor(set / 100), set % 100, null, list)
+    ok &&= res.ok
+    for (const row of res.rows) done.push({ row, G: list.find((q) => q.n === row.question_order).G })
+  }
+  // 바꾸는 문제끼리도 견줌
+  const g = done.map((d) => grams(norm(d.row.question_text)))
+  for (let i = 0; i < g.length; i++) for (let j = 0; j < i; j++) if (dice(g[i], g[j]) > OTHER_MAX) { ok = false; console.log(`서로 겹침 ${dice(g[i], g[j]).toFixed(2)}: ${done[i].row.set_number}-${done[i].row.question_order} ↔ ${done[j].row.set_number}-${done[j].row.question_order}`) }
+  console.log(`합계 ${done.length}문제`, ok ? "걸린 것 없음" : "걸린 것 있음")
+  if (!save) return
+  if (!ok) { console.log("→ 저장하지 않음"); process.exitCode = 1; return }
+  // 이미 공개한 문제는 바꾸지 않음(회원이 풀고 있는 문제가 갑자기 바뀌거나 빠지지 않게)
+  const live = new Set((await all(`ai_exams_v2?select=set_number,question_order&generated_by=eq.${TAG}&verified=is.true&order=id`)).map((x) => `${x.set_number}-${x.question_order}`)), hit = done.filter(({ row }) => live.has(`${row.set_number}-${row.question_order}`))
+  if (hit.length) { console.log("→ 저장하지 않음. 이미 공개한 문제:", hit.map(({ row }) => `${row.set_number}-${row.question_order}`).join(" ")); process.exitCode = 1; return }
+  let n = 0
+  for (const { row, G } of done) {
+    if (G) {
+      const [path, alt] = G.split("|").map((x) => x.trim()), name = `ai-cbt/${crypto.randomUUID()}.svg`
+      const up = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/exam-images/${name}`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "image/svg+xml", "Cache-Control": "max-age=31536000" }, body: fs.readFileSync(path) })
+      if (!up.ok) throw new Error(`그림 올리기 ${up.status} ${await up.text()}`)
+      row.question_text += `\n![${alt}](${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/exam-images/${name})`
+    }
+    const { set_number, question_order, ...p } = row
+    const out = await rest(`ai_exams_v2?generated_by=eq.${TAG}&set_number=eq.${set_number}&question_order=eq.${question_order}&verified=is.false`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(p) })
+    if (out.length !== 1) throw new Error(`${set_number}-${question_order}: ${out.length}줄 바뀜`)
+    n++
+  }
+  console.log(`→ 바꿈 ${n}문제(비공개)`)
 }
 
 const [cmd, y, r, file] = process.argv.slice(2), year = Number(y), round = Number(r)
@@ -165,4 +204,6 @@ if (cmd === "dump") {
   for (const x of rows) { const e = m.get(x.set_number) ?? { n: 0, pub: 0, sim: 0 }; e.n++; e.pub += x.verified ? 1 : 0; e.sim += Number(x.similarity_score); m.set(x.set_number, e) }
   for (const [k, e] of m) console.log(`${Math.floor(k / 100)}-${k % 100}: ${e.n}문제 · 공개 ${e.pub} · 겹침 평균 ${(e.sim / e.n).toFixed(2)}`)
   console.log("합계", rows.length)
-} else console.log("dump | check | save | status")
+} else if (cmd === "patch") {
+  await patch(y, r === "save")
+} else console.log("dump | check | save | status | patch")
