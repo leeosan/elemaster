@@ -30,10 +30,12 @@ export default function Header() {
   const name = user ? (user.user_metadata?.name || user.email?.split("@")[0]) : ""
 
   // 메뉴 (2026-12-18 디자인 B: 이모지 빼고 글만, 링크·순서는 그대로 + 시뮬레이터 데모. 같은 날 기존 2D 실기 시뮬레이터(/silgi) 지움)
+  // 2026-12-21: "영상 강의"(/videos) 를 실기 시뮬레이터 옆에 더함. 메뉴 사이 20→16px, 이름("…님")은 72px 넘으면 … 으로 줄임(관리자 로그인 1280px 에서 이름이 길어도 한 줄).
   // 2026-12-21: 첫 두 메뉴 글을 "기능장 필기 CBT"·"실기 시뮬레이터" 로 (PC 1280~1920·모바일 375 에서 한 줄 확인)
   const NAV: { href: string; label: string; match: string }[] = [
     { href: "/cbt/past?exam=1", label: "기능장 필기 CBT", match: "/cbt" },
     { href: "/simulator", label: "실기 시뮬레이터", match: "/simulator" },
+    { href: "/videos", label: "영상 강의", match: "/videos" },
     { href: "/electrician", label: "전기기능사", match: "/electrician" },
     { href: "/sobang", label: "소방기사", match: "/sobang" },
     { href: "/mypage", label: "나의 학습", match: "/mypage" },
@@ -57,7 +59,7 @@ export default function Header() {
         </Link>
 
         {/* 데스크탑 메뉴 (넓은 화면만: 좁으면 글자가 줄바꿈되던 것 고침) */}
-        <nav className="hidden xl:flex items-center gap-5 text-[14px] font-medium whitespace-nowrap">
+        <nav className="hidden xl:flex items-center gap-4 text-[14px] font-medium whitespace-nowrap">
           {NAV.map(n => (
             <Link key={n.href} href={n.href}
               className={`py-1 border-b-2 ${isOn(n.match) ? "border-amp text-onwood" : "border-transparent text-onwood/80 hover:text-onwood hover:border-onwood/40"}`}>
@@ -73,7 +75,7 @@ export default function Header() {
         <div className="hidden xl:flex items-center gap-3 shrink-0 whitespace-nowrap">
           {user ? (
             <>
-              <span className="text-[14px] text-onwood/85">{name}님</span>
+              <span className="max-w-[4.5rem] truncate text-[14px] text-onwood/85" title={`${name}님`}>{name}님</span>
               <button
                 onClick={handleLogout}
                 className="text-[14px] px-3 py-1.5 rounded border border-onwood/40 text-onwood hover:bg-onwood/10"

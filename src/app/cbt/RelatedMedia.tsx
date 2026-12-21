@@ -1,7 +1,8 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase"
-import { youtubeThumb } from "@/lib/media-url"
+import { MEDIA_COLS, youtubeThumb, type Media } from "@/lib/media-url"
+export type { Media }
 
 // 필기 자료 연동 2차 (2026-12-21 사용자 승인): 문제를 풀고 해설을 연 뒤 해설 아래 "관련 영상".
 //  - 이 칸은 해설이 열렸을 때만 그려진다(부르는 쪽이 조건). 그려질 때 media_for_question(문제 id) 를 한 번 부른다
@@ -10,19 +11,6 @@ import { youtubeThumb } from "@/lib/media-url"
 //  - 처음엔 썸네일·제목·채널만. 누를 때만 그 자리에서 유튜브 플레이어(youtube-nocookie, 시작 초) 또는 인스타 공식 임베드(embed.js 도 그때 한 번).
 //  - 쇼츠·릴스(is_vertical)는 세로 9:16 칸.
 
-type Media = {
-  id: number
-  provider: "youtube" | "instagram"
-  url: string
-  external_id: string
-  is_vertical: boolean
-  start_seconds: number | null
-  title: string
-  source: string | null
-  thumbnail_url: string | null
-}
-
-const COLS = "id,provider,url,external_id,is_vertical,start_seconds,title,source,thumbnail_url"
 const cache = new Map<number, Media[]>()
 const inflight = new Map<number, Promise<Media[] | null>>()
 
@@ -32,7 +20,7 @@ function loadMedia(qid: number): Promise<Media[] | null> {
   let p = inflight.get(qid)
   if (!p) {
     p = (async () => {
-      const { data, error } = await createClient().rpc("media_for_question", { qid }).select(COLS)
+      const { data, error } = await createClient().rpc("media_for_question", { qid }).select(MEDIA_COLS)
       if (error || !Array.isArray(data)) return null // 실패는 기억하지 않음(다음에 다시)
       const rows = (data as unknown as Media[]).filter(m => m.provider === "youtube" || m.provider === "instagram")
       cache.set(qid, rows)
@@ -45,11 +33,10 @@ function loadMedia(qid: number): Promise<Media[] | null> {
 
 export default function RelatedMedia({ questionId }: { questionId: number }) {
   const [items, setItems] = useState<Media[] | null>(() => cache.get(questionId) ?? null)
-  const [playing, setPlaying] = useState<number | null>(null)
 
   useEffect(() => {
     let alive = true
-    loadMedia(questionId).then(rows => { if (alive) { setItems(rows); setPlaying(null) } })
+    loadMedia(questionId).then(rows => { if (alive) setItems(rows) })
     return () => { alive = false }
   }, [questionId])
 
@@ -57,23 +44,31 @@ export default function RelatedMedia({ questionId }: { questionId: number }) {
   return (
     <section className="mb-4" aria-label="관련 영상">
       <p className="text-sm font-semibold text-gray-700 mb-2">관련 영상 <span className="text-gray-400 font-normal">({items.length})</span></p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {items.map(m => (
-          <MediaCard key={m.id} m={m} playing={playing === m.id} onPlay={() => setPlaying(m.id)} />
-        ))}
-      </div>
+      <MediaGrid key={questionId} items={items} />
     </section>
   )
 }
 
-function MediaCard({ m, playing, onPlay }: { m: Media; playing: boolean; onPlay: () => void }) {
+/** 썸네일 카드 묶음: 누른 카드 하나만 그 자리에서 재생(다른 카드를 누르면 앞 것은 썸네일로). /videos 도 씀. */
+export function MediaGrid({ items, cardClass }: { items: Media[]; cardClass?: string }) {
+  const [playing, setPlaying] = useState<number | null>(null)
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {items.map(m => (
+        <MediaCard key={m.id} m={m} playing={playing === m.id} onPlay={() => setPlaying(m.id)} cardClass={cardClass} />
+      ))}
+    </div>
+  )
+}
+
+function MediaCard({ m, playing, onPlay, cardClass = "bg-white border border-gray-200 rounded-xl" }: { m: Media; playing: boolean; onPlay: () => void; cardClass?: string }) {
   const box = m.is_vertical ? "aspect-[9/16] w-full max-w-[260px] mx-auto" : "aspect-video w-full"
   const thumb = m.provider === "youtube"
     ? (m.is_vertical ? `https://i.ytimg.com/vi/${m.external_id}/hqdefault.jpg` : youtubeThumb(m.external_id))
     : m.thumbnail_url
   const label = m.provider === "youtube" ? (m.is_vertical ? "쇼츠" : "유튜브") : (m.is_vertical ? "릴스" : "인스타그램")
   return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+    <div className={`${cardClass} overflow-hidden`}>
       {playing ? (
         m.provider === "youtube" ? (
           <div className={`${box} bg-black`}>

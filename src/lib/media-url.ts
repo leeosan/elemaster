@@ -84,6 +84,21 @@ export function parseMediaUrl(input: string): ParseResult {
 }
 
 /** 유튜브 썸네일(320×180, 약 19KB). 저장하지 않고 id 로 만든다. */
+/** 화면에 보이는 자료 한 줄 (문제 화면 관련 영상·/videos 같이 씀). 서버 컴포넌트에서도 쓰므로 "use client" 파일이 아닌 여기 둔다. */
+export type Media = {
+  id: number
+  provider: "youtube" | "instagram"
+  url: string
+  external_id: string
+  is_vertical: boolean
+  start_seconds: number | null
+  title: string
+  source: string | null
+  thumbnail_url: string | null
+}
+
+export const MEDIA_COLS = "id,provider,url,external_id,is_vertical,start_seconds,title,source,thumbnail_url"
+
 export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 
 // ── 연결 대상 ───────────────────────────────────────────────────────
