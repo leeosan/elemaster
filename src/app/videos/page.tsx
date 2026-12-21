@@ -24,7 +24,7 @@ export default async function VideosPage() {
       .eq("exam_type_id", EXAM_TYPE).neq("target", "question").order("sort_order").order("id").limit(2000),
   ])
   const topics = (t.data ?? []) as TopicRow[]
-  const videos = ((m.data ?? []) as unknown as (Media & Omit<VideoRow, keyof Media>)[]) as VideoRow[]
+  const videos = (((m.data ?? []) as unknown as (Media & Omit<VideoRow, keyof Media>)[]) as VideoRow[]).filter((v) => v.provider !== "image" || v.thumbnail_url)
   const failed = !!(t.error || m.error)
 
   return (

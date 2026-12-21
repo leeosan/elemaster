@@ -1,17 +1,17 @@
 "use client"
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { adminOp, adminUploadMediaThumb, errText } from "./adminApi"
-import { CheckPanel, FindPanel } from "./MediaFind"
-import { BULK_MAX_LINES, parseMediaUrl, TARGET_LABEL, type MediaTarget, type ParsedMedia } from "@/lib/media-url"
+import { CheckPanel, FindPanel, type FindTopic } from "./MediaFind"
+import { BULK_MAX_LINES, parseMediaUrl, TARGET_LABEL, type MediaProvider, type MediaTarget, type ParsedMedia } from "@/lib/media-url"
 
 // 🎬 자료 관리 (필기 자료 연동 media_links, 2026-12-21). 서버 작업은 /api/admin/op 의 media.* (src/app/api/admin/op/media.ts).
 //  - 주소를 붙여 넣으면 화면에서 바로 해석하고, 잠시 뒤 서버 미리보기(유튜브 제목·채널·퍼가기 막힘)를 부른다.
 //  - 관리자 화면에도 플레이어는 넣지 않는다(썸네일 + "유튜브에서 보기" 새 창).
 //  - 여러 줄 넣기 = 해석·검사 표를 먼저 보이고 [넣기] 때 서버가 다시 검사해 비공개로만 저장(최대 50줄).
 
-type Topic = { id: number; subject: string; chapter: string; topic: string }
+type Topic = FindTopic
 type MediaRow = {
-  id: number; provider: "youtube" | "instagram"; url: string; external_id: string; is_vertical: boolean; start_seconds: number | null
+  id: number; provider: MediaProvider; url: string; external_id: string; is_vertical: boolean; start_seconds: number | null
   title: string; source: string | null; description: string | null; thumbnail_url: string | null
   target: MediaTarget; subject: string | null; chapter: string | null; topic_id: number | null; question_id: number | null
   sort_order: number; is_public: boolean; created_at: string; updated_at: string
@@ -25,7 +25,7 @@ type FoundQ = { id: number; year: number; round: number; question_number: number
 type BulkView = {
   line: number; raw: string; ok: boolean; reason: string | null; warn: string | null
   provider: string | null; externalId: string | null; isVertical: boolean; startSeconds: number | null; url: string | null
-  target: string | null; targetLabel: string | null; title: string | null; titleAuto: boolean; source: string | null
+  target: string | null; targetLabel: string | null; autoTopic: number | null; title: string | null; titleAuto: boolean; source: string | null
   description: string | null; thumb: string | null
 }
 type BulkResult = { inserted: number; ids: number[]; skipped: { line: number; reason: string }[] }
@@ -48,6 +48,9 @@ const TARGETS: MediaTarget[] = ["exam", "subject", "chapter", "topic", "question
 const INPUT = "border border-gray-300 rounded-lg px-3 py-1.5 text-sm"
 const BTN = "px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40"
 const BTN_MAIN = "px-4 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40"
+const KIND: Record<MediaProvider, { c: "red" | "pink" | "green"; name: string; open: string }> = {
+  youtube: { c: "red", name: "유튜브", open: "유튜브에서 보기 ↗" }, instagram: { c: "pink", name: "인스타", open: "인스타그램에서 보기 ↗" }, image: { c: "green", name: "그림", open: "원본·저작권 보기 ↗" },
+}
 const THUMB_W = 480
 const THUMB_MAX_BYTES = 500 * 1024
 
@@ -85,6 +88,7 @@ export default function MediaTab() {
   const [fSubject, setFSubject] = useState("")
   const [fTarget, setFTarget] = useState("")
   const [fPublic, setFPublic] = useState("")
+  const [fKind, setFKind] = useState("")
   const [mode, setMode] = useState<"none" | "one" | "bulk" | "find" | "check">("none")
   const [onlyIds, setOnlyIds] = useState<Set<number> | null>(null)   // 이번에 찾은 것만 보기
 
@@ -117,6 +121,7 @@ export default function MediaTab() {
     (!onlyIds || onlyIds.has(r.id))
     && (!fSubject || r.subjectOf === fSubject || (fSubject === "__all" && r.target === "exam"))
     && (!fTarget || r.target === fTarget)
+    && (!fKind || (fKind === "short" ? r.provider === "youtube" && r.is_vertical : r.provider === fKind && !(fKind === "youtube" && r.is_vertical)))
     && (!fPublic || (fPublic === "on" ? r.is_public : !r.is_public)))
 
   // ── 한 개 넣기·고치기 폼 ─────────────────────────────────────────
@@ -256,7 +261,10 @@ export default function MediaTab() {
     if (!bulkChecked) return
     setBulkBusy(true); setBulkErr(null)
     try {
-      const r = await adminOp<BulkResult>("media.bulkSave", { text: bulkChecked.text, titles: bulkTitles }, 60000)
+      const r = await adminOp<BulkResult>("media.bulkSave", {
+        text: bulkChecked.text, titles: bulkTitles,
+        autoTopics: Object.fromEntries(bulkChecked.rows.filter((x) => x.autoTopic).map((x) => [String(x.line), x.autoTopic])),
+      }, 60000)
       setBulkDone(r); setBulkChecked(null); setBulkText("")
       await reloadList()
     } catch (e) {
@@ -274,7 +282,7 @@ export default function MediaTab() {
   const topicOpts = topics.filter((t) => t.subject === form.subject && t.chapter === form.chapter)
   const pv = local?.ok ? local.media : null
   const isInsta = pv?.provider === "instagram"
-  const pvThumb = pv ? (pv.provider === "youtube" ? `https://i.ytimg.com/vi/${pv.externalId}/mqdefault.jpg` : form.thumbnailUrl) : null
+  const pvThumb = pv ? (pv.provider === "youtube" ? `https://i.ytimg.com/vi/${pv.externalId}/mqdefault.jpg` : pv.provider === "image" ? preview?.thumb ?? null : form.thumbnailUrl) : null
 
   return (
     <div className="space-y-4" ref={formTop}>
@@ -283,9 +291,16 @@ export default function MediaTab() {
         <button onClick={openNew} className={BTN_MAIN}>＋ 자료 넣기</button>
         <button onClick={() => { setMode(mode === "bulk" ? "none" : "bulk"); setBulkErr(null); setBulkDone(null) }}
           className={BTN + (mode === "bulk" ? " !bg-gray-700 !text-white" : "")}>여러 줄 한 번에 넣기</button>
-        <button onClick={() => setMode("find")} className={BTN + (mode === "find" ? " !bg-gray-700 !text-white" : "")}>새 영상 찾기</button>
+        <button onClick={() => setMode("find")} className={BTN + (mode === "find" ? " !bg-gray-700 !text-white" : "")}>새 자료 찾기</button>
         <button onClick={() => setMode("check")} className={BTN + (mode === "check" ? " !bg-gray-700 !text-white" : "")}>끊긴 영상 점검</button>
         <span className="flex-1" />
+        <select value={fKind} onChange={(e) => setFKind(e.target.value)} className={INPUT} aria-label="종류로 거르기">
+          <option value="">모든 종류</option>
+          <option value="youtube">유튜브 영상</option>
+          <option value="short">유튜브 쇼츠</option>
+          <option value="instagram">인스타그램</option>
+          <option value="image">그림</option>
+        </select>
         <select value={fSubject} onChange={(e) => setFSubject(e.target.value)} className={INPUT} aria-label="과목으로 거르기">
           <option value="">모든 과목</option>
           <option value="__all">기능장 전체에 붙인 것</option>
@@ -327,7 +342,7 @@ export default function MediaTab() {
               </div>
               <div className="text-sm space-y-1 min-w-0">
                 <div className="flex gap-1 flex-wrap">
-                  <Badge c={pv.provider === "youtube" ? "red" : "pink"}>{pv.provider === "youtube" ? "유튜브" : "인스타그램"}</Badge>
+                  <Badge c={KIND[pv.provider].c}>{KIND[pv.provider].name}</Badge>
                   {pv.isVertical && <Badge c="gray">세로(9:16)</Badge>}
                   {fmtStart(pv.startSeconds) && <Badge c="gray">{fmtStart(pv.startSeconds)}</Badge>}
                 </div>
@@ -343,7 +358,7 @@ export default function MediaTab() {
                 ) : preview?.error ? <p className="text-red-600">{preview.error}</p> : null}
                 <p className="text-xs text-gray-400 break-all">저장 주소: {pv.url}</p>
                 <a href={pv.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">
-                  {pv.provider === "youtube" ? "유튜브에서 보기 ↗" : "인스타그램에서 보기 ↗"}
+                  {KIND[pv.provider].open}
                 </a>
               </div>
             </div>
@@ -459,6 +474,7 @@ export default function MediaTab() {
           </div>
           <p className="text-xs text-gray-500">
             한 줄에 <b>주소 ⇥ 대상 ⇥ 설명</b> (탭으로 나눔, 엑셀에서 세 칸을 복사해 붙여도 됨). 대상 = 주제 id 숫자 · 과목 이름 · 과목/단원 · 전체.
+            <b> 대상을 비우면</b> 제목·설명을 보고 맞는 주제를 자동으로 고릅니다(인스타는 제목을 못 받아 오니 설명을 적어 주세요).
           </p>
           <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} rows={8} spellCheck={false}
             placeholder={"https://youtu.be/xxxxxxxxxxx\t12\t옴의 법칙 정리\nhttps://www.youtube.com/watch?v=yyyyyyyyyyy\t전기응용\t과목 개요"}
@@ -512,7 +528,7 @@ export default function MediaTab() {
                           </>
                         ) : <span className="text-xs text-gray-500 break-all">{r.raw}</span>}
                       </td>
-                      <td className="px-2 py-2 text-xs text-gray-700">{r.targetLabel ?? "-"}</td>
+                      <td className="px-2 py-2 text-xs text-gray-700">{r.autoTopic && <Badge c="green">자동</Badge>} {r.targetLabel ?? "-"}</td>
                       <td className="px-2 py-2 text-xs">
                         {r.ok ? <span className="text-green-700">✓ 넣을 수 있음</span> : <span className="text-red-700">✕ {r.reason}</span>}
                         {r.warn && <span className="block text-amber-700">⚠ {r.warn}</span>}
@@ -526,10 +542,10 @@ export default function MediaTab() {
         </div>
       )}
 
-      {/* 새 영상 찾기·끊긴 영상 점검 = MediaFind.tsx */}
+      {/* 새 자료 찾기·끊긴 영상 점검 = MediaFind.tsx */}
       {mode === "find" && (
         <FindPanel topics={topics} usedTopicIds={usedTopicIds} onChanged={reloadList} onClose={() => setMode("none")}
-          onShow={(ids) => { setOnlyIds(new Set(ids)); setFSubject(""); setFTarget(""); setFPublic("") }} />
+          onShow={(ids) => { setOnlyIds(new Set(ids)); setFSubject(""); setFTarget(""); setFPublic(""); setFKind("") }} />
       )}
       {mode === "check" && <CheckPanel onChanged={reloadList} onClose={() => setMode("none")} />}
 
@@ -566,7 +582,7 @@ export default function MediaTab() {
                     <td className="px-3 py-2 min-w-0">
                       <a href={r.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-800 hover:text-blue-600 break-words">{r.title}</a>
                       <div className="text-xs text-gray-500 flex gap-1 flex-wrap items-center mt-0.5">
-                        <Badge c={r.provider === "youtube" ? "red" : "pink"}>{r.provider === "youtube" ? "유튜브" : "인스타"}</Badge>
+                        <Badge c={KIND[r.provider].c}>{KIND[r.provider].name}</Badge>
                         {r.is_vertical && <Badge c="gray">세로</Badge>}
                         {fmtStart(r.start_seconds) && <Badge c="gray">{fmtStart(r.start_seconds)}</Badge>}
                         {r.source && <span>{r.source}</span>}
@@ -615,7 +631,7 @@ export default function MediaTab() {
 }
 
 const BADGE: Record<string, string> = {
-  red: "bg-red-100 text-red-700", pink: "bg-pink-100 text-pink-700", gray: "bg-gray-100 text-gray-600", amber: "bg-amber-100 text-amber-800",
+  green: "bg-green-100 text-green-700", red: "bg-red-100 text-red-700", pink: "bg-pink-100 text-pink-700", gray: "bg-gray-100 text-gray-600", amber: "bg-amber-100 text-amber-800",
 }
 function Badge({ c, children }: { c: keyof typeof BADGE; children: React.ReactNode }) {
   return <span className={"inline-block text-[11px] px-1.5 py-0.5 rounded font-medium " + BADGE[c]}>{children}</span>

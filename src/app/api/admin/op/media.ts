@@ -3,6 +3,8 @@ import {
   BULK_MAX_LINES, parseMediaUrl, parseTargetSpec, splitBulkLine, youtubeThumb,
   type MediaTarget, type ParsedMedia, type TargetSpec,
 } from "@/lib/media-url"
+import { TOPIC_ENGLISH } from "@/lib/topic-english"
+import { guessTopic, makeMatcher } from "@/lib/topic-match"
 
 // 관리자 "자료 관리" (필기 자료 연동 media_links, 2026-12-21). route.ts 의 checkAdmin 뒤에서 서버 키로.
 //  - 저장할 때 브라우저가 보낸 영상 id 를 쓰지 않고 주소를 다시 해석한다(src/lib/media-url.ts).
@@ -15,7 +17,7 @@ export const TITLE_MAX = 200, SOURCE_MAX = 100, DESC_MAX = 1000
 const OEMBED_TIMEOUT_MS = 5000
 const OEMBED_PARALLEL = 6
 
-type Topic = { id: number; subject: string; chapter: string; topic: string }
+export type Topic = { id: number; subject: string; chapter: string; topic: string; keywords: unknown }
 export type Target = { target: MediaTarget; subject: string | null; chapter: string | null; topic_id: number | null; question_id: number | null }
 export type KeyRow = Target & { id: number; provider: string; external_id: string; sort_order: number }
 
@@ -37,7 +39,7 @@ export const nextOrder = (rows: KeyRow[], t: Target) => {
 }
 
 export async function loadTopics(db: Db): Promise<Topic[]> {
-  const { data, error } = await db.from("topic_tags").select("id, subject, chapter, topic").order("subject").order("chapter").order("id")
+  const { data, error } = await db.from("topic_tags").select("id, subject, chapter, topic, keywords").order("subject").order("chapter").order("id")
   if (error) throw dbFail("과목·단원·주제 읽기", error)
   return (data ?? []) as Topic[]
 }
@@ -152,31 +154,29 @@ const thumbPrefix = () => {
 // ── 여러 줄 넣기 ────────────────────────────────────────────────────
 type BulkRow = {
   line: number; raw: string; ok: boolean; reason?: string; warn?: string
-  media?: ParsedMedia; target?: Target; targetLabel?: string; title?: string; titleAuto?: boolean; source?: string | null; description?: string | null
+  auto?: boolean; media?: ParsedMedia; target?: Target; targetLabel?: string; title?: string; titleAuto?: boolean; source?: string | null; description?: string | null
 }
 
-async function checkBulk(db: Db, text: unknown, titles: Row | null) {
+/** 대상 칸이 비었거나 "자동" 이면(탭 없이 쓴 줄은 대상 자리에 글이 와도) 제목·설명으로 주제를 고른다. autoTopics = 해석 때 고른 주제 {줄 번호: 주제 id}. */
+async function checkBulk(db: Db, text: unknown, titles: Row | null, autoTopics: Row | null) {
   if (typeof text !== "string") throw new BadInput("넣을 글이 없습니다")
   const lines = text.split(/\r?\n/).map((raw, i) => ({ raw, line: i + 1 })).filter((l) => l.raw.trim() !== "")
   if (lines.length === 0) throw new BadInput("넣을 줄이 없습니다")
   if (lines.length > BULK_MAX_LINES) throw new BadInput(`한 번에 ${BULK_MAX_LINES}줄까지입니다(지금 ${lines.length}줄)`)
   const [topics, existing] = await Promise.all([loadTopics(db), loadKeys(db)])
-  const seen = new Map<string, number>()
   const rows: BulkRow[] = lines.map(({ raw, line }) => {
     const [u, tg, desc] = splitBulkLine(raw)
     const p = parseMediaUrl(u)
     if (!p.ok) return { line, raw, ok: false, reason: p.error }
+    if (p.media.provider === "image") return { line, raw, ok: false, reason: "그림은 [새 자료 찾기 → 그림] 으로 넣으세요" }
     const s = parseTargetSpec(tg)
-    if (!s.ok) return { line, raw, ok: false, reason: s.error }
-    const t = specToTarget(topics, s.spec)
-    if (typeof t === "string") return { line, raw, ok: false, reason: t }
-    const key = dupKey(p.media.provider, p.media.externalId, t)
-    const inDb = existing.find((r) => dupKey(r.provider, r.external_id, r) === key)
-    if (inDb) return { line, raw, ok: false, reason: `이미 같은 곳에 있습니다(자료 id ${inDb.id})` }
-    const prev = seen.get(key)
-    if (prev) return { line, raw, ok: false, reason: `${prev}번째 줄과 같은 영상·같은 대상입니다` }
-    seen.set(key, line)
-    return { line, raw, ok: true, media: p.media, target: t, targetLabel: targetLabel(t, topics), description: desc ? desc.slice(0, DESC_MAX) : null }
+    const t = s.ok ? specToTarget(topics, s.spec) : s.error
+    const free = !raw.includes("\t") && !/^\d+$/.test(tg)
+    const auto = tg === "" || tg === "자동" || (typeof t === "string" && free)
+    const d = auto && tg !== "자동" ? `${tg} ${desc}`.trim() : desc
+    const base = { line, raw, ok: true, media: p.media, description: d ? d.slice(0, DESC_MAX) : null }
+    if (auto) return { ...base, auto: true }
+    return typeof t === "string" ? { line, raw, ok: false, reason: t } : { ...base, target: t }
   })
 
   // 제목: 해석 때 화면이 받은 제목(titles[줄 번호])을 그대로 쓰고, 없으면 유튜브 oEmbed. 인스타는 설명 앞부분이나 임시 제목.
@@ -200,6 +200,25 @@ async function checkBulk(db: Db, text: unknown, titles: Row | null) {
     if (info.status !== "ok") r.warn = info.note
     else if (!info.title) r.warn = "제목을 못 받아 임시 제목 — 나중에 고치세요"
   })
+
+  // 대상 정하기(자동인 줄) → 같은 곳 중복 보기
+  const rank = rows.some((r) => r.ok && r.auto) ? makeMatcher(topics) : null
+  const seen = new Map<string, number>()
+  for (const r of rows) {
+    if (!r.ok || !r.media) continue
+    if (r.auto) {
+      const kept = Number(autoTopics?.[String(r.line)])
+      const id = topics.some((x) => x.id === kept) ? kept : guessTopic(rank?.(r.titleAuto && r.media.provider === "instagram" ? r.description ?? "" : r.title ?? "", r.description) ?? [])
+      if (!id) { r.ok = false; r.reason = "제목·설명으로 주제를 정하지 못했습니다(대상 칸에 주제 id 를 넣거나 설명을 덧붙이세요)"; continue }
+      r.target = { target: "topic", ...NO_TARGET, topic_id: id }
+    }
+    const t = r.target as Target
+    const key = dupKey(r.media.provider, r.media.externalId, t)
+    const inDb = existing.find((x) => dupKey(x.provider, x.external_id, x) === key), prev = seen.get(key)
+    if (inDb) { r.ok = false; r.reason = `이미 같은 곳에 있습니다(자료 id ${inDb.id})` }
+    else if (prev) { r.ok = false; r.reason = `${prev}번째 줄과 같은 영상·같은 대상입니다` }
+    else { seen.set(key, r.line); r.targetLabel = targetLabel(t, topics) }
+  }
   return { rows, existing }
 }
 
@@ -207,7 +226,7 @@ const bulkView = (r: BulkRow) => ({
   line: r.line, raw: r.raw.slice(0, 300), ok: r.ok, reason: r.reason ?? null, warn: r.warn ?? null,
   provider: r.media?.provider ?? null, externalId: r.media?.externalId ?? null, isVertical: r.media?.isVertical ?? false,
   startSeconds: r.media?.startSeconds ?? null, url: r.media?.url ?? null,
-  target: r.target?.target ?? null, targetLabel: r.targetLabel ?? null,
+  target: r.target?.target ?? null, targetLabel: r.targetLabel ?? null, autoTopic: r.auto ? r.target?.topic_id ?? null : null,
   title: r.title ?? null, titleAuto: r.titleAuto ?? false, source: r.source ?? null, description: r.description ?? null,
   thumb: r.media?.provider === "youtube" ? youtubeThumb(r.media.externalId) : null,
 })
@@ -219,9 +238,26 @@ export const rowFor = (m: ParsedMedia, t: Target, f: { title: string; source: st
   sort_order: f.sort_order, is_public: f.is_public, updated_at: new Date().toISOString(),
 })
 
+/** 이미 넣은 그림을 원본 쪽 주소로 찾음(그림 주소는 브라우저 값을 믿지 않고 저장된 것을 씀). */
+async function storedImage(db: Db, url: string): Promise<{ media: ParsedMedia; thumbnail_url: string | null }> {
+  const { data, error } = await db.from("media_links").select("external_id, url, thumbnail_url").eq("provider", "image").eq("url", url).limit(1)
+  if (error) throw dbFail("그림 찾기", error)
+  const r = (data ?? [])[0] as Row | undefined
+  if (!r) throw new BadInput("그림은 [새 자료 찾기 → 그림] 으로 넣으세요")
+  return {
+    media: { provider: "image", externalId: String(r.external_id), isVertical: false, startSeconds: null, url: String(r.url) },
+    thumbnail_url: (r.thumbnail_url as string | null) ?? null,
+  }
+}
+
 export const MEDIA_OPS: Record<string, Op> = {
-  // 과목 → 단원 → 주제 고르기용 (topic_tags 175줄)
-  "media.targets": async (db) => ({ topics: await loadTopics(db) }),
+  // 과목 → 단원 → 주제 고르기용 (topic_tags 175줄). en·image = 영어 검색말(국내 규정 주제는 없음), ko = 한국어 그림 검색말
+  "media.targets": async (db) => ({
+    topics: (await loadTopics(db)).map(({ id, subject, chapter, topic, keywords }) => ({
+      id, subject, chapter, topic, en: TOPIC_ENGLISH[id]?.[0] ?? null, image: TOPIC_ENGLISH[id]?.[1] ?? null,
+      ko: Array.isArray(keywords) && typeof keywords[0] === "string" ? keywords[0] : topic,
+    })),
+  }),
 
   "media.list": async (db) => {
     const all: Row[] = []
@@ -272,9 +308,13 @@ export const MEDIA_OPS: Record<string, Op> = {
   },
 
   // 주소 미리보기: 해석 + (유튜브) 제목·채널·퍼가기 가능 여부
-  "media.preview": async (_db, a) => {
+  "media.preview": async (db, a) => {
     const p = parseMediaUrl(String(a.url ?? ""))
     if (!p.ok) return { media: null, error: p.error }
+    if (p.media.provider === "image") {
+      const saved = await storedImage(db, p.media.url)
+      return { media: saved.media, title: null, author: null, status: "ok", note: "위키미디어 공용 그림: 출처 칸의 만든 이·라이선스는 저작권 표시라 지우지 마세요", thumb: saved.thumbnail_url }
+    }
     if (p.media.provider === "instagram") {
       return { media: p.media, title: null, author: null, status: "ok", note: "인스타는 제목·썸네일을 자동으로 못 가져옵니다(제목은 직접, 썸네일은 올리기 선택)", thumb: null }
     }
@@ -289,6 +329,12 @@ export const MEDIA_OPS: Record<string, Op> = {
     const title = str(a.title, TITLE_MAX)
     if (!title) throw new BadInput("제목을 넣어 주세요")
     let thumbnail_url: string | null = null
+    if (p.media.provider === "image") {   // 새 그림은 여기로 못 넣음: 이미 있는 그림의 제목·대상 고치기와 다른 대상에 붙이기만
+      const saved = await storedImage(db, p.media.url)
+      p.media = saved.media
+      thumbnail_url = saved.thumbnail_url
+      if (!str(a.source, SOURCE_MAX)) throw new BadInput("그림은 출처(만든 이·라이선스)를 비울 수 없습니다")
+    }
     if (p.media.provider === "instagram" && typeof a.thumbnailUrl === "string" && a.thumbnailUrl) {
       if (!a.thumbnailUrl.startsWith(thumbPrefix()) || a.thumbnailUrl.length > 500) throw new BadInput("썸네일은 이 화면에서 올린 그림만 쓸 수 있습니다")
       thumbnail_url = a.thumbnailUrl
@@ -360,14 +406,15 @@ export const MEDIA_OPS: Record<string, Op> = {
 
   // 여러 줄: 해석·검사만 (저장 안 함)
   "media.bulkCheck": async (db, a) => {
-    const { rows } = await checkBulk(db, a.text, null)
+    const { rows } = await checkBulk(db, a.text, null, null)
     return { rows: rows.map(bulkView) }
   },
 
   // 여러 줄: 다시 검사한 뒤 맞는 줄만 비공개로 한꺼번에 저장. titles = 해석 때 받은 제목 {줄 번호: 제목}
   "media.bulkSave": async (db, a) => {
     const titles = a.titles && typeof a.titles === "object" ? (a.titles as Row) : null
-    const { rows, existing } = await checkBulk(db, a.text, titles)
+    const auto = a.autoTopics && typeof a.autoTopics === "object" ? (a.autoTopics as Row) : null
+    const { rows, existing } = await checkBulk(db, a.text, titles, auto)
     const good = rows.filter((r) => r.ok && r.media && r.target && r.title)
     const skipped = rows.filter((r) => !good.includes(r)).map((r) => ({ line: r.line, reason: r.reason ?? "건너뜀" }))
     if (good.length === 0) return { inserted: 0, ids: [], skipped }

@@ -1,10 +1,16 @@
 import { BadInput, dbFail, posInt, type Db, type Op, type Row } from "./shared"
 import {
   DESC_MAX, eachLimit, EXAM_TYPE, loadKeys, loadTopics, nextOrder, NO_TARGET, rowFor, SOURCE_MAX, str, targetLabel, TITLE_MAX, youtubeInfo,
-  type Target,
+  type KeyRow, type Target,
 } from "./media"
+import type { ParsedMedia } from "@/lib/media-url"
+import { TOPIC_ENGLISH } from "@/lib/topic-english"
+import { makeMatcher, placeTopic } from "@/lib/topic-match"
 
-// 관리자 "자료 관리"의 [새 영상 찾기]·[끊긴 영상 점검] (2026-12-21). AI 호출 없음, YouTube Data API v3 만.
+// 관리자 "자료 관리"의 [새 자료 찾기]·[끊긴 영상 점검] (2026-12-21). AI 호출 없음.
+//  - 유튜브 영상·쇼츠(한국어·영어) = 여기서 YouTube Data API v3. 그림 = 브라우저가 위키미디어 공용에서 찾아 보내면 여기서 걸러 저장(media.addImages).
+//    인스타그램은 바깥 사이트가 쓸 자유 검색이 없어(공식 해시태그 검색 = 앱 심사 + 7일에 30개) 화면이 인스타 검색을 열어 주고 링크를 받는다.
+//  - 넣을 주제는 제목·설명으로 다시 정한다(src/lib/topic-match.ts): 찾던 주제보다 훨씬 잘 맞는 주제가 있으면 그쪽으로, 어디에도 안 맞으면 안 넣음.
 //  - 키 = 서버 환경변수 YOUTUBE_API_KEY (브라우저로 나가지 않음).
 //  - 새 영상 찾기는 주제 하나씩 부른다(화면이 차례로). 주제 하나 = search.list 1번(기본 하루 100번) + videos.list 1번(하루 10,000 가운데 1).
 //    찾은 것은 비공개로만 넣는다. 이미 표에 있는 영상(어느 대상이든·비공개든)은 다시 넣지 않으므로, 버릴 영상은 지우지 말고 비공개로 둔다.
@@ -13,11 +19,18 @@ import {
 
 const API = "https://www.googleapis.com/youtube/v3"
 const API_TIMEOUT_MS = 8000
-const SEARCH_RESULTS = 15        // 주제마다 받아 볼 후보
+const SEARCH_RESULTS = 30        // 주제마다 받아 볼 후보(50까지는 할당량이 같음)
 const PER_TOPIC = 3              // 주제마다 넣는 최대 개수
-const MIN_SECONDS = 181          // 3분 이하(쇼츠 포함)는 뺌
+const MIN_SECONDS = 181          // 보통 영상: 3분 이하(쇼츠 포함)는 뺌
+const SHORT_SECONDS = [10, 180]  // 쇼츠: 이 길이이고 세로인 것만
+const SHORT_CHECKS = 9           // 세로인지 물어볼 후보 수
 const MONTHS = [6, 12, 24, 36]
 const OEMBED_PARALLEL = 8
+const MIN_IMAGE_WIDTH = 300      // 사진·PNG 그림의 최소 너비(SVG 는 크기를 안 봄)
+const FREE_LICENSE = /^(cc0|public domain|cc[ -]by(-sa)?[ -]\d)/i   // 상업 사이트에서도 쓸 수 있는 것만
+// 다른 나라 말로 옮긴 판(파일 이름 끝 -ru, (de) …)은 뺌. 영어(-en)·한국어(-ko)는 둠.
+const FOREIGN_COPY = /[-_ (](ar|as|bg|bn|ca|cs|da|de|el|es|et|eu|fa|fi|fr|gl|gu|he|hi|hr|hu|hy|id|it|ja|ka|kn|lt|lv|mk|ml|mr|nb|nl|nn|no|pa|pl|pt|ro|ru|sk|sl|sq|sr|sv|ta|te|th|tr|uk|ur|vi|zh|zh-hans|zh-hant|pt-br)\)?$/i
+const imageKey = (title: string) => title.toLowerCase().replace(/[-_ (](en|ko)\)?$/, "").replace(/[\d\s().,_-]+/g, "")   // 번호·언어만 다른 같은 그림
 const DEAD_MARK = /^\[끊김 [^\]]*\]\s*/
 
 // 검색말 앞에 붙이는 과목 말 (주제 이름만으로는 다른 분야 영상이 섞임)
@@ -90,74 +103,121 @@ function isoSeconds(d: string | undefined): number {
 }
 const fmtLen = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor((s % 3600) / 60)}분` : `${Math.floor(s / 60)}분 ${s % 60}초`)
 
-const kstDay = (d: Date) => new Date(d.getTime() + 9 * 3600_000).toISOString().slice(0, 10)
-const squash = (s: string) => s.toLowerCase().replace(/[\s·()[\]/,.\-_]/g, "")
-
-/** 제목·설명에 있어야 하는 말: 주제의 열쇠말 + 주제 이름의 낱말(두 글자 넘는 것). */
-function topicWords(topic: string, keywords: unknown): string[] {
-  const fromTopic = topic.split(/[\s·()/,]+/)
-  const kw = Array.isArray(keywords) ? keywords.filter((k): k is string => typeof k === "string") : []
-  const generic = new Set(["원리", "특성", "종류", "구조", "개념", "정의", "비교", "계산", "회로", "방식", "구성", "역할", "기본", "정리", "분석", "해석", "설계", "시설", "설비", "활용", "응용", "개요", "표현", "전기", "제어"])
-  return [...new Set([...kw, ...fromTopic].map(squash).filter((w) => w.length >= 2 && !generic.has(w) && !/^\d+$/.test(w)))]
+/** 쇼츠 주소의 oEmbed 는 실제 화면 비율을 준다(세로 113×200, 가로 200×113). 못 받으면 false. */
+async function isVertical(id: string): Promise<boolean> {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/shorts/${id}`)}`, { signal: AbortSignal.timeout(5000), cache: "no-store" })
+    if (!r.ok) return false
+    const j = (await r.json()) as { width?: unknown; height?: unknown }
+    return Number(j.height) > Number(j.width)
+  } catch { return false }
 }
 
+const kstDay = (d: Date) => new Date(d.getTime() + 9 * 3600_000).toISOString().slice(0, 10)
 const today = () => kstDay(new Date())
 
 export const MEDIA_FIND_OPS: Record<string, Op> = {
-  // 주제 하나의 최근 영상 → 퍼가기 되는 새 영상만 비공개로 넣음
+  // 주제 하나의 최근 영상 → 퍼가기 되는 새 영상만 비공개로 넣음. kind = video(보통)·short(쇼츠), lang = ko·en
   "media.findNew": async (db, a) => {
     const topicId = posInt(a.topicId, "주제 id")
-    const months = Number(a.months ?? 12)
+    const months = Number(a.months ?? 12), kind = a.kind ?? "video", lang = a.lang ?? "ko"
     if (!MONTHS.includes(months)) throw new BadInput("기간이 올바르지 않습니다")
+    if (kind !== "video" && kind !== "short") throw new BadInput("자료 종류가 올바르지 않습니다")
+    if (lang !== "ko" && lang !== "en") throw new BadInput("언어가 올바르지 않습니다")
     apiKey()   // 없으면 DB 를 읽기 전에 알림
-    const { data: tp, error } = await db.from("topic_tags").select("id, subject, chapter, topic, keywords").eq("id", topicId).maybeSingle()
-    if (error) throw dbFail("주제 읽기", error)
+    const topics = await loadTopics(db)
+    const tp = topics.find((t) => t.id === topicId)
     if (!tp) throw new BadInput("없는 주제입니다")
+    const en = TOPIC_ENGLISH[topicId]?.[0]
+    if (lang === "en" && !en) throw new BadInput("국내 규정 주제라 영어 자료는 찾지 않습니다")
 
     const after = new Date()
     after.setMonth(after.getMonth() - months)
-    const q = `${SUBJECT_QUERY[tp.subject as string] ?? "전기"} ${String(tp.topic).replace(/[()/·]/g, " ").replace(/\s+/g, " ").trim()}`
+    const q = lang === "en" ? en : `${SUBJECT_QUERY[tp.subject] ?? "전기"} ${tp.topic.replace(/[()/·]/g, " ").replace(/\s+/g, " ").trim()}`
     const found = await yt<{ items?: { id?: { videoId?: string } }[] }>("search", {
       part: "snippet", type: "video", videoEmbeddable: "true", videoSyndicated: "true", safeSearch: "strict",
-      regionCode: "KR", relevanceLanguage: "ko", order: "relevance", maxResults: String(SEARCH_RESULTS),
-      publishedAfter: after.toISOString(), q,
+      regionCode: "KR", relevanceLanguage: lang, order: "relevance", maxResults: String(SEARCH_RESULTS),
+      publishedAfter: after.toISOString(), q, ...(kind === "short" ? { videoDuration: "short" } : {}),
     })
     const ids = [...new Set((found.items ?? []).map((i) => i.id?.videoId).filter((v): v is string => !!v && /^[A-Za-z0-9_-]{11}$/.test(v)))]
     const existing = await loadKeys(db)
     const have = new Set(existing.filter((r) => r.provider === "youtube").map((r) => r.external_id))
     const fresh = ids.filter((id) => !have.has(id))
-    const out = { topicId, query: q, found: ids.length, already: ids.length - fresh.length, blocked: 0, short: 0, offTopic: 0, inserted: [] as { id: number; title: string }[] }
+    const out: FindOut = { topicId, query: q, found: ids.length, already: ids.length - fresh.length, blocked: 0, short: 0, offTopic: 0, inserted: [] }
     if (fresh.length === 0) return out
 
     const info = await videosByIds(fresh)
-    const words = topicWords(String(tp.topic), tp.keywords)
-    const good: { v: YtVideo; sec: number; inTitle: boolean }[] = []
+    const rank = makeMatcher(topics)
+    let good: { v: YtVideo; sec: number; inTitle: boolean; to: number }[] = []
     for (const id of fresh) {
       const v = info.get(id)
       if (!v || whyDead(v) || v.status?.privacyStatus !== "public" || (v.snippet?.liveBroadcastContent ?? "none") !== "none") { out.blocked++; continue }
       const sec = isoSeconds(v.contentDetails?.duration)
-      if (sec < MIN_SECONDS) { out.short++; continue }
-      const title = squash(v.snippet?.title ?? ""), desc = squash(v.snippet?.description ?? "")
-      const inTitle = words.some((w) => title.includes(w))
-      if (!inTitle && !words.some((w) => desc.includes(w))) { out.offTopic++; continue }
-      good.push({ v, sec, inTitle })
+      if (kind === "short" ? sec < SHORT_SECONDS[0] || sec > SHORT_SECONDS[1] : sec < MIN_SECONDS) { out.short++; continue }
+      const ranked = rank(v.snippet?.title ?? "", v.snippet?.description)
+      const to = placeTopic(ranked, topicId)
+      if (!to) { out.offTopic++; continue }
+      good.push({ v, sec, to, inTitle: !!ranked.find((r) => r.id === to)?.inTitle })
     }
     good.sort((x, y) => Number(y.inTitle) - Number(x.inTitle))   // 제목에 주제 말이 있는 것 먼저(나머지는 유튜브 순서 그대로)
-    const t: Target = { target: "topic", ...NO_TARGET, topic_id: topicId }
-    let order = nextOrder(existing, t)
-    for (const { v, sec } of good.slice(0, PER_TOPIC)) {
+    if (kind === "short") {
+      good = good.slice(0, SHORT_CHECKS)
+      const tall = await Promise.all(good.map((g) => isVertical(g.v.id)))
+      out.short += tall.filter((t) => !t).length
+      good = good.filter((_, i) => tall[i])
+    }
+    for (const { v, sec, to } of good.slice(0, PER_TOPIC)) {
       const title = str(v.snippet?.title, TITLE_MAX) ?? `유튜브 영상 ${v.id}`
-      const row = rowFor({ provider: "youtube", externalId: v.id, isVertical: false, startSeconds: null, url: `https://www.youtube.com/watch?v=${v.id}` }, t, {
-        title, source: str(v.snippet?.channelTitle, SOURCE_MAX), thumbnail_url: null, sort_order: order, is_public: false,
-        description: `자동 검색 ${today()} · 올린 날 ${v.snippet?.publishedAt ? kstDay(new Date(v.snippet.publishedAt)) : "모름"} · ${fmtLen(sec)}`,
+      const note = [`자동 검색 ${today()}`, lang === "en" ? "영어" : null, `올린 날 ${v.snippet?.publishedAt ? kstDay(new Date(v.snippet.publishedAt)) : "모름"}`, fmtLen(sec), to === topicId ? null : `"${tp.topic}" 을 찾다가 이 주제로 옮김`]
+      const media: ParsedMedia = { provider: "youtube", externalId: v.id, isVertical: kind === "short", startSeconds: null, url: kind === "short" ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}` }
+      await insertFound(db, existing, out, media, to, { title, source: str(v.snippet?.channelTitle, SOURCE_MAX), description: note.filter(Boolean).join(" · "), thumbnail_url: null })
+    }
+    return out
+  },
+
+  // 브라우저가 위키미디어 공용에서 찾은 그림 → 저작권이 자유로운 것만 비공개로 넣음(그림은 옮겨 담지 않고 위키미디어 주소로 보임)
+  "media.addImages": async (db, a) => {
+    const topicId = posInt(a.topicId, "주제 id")
+    if (!Array.isArray(a.items) || a.items.length > 30) throw new BadInput("그림 목록이 올바르지 않습니다")
+    const topics = await loadTopics(db)
+    const tp = topics.find((t) => t.id === topicId)
+    if (!tp) throw new BadInput("없는 주제입니다")
+    const existing = await loadKeys(db)
+    const have = new Set(existing.filter((r) => r.provider === "image").map((r) => r.external_id))
+    const rank = makeMatcher(topics)
+    const out: FindOut = { topicId, query: str(a.query, 100) ?? "", found: a.items.length, already: 0, blocked: 0, short: 0, offTopic: 0, inserted: [] }
+    const good: { media: ParsedMedia; to: number; inTitle: boolean; vector: boolean; photo: boolean; title: string; source: string; thumb: string }[] = []
+    for (const raw of a.items as Row[]) {
+      const pageid = Number(raw?.pageid), url = str(raw?.page, 501), thumb = str(raw?.thumb, 501), license = str(raw?.license, 40), title = str(raw?.title, TITLE_MAX)
+      if (!Number.isSafeInteger(pageid) || pageid <= 0 || !title || !license || !FREE_LICENSE.test(license)
+        || !url || url.length > 500 || !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^?#\s]+$/.test(url)
+        || !thumb || thumb.length > 500 || !/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\/[^?#\s]+$/.test(thumb)) { out.blocked++; continue }
+      const externalId = `cm${String(pageid).padStart(6, "0")}`
+      if (have.has(externalId)) { out.already++; continue }
+      if ((!(Number(raw.width) >= MIN_IMAGE_WIDTH) && raw.vector !== true) || FOREIGN_COPY.test(title)) { out.short++; continue }
+      const ranked = rank(title, str(raw.desc, 600))
+      const to = placeTopic(ranked, topicId), photo = raw.photo === true
+      if (!to || (photo && to !== topicId)) { out.offTopic++; continue }   // 사진은 이름만 같은 물건이 많아 다른 주제로 옮기지 않음
+      have.add(externalId)
+      good.push({
+        media: { provider: "image", externalId, isVertical: false, startSeconds: null, url }, to, inTitle: !!ranked.find((r) => r.id === to)?.inTitle,
+        vector: raw.vector === true, photo, title, thumb, source: `${str(raw.artist, SOURCE_MAX - license.length - 3) ?? "만든 이는 원본에"} · ${license}`,
       })
-      const ins = await db.from("media_links").insert(row).select("id")
-      if (ins.error) {
-        if (ins.error.code === "23505") continue   // 그 사이 누가 넣음
-        throw dbFail("새 영상 저장", ins.error)
-      }
-      out.inserted.push({ id: Number((ins.data?.[0] as Row).id), title })
-      order += 10
+    }
+    good.sort((x, y) => Number(x.photo) - Number(y.photo) || Number(y.inTitle) - Number(x.inTitle) || Number(y.vector) - Number(x.vector))
+    // 도식 먼저, 사진은 한 장까지, 거의 같은 그림(이름이 다른 이름으로 시작)은 하나만
+    const take: typeof good = []
+    for (const g of good) {
+      const k = imageKey(g.title)
+      if (take.length >= PER_TOPIC || (g.photo && take.some((t) => t.photo))) continue
+      if (take.some((t) => { const o = imageKey(t.title); return o.startsWith(k) || k.startsWith(o) })) continue
+      take.push(g)
+    }
+    for (const g of take) {
+      await insertFound(db, existing, out, g.media, g.to, {
+        title: g.title, source: g.source, thumbnail_url: g.thumb,
+        description: [`자동 검색 ${today()}`, "위키미디어 공용 그림", g.to === topicId ? null : `"${tp.topic}" 을 찾다가 이 주제로 옮김`].filter(Boolean).join(" · "),
+      })
     }
     return out
   },
@@ -192,6 +252,24 @@ export const MEDIA_FIND_OPS: Record<string, Op> = {
     }
     return { by, videos: ids.length, hidden, already, recovered, unknown: unknown.size }
   },
+}
+
+type FindOut = {
+  topicId: number; query: string; found: number; already: number; blocked: number; short: number; offTopic: number
+  inserted: { id: number; title: string; topicId: number }[]
+}
+
+/** 찾은 것 하나를 비공개로 넣고 out·existing 에 더함(그 사이 누가 넣었으면 건너뜀). */
+async function insertFound(db: Db, existing: KeyRow[], out: FindOut, media: ParsedMedia, topicId: number, f: { title: string; source: string | null; description: string; thumbnail_url: string | null }) {
+  const t: Target = { target: "topic", ...NO_TARGET, topic_id: topicId }
+  const sort_order = nextOrder(existing, t)
+  const { data, error } = await db.from("media_links").insert(rowFor(media, t, { ...f, sort_order, is_public: false })).select("id")
+  if (error?.code === "23505") return
+  if (error?.code === "23514" && media.provider === "image") throw new BadInput("DB 가 아직 그림을 받지 않습니다. docs/db/2026-12-21-media-links-image.sql 을 먼저 실행하세요")
+  if (error) throw dbFail("찾은 자료 저장", error)
+  const id = Number((data?.[0] as Row).id)
+  existing.push({ ...t, id, provider: media.provider, external_id: media.externalId, sort_order })
+  out.inserted.push({ id, title: f.title, topicId })
 }
 
 type LinkRow = Target & { id: number; external_id: string; url: string; title: string; description: string | null; is_public: boolean }

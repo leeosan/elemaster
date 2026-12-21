@@ -10,6 +10,7 @@ export type { Media }
 //  - 자료가 없거나 못 불러오면 칸을 숨긴다.
 //  - 처음엔 썸네일·제목·채널만. 누를 때만 그 자리에서 유튜브 플레이어(youtube-nocookie, 시작 초) 또는 인스타 공식 임베드(embed.js 도 그때 한 번).
 //  - 쇼츠·릴스(is_vertical)는 세로 9:16 칸.
+//  - 그림(위키미디어 공용, 2026-12-21)은 누르면 그 자리에서 크게. 출처(만든 이·라이선스)와 원본 주소를 늘 보인다(저작권 조건).
 
 const cache = new Map<number, Media[]>()
 const inflight = new Map<number, Promise<Media[] | null>>()
@@ -22,7 +23,7 @@ function loadMedia(qid: number): Promise<Media[] | null> {
     p = (async () => {
       const { data, error } = await createClient().rpc("media_for_question", { qid }).select(MEDIA_COLS)
       if (error || !Array.isArray(data)) return null // 실패는 기억하지 않음(다음에 다시)
-      const rows = (data as unknown as Media[]).filter(m => m.provider === "youtube" || m.provider === "instagram")
+      const rows = (data as unknown as Media[]).filter(m => m.provider === "youtube" || m.provider === "instagram" || (m.provider === "image" && m.thumbnail_url))
       cache.set(qid, rows)
       return rows
     })().finally(() => inflight.delete(qid))
@@ -41,9 +42,10 @@ export default function RelatedMedia({ questionId }: { questionId: number }) {
   }, [questionId])
 
   if (!items || items.length === 0) return null
+  const name = items.some(m => m.provider === "image") ? "관련 영상·그림" : "관련 영상"
   return (
-    <section className="mb-4" aria-label="관련 영상">
-      <p className="text-sm font-semibold text-gray-700 mb-2">관련 영상 <span className="text-gray-400 font-normal">({items.length})</span></p>
+    <section className="mb-4" aria-label={name}>
+      <p className="text-sm font-semibold text-gray-700 mb-2">{name} <span className="text-gray-400 font-normal">({items.length})</span></p>
       <MediaGrid key={questionId} items={items} />
     </section>
   )
@@ -62,6 +64,7 @@ export function MediaGrid({ items, cardClass }: { items: Media[]; cardClass?: st
 }
 
 function MediaCard({ m, playing, onPlay, cardClass = "bg-white border border-gray-200 rounded-xl" }: { m: Media; playing: boolean; onPlay: () => void; cardClass?: string }) {
+  if (m.provider === "image") return <ImageCard m={m} open={playing} onOpen={onPlay} cardClass={cardClass} />
   const box = m.is_vertical ? "aspect-[9/16] w-full max-w-[260px] mx-auto" : "aspect-video w-full"
   const thumb = m.provider === "youtube"
     ? (m.is_vertical ? `https://i.ytimg.com/vi/${m.external_id}/hqdefault.jpg` : youtubeThumb(m.external_id))
@@ -107,6 +110,25 @@ function MediaCard({ m, playing, onPlay, cardClass = "bg-white border border-gra
         <p className="mt-0.5 text-xs text-gray-500 truncate">
           {m.source ? `${m.source} · ` : ""}
           <a href={m.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{m.provider === "youtube" ? "유튜브에서 보기" : "인스타그램에서 보기"}</a>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function ImageCard({ m, open, onOpen, cardClass }: { m: Media; open: boolean; onOpen: () => void; cardClass: string }) {
+  return (
+    <div className={`${cardClass} overflow-hidden ${open ? "sm:col-span-2" : ""}`}>
+      <button type="button" onClick={onOpen} disabled={open} className={`relative block w-full bg-white ${open ? "" : "aspect-video"}`} aria-label={`${m.title} 크게 보기`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={m.thumbnail_url ?? ""} alt={m.title} loading="lazy" decoding="async" className={open ? "block w-full h-auto max-h-[80vh] object-contain p-2" : "absolute inset-0 w-full h-full object-contain p-2"} />
+        {!open && <span className="absolute left-2 top-2 text-[11px] font-semibold px-1.5 py-0.5 rounded bg-black/60 text-white">그림</span>}
+      </button>
+      <div className="px-3 py-2">
+        <p className="text-sm font-medium text-gray-800 leading-snug line-clamp-2">{m.title}</p>
+        <p className="mt-0.5 text-xs text-gray-500 break-words">
+          {m.source ? `${m.source} · ` : ""}
+          <a href={m.url} target="_blank" rel="noopener noreferrer" className="hover:underline">원본·저작권 보기</a>
         </p>
       </div>
     </div>

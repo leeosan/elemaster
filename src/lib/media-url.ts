@@ -2,11 +2,12 @@
 // 관리자 화면(붙여 넣는 즉시 미리보기)과 서버(저장 전에 다시 해석, 브라우저가 보낸 id 를 믿지 않음)가 같이 쓴다.
 // 저장하는 주소는 표준형 하나로 맞춘다. 영상·게시물 하나의 주소만 받는다(채널·재생목록·계정·스토리 주소는 거절).
 
-export type MediaProvider = "youtube" | "instagram"
+// image = 위키미디어 공용 그림(2026-12-21): 관리자 "새 자료 찾기 → 그림" 으로만 들어온다. 저작권 글(만든 이·라이선스)은 source, 원본 쪽 주소는 url, 그림은 thumbnail_url.
+export type MediaProvider = "youtube" | "instagram" | "image"
 
 export type ParsedMedia = {
   provider: MediaProvider
-  externalId: string          // 유튜브 영상 id(11자) · 인스타 게시물 코드
+  externalId: string          // 유튜브 영상 id(11자) · 인스타 게시물 코드 · 그림은 주소만으로 알 수 없어 ""(서버가 저장된 것을 찾음)
   isVertical: boolean         // Shorts·Reels (9:16)
   startSeconds: number | null // 유튜브 t= / start=
   url: string                 // 저장하는 표준 주소
@@ -35,6 +36,8 @@ export function parseStart(v: string | null | undefined): number | null {
   }
   return Number.isFinite(n) && n > 0 && n <= 86400 ? n : null
 }
+
+const decodeSafe = (s: string) => { try { return decodeURIComponent(s) } catch { return s } }
 
 export function parseMediaUrl(input: string): ParseResult {
   const raw = (input ?? "").trim()
@@ -80,6 +83,10 @@ export function parseMediaUrl(input: string): ParseResult {
     }
   }
 
+  if (host === "commons.wikimedia.org" && parts[0] === "wiki" && /^File:./i.test(decodeSafe(parts[1] ?? ""))) {
+    return { ok: true, media: { provider: "image", externalId: "", isVertical: false, startSeconds: null, url: `https://commons.wikimedia.org${u.pathname}` } }
+  }
+
   return fail("유튜브·인스타그램 주소만 넣을 수 있습니다")
 }
 
@@ -87,7 +94,7 @@ export function parseMediaUrl(input: string): ParseResult {
 /** 화면에 보이는 자료 한 줄 (문제 화면 관련 영상·/videos 같이 씀). 서버 컴포넌트에서도 쓰므로 "use client" 파일이 아닌 여기 둔다. */
 export type Media = {
   id: number
-  provider: "youtube" | "instagram"
+  provider: MediaProvider
   url: string
   external_id: string
   is_vertical: boolean
