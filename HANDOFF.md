@@ -144,6 +144,16 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **운영 배포**(2026-12-21 15:22, 사용자가 직접 `git push origin media-videos:main` = `36d6731`, "완료"): 운영 `/videos` 200(썸네일·목록 있음, Vercel 캐시 HIT) · 첫 화면 메뉴에 "영상 강의" · sitemap 에 /videos · `/`·`/cbt/start`·`/simulator` 200 · 시뮬레이터 빌드 파일 여전히 401.
   되돌리기 = Vercel Instant Rollback 으로 `f1fb7a4` 배포.
 
+## 2019년 이후 기출 → 새로 쓴 문제 (2026-12-21, 진행 중)
+- 사용자 승인: 원본(`questions` 2019~2025, 836문제)은 손대지 않음(관리자 전용 그대로) · 원본마다 묻는 개념만 뽑아 문장·상황·수치·보기·오답을 새로 쓴 문제 1개 + 새 풀이 · 원본과 겹침 자동 비교 · 비공개 저장 · 관리자에서 검토·공개 · 한 회차씩.
+- 저장: 비어 있고 안 쓰던 표 **`ai_exams_v2`** 를 씀(정책 없음 = 공개 키로 401, 서버 키만. 새 표를 만들려면 SQL 편집기가 필요해서). `generated_by = 'claude-rewrite'` · `set_number` = 연도×100+회차(202578) · `question_order` = 원본 문제 번호 · `verified` = 공개(false = 비공개) · `similarity_score` = 원본과 겹침(0~1).
+  모두 지우기(되돌리기) = `delete from public.ai_exams_v2 where generated_by = 'claude-rewrite';`
+- 도구: `scripts/rewrite_round.mjs`(dump·check·save·status, AI 호출 없음). 문제는 Claude Code 가 이 대화에서 직접 씀(API 비용 없음). **저장소가 공개라 문제 글은 git 에 넣지 않음**(원본은 DB 에만, 새 문제도 DB 에만).
+  검사 = 문장 겹침(숫자를 # 로 바꾼 뒤 세 글자 묶음) 0.5 넘으면·16글자 이상 이어 같으면·같은 보기 2개 이상이면 다시 씀, 다른 기출 2341·다른 새 문제와도 견줌, 계산 문제는 검산식으로 정답 확인·오답이 정답과 같은지 확인.
+- 이어서 하기: `node scripts/rewrite_round.mjs status` 로 된 회차를 보고, 없는 회차부터 dump → 글파일 쓰기 → save.
+- 회차 기록(최신 회차부터):
+  - 2025년 78회: 60/60문제 · 원본 겹침 평균 0.17·최대 0.43 · 검산식 31 · 정답 자리 12/22/15/11 · 비공개 저장(16:29)
+
 ## 자료 관리: 새 영상 찾기·끊긴 영상 점검 (2026-12-21, 가지 `media-finder` = `media-videos` + 이 일)
 - 사용자 승인(운영 배포까지): YouTube Data API 로 주제별 최근 후보 → 퍼가기 되는 것만 `media_links` 에 비공개로 + "새로 n개" · 지워졌거나 퍼가기 막힌 영상 숨김 · AI 호출 없음 · 키는 서버 환경변수.
 - 파일: `src/app/api/admin/op/media-find.ts`(media.findNew·media.checkLinks) · `src/app/admin/MediaFind.tsx`(두 칸) · `MediaTab.tsx` 단추 두 개·"이번에 찾은 것만 보기" · `media.ts` 도우미 내보내기. DB 모양은 그대로.
