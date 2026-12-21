@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react"
 import { adminOp, adminUsers, adminDeleteUser, adminUpload, AdminApiError, errText } from "./adminApi"
 import { useRouter } from "next/navigation"
+import MediaTab from "./MediaTab"
 
 
 // 🎮 시뮬레이터 의견 (2026-12-21): 데모 /simulator 의 [의견 보내기] 를 서버 경로(feedback.list)로 읽기만 한다
@@ -658,6 +659,7 @@ export default function AdminPage() {
               { key: "users", label: "👥 회원 관리" },
               { key: "posts", label: "💬 게시판 관리" },
               { key: "feedback", label: "🎮 시뮬레이터 의견" },
+              { key: "media", label: "🎬 자료 관리" },
             ].map(t => (
               <button key={t.key} onClick={() => handleTabChange(t.key)}
                 className={"px-4 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap " + (tab === t.key ? "bg-blue-600 text-white" : t.key === "reports" && pendingCount > 0 ? "bg-red-100 text-red-600" : "bg-gray-100 text-gray-600")}>
@@ -1197,6 +1199,9 @@ export default function AdminPage() {
             )}
           </div>
         )}
+
+        {/* 🎬 자료 관리 (필기 자료 연동, 2026-12-21) = MediaTab.tsx */}
+        {tab === "media" && <MediaTab />}
       </div>
     </div>
   )

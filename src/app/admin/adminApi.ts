@@ -57,5 +57,14 @@ export async function adminUpload(file: File, questionId: number): Promise<strin
   return data.url
 }
 
+/** 자료 관리: 인스타 썸네일 올리기 → 공개 주소 (2026-12-21). */
+export async function adminUploadMediaThumb(file: File): Promise<string> {
+  const form = new FormData()
+  form.append("file", file)
+  form.append("purpose", "media")
+  const data = await call<{ url: string }>("/api/admin/upload", { method: "POST", body: form }, 60000)
+  return data.url
+}
+
 /** 잡은 오류를 화면 글로. */
 export const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))

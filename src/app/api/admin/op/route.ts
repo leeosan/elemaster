@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import type { SupabaseClient } from "@supabase/supabase-js"
 import { checkAdmin, serviceClient } from "@/lib/supabase-server"
+import { BadInput, dbFail, posInt, type Op, type Row } from "./shared"
+import { MEDIA_OPS } from "./media"
 
 // 관리자 화면이 쓰는 읽기·쓰기 (관리자만, 서버에서 service role 로).
 // 2026-12-18: 관리자 화면이 브라우저 Supabase 클라이언트로 표를 직접 읽고 쓰던 것을 이 한 경로로 옮겼다.
@@ -10,22 +11,6 @@ import { checkAdmin, serviceClient } from "@/lib/supabase-server"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
-
-type Db = SupabaseClient
-type Args = Record<string, unknown>
-type Row = Record<string, unknown>
-
-class BadInput extends Error {}
-
-const posInt = (v: unknown, name: string): number => {
-  const n = Number(v)
-  if (!Number.isInteger(n) || n <= 0) throw new BadInput(`${name} 값이 올바르지 않습니다`)
-  return n
-}
-
-/** DB 오류를 화면에 보일 글로 (코드 함께). */
-const dbFail = (what: string, e: { message?: string; code?: string } | null) =>
-  new Error(`${what}: ${e?.message ?? "알 수 없는 오류"}${e?.code ? ` (${e.code})` : ""}`)
 
 const FEEDBACK_LIMIT = 500   // 시뮬레이터 의견은 최근 500건까지 보임(전체 건수는 따로)
 const QUESTION_LIST_COLS = "id, question_number, question_text, year, round, subject, is_deprecated, importance"
@@ -45,7 +30,7 @@ async function allRows(what: string, page: (from: number, to: number) => Page): 
   }
 }
 
-const OPS: Record<string, (db: Db, a: Args) => Promise<unknown>> = {
+const OPS: Record<string, Op> = {
   // 화면 들어올 때 관리자 확인만
   "me": async () => true,
 
@@ -267,6 +252,9 @@ const OPS: Record<string, (db: Db, a: Args) => Promise<unknown>> = {
     if (!data || data.length === 0) throw new BadInput("없는 글입니다(0건 삭제)")
     return true
   },
+
+  // ── 자료 관리 (필기 자료 연동 media_links, 2026-12-21) = media.ts
+  ...MEDIA_OPS,
 }
 
 const json = (body: unknown, status = 200) =>
@@ -282,7 +270,7 @@ export async function POST(req: NextRequest) {
   if (!run) return json({ ok: false, error: "모르는 작업" }, 400)
 
   try {
-    const data = await run(serviceClient(), (args ?? {}) as Args)
+    const data = await run(serviceClient(), (args ?? {}) as Record<string, unknown>)
     return json({ ok: true, data })
   } catch (e) {
     if (e instanceof BadInput) return json({ ok: false, error: e.message }, 400)
