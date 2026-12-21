@@ -3,7 +3,7 @@ import { EXAM_TYPE } from "./media"
 
 // 관리자 "새 문제 검토" (2026-12-21): 2019년 이후 기출의 개념만 뽑아 새로 쓴 문제(ai_exams_v2, generated_by = claude-rewrite)를 원본과 나란히 보고 고치고 공개 표시.
 //  - set_number = 연도*100+회차, question_order = 원본 문제 번호, verified = 공개 표시(false = 비공개), similarity_score = 원본 문장과 겹침(0~1)
-//  - 표는 RLS 켬·정책 없음 = 서버 키로만 읽힘. 공개 표시를 켜도 회원 화면은 아직 이 표를 읽지 않는다(회원 화면은 따로 만들어야 함).
+//  - 표는 RLS 켬·정책 없음 = 서버 키로만 읽힘. 공개를 켜면 회원 화면 /ai-cbt(src/lib/ai-cbt.ts)에 바로 나온다.
 //  - 원본(questions)은 읽기만 한다.
 
 const TAG = "claude-rewrite"

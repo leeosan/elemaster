@@ -92,6 +92,12 @@ function CBTPastInner() {
           >
             과년도 기출문제
           </button>
+          <button
+            onClick={() => router.push("/ai-cbt")}
+            className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
+          >
+            최신 AI 복원문제
+          </button>
           {isAdmin && (
             <button
               onClick={() => setTab("ai")}

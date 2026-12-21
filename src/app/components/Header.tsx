@@ -32,8 +32,10 @@ export default function Header() {
   // 메뉴 (2026-12-18 디자인 B: 이모지 빼고 글만, 링크·순서는 그대로 + 시뮬레이터 데모. 같은 날 기존 2D 실기 시뮬레이터(/silgi) 지움)
   // 2026-12-21: "영상 강의"(/videos) 를 실기 시뮬레이터 옆에 더함. 메뉴 사이 20→16px, 이름("…님")은 72px 넘으면 … 으로 줄임(관리자 로그인 1280px 에서 이름이 길어도 한 줄).
   // 2026-12-21: 첫 두 메뉴 글을 "기능장 필기 CBT"·"실기 시뮬레이터" 로 (PC 1280~1920·모바일 375 에서 한 줄 확인)
+  // 2026-12-21: "최신 AI 복원문제"(/ai-cbt) 더함. 메뉴가 11개라 머리 띠만 폭을 넓힘(6xl→7xl, 관리자 로그인 1280px 에서 한 줄)
   const NAV: { href: string; label: string; match: string }[] = [
     { href: "/cbt/past?exam=1", label: "기능장 필기 CBT", match: "/cbt" },
+    { href: "/ai-cbt", label: "최신 AI 복원문제", match: "/ai-cbt" },
     { href: "/simulator", label: "실기 시뮬레이터", match: "/simulator" },
     { href: "/videos", label: "영상 강의", match: "/videos" },
     { href: "/electrician", label: "전기기능사", match: "/electrician" },
@@ -48,7 +50,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-wood text-onwood">
-      <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="EleMaster 처음으로">
           <span aria-hidden className="flex gap-[3px]">
             <span className="w-[5px] h-5 rounded-[1px] bg-phase-l1" />

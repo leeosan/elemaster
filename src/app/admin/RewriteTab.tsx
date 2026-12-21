@@ -4,7 +4,7 @@ import { adminOp, errText } from "./adminApi"
 import OptCell from "./OptCell"
 
 // 관리자 "🆕 새 문제 검토" (2026-12-21): 2019년 이후 기출의 개념으로 새로 쓴 문제를 회차마다 원본과 견줘 보고 고치고 공개 표시.
-// 서버 작업 = src/app/api/admin/op/rewrites.ts. 공개 표시를 켜도 아직 회원 화면에는 나오지 않는다(회원 화면이 없음).
+// 서버 작업 = src/app/api/admin/op/rewrites.ts. 공개한 문제는 바로 회원 화면 "최신 AI 복원문제"(/ai-cbt)에 나온다.
 
 type Round = { set: number; year: number; round: number; total: number; published: number; maxOverlap: number }
 type Opts = { option_1: string; option_2: string; option_3: string; option_4: string }
@@ -91,7 +91,7 @@ export default function RewriteTab() {
         <h2 className="font-bold text-gray-800">새 문제 검토 <span className="text-xs font-normal text-gray-500">전체 {totals.total}문제 · 공개 표시 {totals.published}</span></h2>
         <p className="text-xs text-gray-500">
           2019년 이후 기출이 묻는 개념만 남기고 문장·수치·보기·풀이를 새로 쓴 문제입니다. 원본은 그대로 관리자만 볼 수 있습니다.
-          <b className="text-gray-700"> 공개로 표시해도 아직 회원 화면에는 나오지 않습니다</b>(회원이 푸는 화면을 붙인 뒤부터 공개 표시한 것만 나옴).
+          <b className="text-gray-700"> 공개로 바꾸면 바로 회원 화면 &ldquo;최신 AI 복원문제&rdquo;에 나옵니다.</b> 비공개로 되돌리면 바로 빠집니다.
         </p>
         <div className="flex gap-2 flex-wrap items-center">
           <select value={set ?? ""} onChange={(e) => openRound(Number(e.target.value))} disabled={busy || rounds.length === 0} className={INPUT} aria-label="회차">
@@ -119,7 +119,7 @@ export default function RewriteTab() {
               </>
             ) : (
               <>
-                <span className="font-semibold text-gray-800">{items.length}문제를 모두 {confirmAll ? "공개" : "비공개"}로 표시할까요?</span>
+                <span className="font-semibold text-gray-800">{items.length}문제를 모두 {confirmAll ? "공개해 회원에게 보일까요?" : "비공개로 바꿀까요?"}</span>
                 <button onClick={() => publish(items.map((x) => x.id), confirmAll)} disabled={busy} className={BTN_MAIN}>{busy ? "바꾸는 중..." : "모두 바꾸기"}</button>
                 <button onClick={() => setConfirmAll(null)} disabled={busy} className={BTN}>취소</button>
               </>
