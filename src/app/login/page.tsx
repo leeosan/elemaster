@@ -1,8 +1,11 @@
 ﻿"use client"
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { createClient } from "@/lib/supabase"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { nextFromLocation, withNext } from "@/lib/next-path"
+
+const noSubscribe = () => () => {}
 
 export default function LoginPage() {
   const router = useRouter()
@@ -12,6 +15,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [showPw, setShowPw] = useState(false)
+  // 로그인 뒤 돌아갈 곳 (?next=, 이 사이트 안 주소만. 2026-12-21 실기 시뮬레이터 회원 전용)
+  const next = useSyncExternalStore(noSubscribe, nextFromLocation, () => "/")
 
   async function handleLogin() {
     if (!email || !password) { setError("이메일과 비밀번호를 입력해주세요"); return }
@@ -19,7 +24,7 @@ export default function LoginPage() {
     setError("")
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) { setError("이메일 또는 비밀번호가 올바르지 않습니다") }
-    else { router.push("/") }
+    else { router.push(next) }
     setLoading(false)
   }
 
@@ -27,7 +32,7 @@ export default function LoginPage() {
     await supabase.auth.signInWithOAuth({
       provider: "kakao",
       options: {
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: `${window.location.origin}${next}`,
         scopes: "profile_nickname profile_image",
         queryParams: { scope: "profile_nickname profile_image" }
       }
@@ -37,7 +42,7 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/` }
+      options: { redirectTo: `${window.location.origin}${next}` }
     })
   }
 
@@ -71,7 +76,7 @@ export default function LoginPage() {
         </div>
         <div className="mt-6 text-center space-y-2">
           <Link href="/reset-password" className="block text-sm text-gray-400 hover:text-gray-600">비밀번호 찾기</Link>
-          <p className="text-sm text-gray-500">계정이 없으신가요? <Link href="/signup" className="text-blue-600 font-semibold hover:underline">회원가입</Link></p>
+          <p className="text-sm text-gray-500">계정이 없으신가요? <Link href={withNext("/signup", next)} className="text-blue-600 font-semibold hover:underline">회원가입</Link></p>
         </div>
       </div>
     </div>

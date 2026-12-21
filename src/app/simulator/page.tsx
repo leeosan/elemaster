@@ -2,8 +2,10 @@
 import Link from "next/link"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createClient } from "@/lib/supabase"
+import { withNext } from "@/lib/next-path"
 
-// 실기 3D 배선 시뮬레이터 데모 (ElecMasterSim WebGL, 로그인 없이 공개, 의견 보내기는 로그인).
+// 실기 3D 배선 시뮬레이터 데모 (ElecMasterSim WebGL). 2026-12-21 사용자: 회원 전용 — 로그인 안 하면 시뮬레이터 칸 대신 안내 + [로그인]·[회원가입](끝나면 여기로).
+// 빌드 파일도 src/proxy.ts 가 로그인 쿠키를 검사해 막는다(페이지만 막으면 빌드 주소로 직접 받을 수 있음).
 // 빌드 파일은 public/simulator/<BUILD>/ (Brotli, 헤더는 next.config.ts). 새 빌드는 폴더를 더하고 BUILD 를 바꾼다.
 const BUILD = "build124"
 const BUILD_DATE = "2026-12-17"
@@ -77,7 +79,7 @@ export default function SimulatorPage() {
           공개문제를 위 순서대로 단계마다 연습하는 시뮬레이터입니다. 아직 만드는 중인 <b>데모</b>라 화면·기능이 바뀌거나 멈출 수 있고,
           저장한 연습이 다음 판에서 열리지 않을 수 있습니다. 써 보시고 아래 [의견 보내기]로 알려 주세요.
         </p>
-        <p className="mt-2 text-[14px] text-muted tabular">PC 크롬·엣지 권장 · 처음 열 때 약 {BUILD_MB}MB 를 받습니다 · 휴대폰·태블릿은 지원하지 않습니다</p>
+        <p className="mt-2 text-[14px] text-muted tabular">회원 전용 · PC 크롬·엣지 권장 · 처음 열 때 약 {BUILD_MB}MB 를 받습니다 · 휴대폰·태블릿은 지원하지 않습니다</p>
 
         {mobile && (
           <div className="mt-4 border border-rust bg-paper px-4 py-3 text-[14px] rounded">
@@ -93,7 +95,18 @@ export default function SimulatorPage() {
         )}
 
         <div className="mt-5 relative w-full aspect-[16/10] max-h-[78vh] bg-wood rounded overflow-hidden border border-wood">
-          {started ? (
+          {userId === undefined ? (
+            <div className="absolute inset-0 flex items-center justify-center text-onwood/80 text-[14px]">로그인 확인 중…</div>
+          ) : userId === null ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-onwood">
+              <p className="text-[20px] font-bold">회원만 이용할 수 있습니다</p>
+              <p className="text-[14px] text-onwood/80">로그인하면 이 화면으로 돌아와 바로 열 수 있습니다. 회원가입은 무료입니다.</p>
+              <div className="mt-1 flex flex-wrap justify-center gap-3">
+                <Link href={withNext("/login", "/simulator")} className="bg-amp text-ink font-bold text-[16px] px-6 py-2.5 rounded hover:brightness-105">로그인</Link>
+                <Link href={withNext("/signup", "/simulator")} className="bg-paper text-ink font-bold text-[16px] px-6 py-2.5 rounded hover:bg-white">회원가입</Link>
+              </div>
+            </div>
+          ) : started ? (
             <iframe
               ref={frameRef}
               src={SRC}
@@ -113,7 +126,7 @@ export default function SimulatorPage() {
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
+        {userId && <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
           <button onClick={fullscreen} disabled={!started}
             className="px-3 py-1.5 rounded border border-wood text-ink bg-paper disabled:opacity-40">
             전체 화면
@@ -121,9 +134,9 @@ export default function SimulatorPage() {
           <span className="text-muted">
             {!started ? "열기를 누르면 시작합니다." : loadError ? `열지 못함: ${loadError}` : ready ? "준비됨. 판넬을 한 번 누른 뒤 단축키를 쓸 수 있습니다." : "받는 중…"}
           </span>
-        </div>
+        </div>}
 
-        <Feedback userId={userId} started={started} />
+        {userId && <Feedback userId={userId} started={started} />}
 
         <section className="mt-10 border-t border-line pt-5 text-[14px] text-muted leading-relaxed">
           <p>공개문제 1번 완료 후 2~10번 추가 예정입니다.</p>

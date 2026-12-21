@@ -1,8 +1,11 @@
 ﻿"use client"
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase"
 import { useRouter } from "next/navigation"
+import { nextFromLocation, withNext } from "@/lib/next-path"
+
+const noSubscribe = () => () => {}
 
 export default function SignupPage() {
   const router = useRouter()
@@ -13,6 +16,8 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  // 끝나면 돌아갈 곳 (?next=, 이 사이트 안 주소만. 2026-12-21 실기 시뮬레이터 회원 전용)
+  const next = useSyncExternalStore(noSubscribe, nextFromLocation, () => "/")
 
   const handleSignup = async () => {
     if (!name || !email || !password) {
@@ -49,7 +54,7 @@ export default function SignupPage() {
       })
     }
 
-    router.push("/")
+    router.push(next)
     setLoading(false)
   }
 
@@ -57,7 +62,7 @@ export default function SignupPage() {
     await supabase.auth.signInWithOAuth({
       provider: "kakao",
       options: {
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: `${window.location.origin}${next}`,
         scopes: "profile_nickname profile_image",
       }
     })
@@ -125,7 +130,7 @@ export default function SignupPage() {
 
         <p className="text-center text-gray-500 text-sm mt-6">
           이미 회원이신가요?{" "}
-          <Link href="/login" className="text-blue-600 font-semibold hover:underline">로그인</Link>
+          <Link href={withNext("/login", next)} className="text-blue-600 font-semibold hover:underline">로그인</Link>
         </p>
       </div>
     </div>

@@ -123,9 +123,10 @@ export default async function Home() {
               <div className="flex items-center gap-2">
                 <h3 className="text-[17px] font-bold group-hover:text-rust">3D 배선 시뮬레이터</h3>
                 <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded border border-rust text-rust">데모 build124</span>
+                <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded bg-wood text-onwood">회원 전용</span>
               </div>
               <p className="mt-1.5 text-[14px] leading-relaxed">공개문제를 ① 제어판 스케치부터 ⑦ 시운전·채점까지 단계별로 연습합니다.</p>
-              <p className="mt-2 text-[13px] text-muted">PC 크롬·엣지 권장 · 약 13MB · 로그인 없이 · 의견 보내기</p>
+              <p className="mt-2 text-[13px] text-muted">PC 크롬·엣지 권장 · 약 13MB · 의견 보내기</p>
             </div>
           </Link>
           <Link href="/electrician/silgi" className="group bg-paper border border-line rounded p-4 hover:border-wood flex flex-col">
