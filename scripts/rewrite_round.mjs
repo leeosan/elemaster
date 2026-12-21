@@ -129,7 +129,7 @@ async function check(year, round, file) {
     let top = null
     for (const p of pool) { if (p.id === s.id) continue; const r = dice(g, p.g); if (r > OTHER_MAX && (!top || r > top.r)) top = { r, p } }
     if (top) E(`다른 문제와 겹침 ${top.r.toFixed(2)} ${top.p.name}: ${top.p.text.slice(0, 50)}`)
-    if (!top && ratio > 0.4) note.push(`@${q.n} ${ratio.toFixed(2)}`)
+    if (!top && ratio > 0.4 && ratio <= STEM_MAX) note.push(`@${q.n} ${ratio.toFixed(2)}`)
     rows.push({
       set_number: set, question_order: q.n, question_text: q.Q, option_1: opts[0], option_2: opts[1], option_3: opts[2], option_4: opts[3], answer,
       explanation: q.E, subject: s.subject, difficulty: q.level, concept_tag: q.concept, generated_by: TAG, similarity_score: Number(ratio.toFixed(2)), verified: false,
