@@ -6,6 +6,8 @@ import type { AiQuestion, AiRound } from "@/lib/ai-cbt"
 import { withNext } from "@/lib/next-path"
 import { splitQuestion } from "@/lib/question-image"
 import Bars from "@/app/components/Bars"
+import { shortTag } from "@/lib/concept-tag"
+
 
 // "최신 AI 복원문제" 회차 목록(/ai-cbt)과 풀기(/ai-cbt?set=202578).
 // /cbt/start 를 같이 쓰지 않는 까닭: 그 화면의 북마크·오답·신고·풀이는 questions 의 id 로 저장하는데 여기 문제는 다른 표라 번호가 겹친다.
@@ -200,7 +202,7 @@ function Explain({ q, right }: { q: AiQuestion; right?: boolean }) {
   return (
     <div className={CARD + " p-4 text-[15px] leading-relaxed"}>
       {right !== undefined && <p className={"font-bold mb-1 " + (right ? "text-green-800" : "text-red-700")}>{right ? "맞았습니다" : `틀렸습니다. 정답은 ${q.answer}번입니다`}</p>}
-      <p className="text-[13px] text-muted">풀이 · {q.concept_tag}</p>
+      <p className="text-[13px] text-muted">풀이 · {shortTag(q.concept_tag)}</p>
       <p className="mt-1 whitespace-pre-wrap break-words"><Bars text={q.explanation} /></p>
     </div>
   )

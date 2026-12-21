@@ -6,6 +6,7 @@ import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
 import Bars from "@/app/components/Bars"
+import OrigImg from "@/app/components/OrigImg"
 
 
 // 신고 유형 정의
@@ -643,7 +644,7 @@ function CBTStartInner() {
 
             {q.image_url && (
               <div className="mt-3 mb-2 flex justify-center">
-                <img src={q.image_url} alt="문제 이미지" className="max-w-full rounded-lg border border-gray-200" style={{ maxHeight: "250px" }} />
+                <OrigImg src={q.image_url} alt="문제 이미지" className="max-w-full rounded-lg border border-gray-200" style={{ maxHeight: "250px" }} />
               </div>
             )}
           </div>

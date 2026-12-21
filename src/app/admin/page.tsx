@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import MediaTab from "./MediaTab"
 import RewriteTab from "./RewriteTab"
 import OptCell from "./OptCell"
+import OrigImg from "@/app/components/OrigImg"
 
 
 // 🎮 시뮬레이터 의견 (2026-12-21): 데모 /simulator 의 [의견 보내기] 를 서버 경로(feedback.list)로 읽기만 한다
@@ -394,7 +395,7 @@ export default function AdminPage() {
             <label className="block text-xs font-semibold text-gray-600 mb-1">문제 이미지</label>
             {qEditData.image_url ? (
               <div className="mb-2">
-                <img src={qEditData.image_url} alt="문제 이미지" className="max-w-full rounded-lg border border-gray-200 mb-1" style={{ maxHeight: "160px" }} />
+                <OrigImg src={qEditData.image_url} alt="문제 이미지" className="max-w-full rounded-lg border border-gray-200 mb-1" style={{ maxHeight: "160px" }} />
                 <button onClick={() => setQEditData((p: any) => ({ ...p, image_url: "" }))}
                   className="text-xs text-red-500 border border-red-200 rounded-lg px-2 py-1 hover:bg-red-50">🗑 이미지 제거</button>
               </div>
@@ -785,7 +786,7 @@ export default function AdminPage() {
                         <p className="text-xs text-gray-400 mb-1">{r.question.year}년 {r.question.round}회 · {r.question.question_number}번</p>
                         <p className="text-sm text-gray-800 mb-3 whitespace-pre-wrap">{r.question.question_text}</p>
                         {r.question.image_url && (
-                          <img src={r.question.image_url} alt="문제 이미지" className="max-w-full rounded-lg border border-gray-200 mb-3" style={{ maxHeight: "180px" }} />
+                          <OrigImg src={r.question.image_url} alt="문제 이미지" className="max-w-full rounded-lg border border-gray-200 mb-3" style={{ maxHeight: "180px" }} />
                         )}
                         {/* 보기 + 정답 즉시 수정 버튼 */}
                         <p className="text-xs font-semibold text-gray-500 mb-2">보기 클릭 = 해당 번호를 정답으로 수정</p>

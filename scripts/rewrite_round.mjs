@@ -94,10 +94,12 @@ function arrange(set, q) {
 async function check(year, round, file, only = null) {
   const set = year * 100 + round
   const qs = only ?? parse(fs.readFileSync(file, "utf8"))
-  const [orig, others] = await Promise.all([
+  const [orig, others, topics] = await Promise.all([
     all("questions?select=id,year,round,question_number,subject,question_text,option_1,option_2,option_3,option_4&order=id"),
     all(`ai_exams_v2?select=set_number,question_order,question_text&generated_by=eq.${TAG}${only ? "" : `&set_number=neq.${set}`}&order=id`),
+    all("topic_tags?select=subject,chapter,topic&order=id"),
   ])
+  const tags = new Set(topics.map((t) => [t.subject, t.chapter, t.topic].join(" > ")))   // 2026-12-22: 개념 = 태그 목록 하나(src/lib/concept-tag.ts)
   const src = new Map(orig.filter((o) => o.year === year && o.round === round).map((o) => [o.question_number, o]))
   const pool = [
     ...orig.map((o) => ({ name: `기출 ${o.year}-${o.round}-${o.question_number}`, id: o.id, g: grams(norm(o.question_text)), text: o.question_text })),
@@ -111,6 +113,7 @@ async function check(year, round, file, only = null) {
     if (q.bad) E("읽지 못한 줄: " + q.bad.join(" / "))
     if (!q.Q || q.O.length !== 1 || q.X.length !== 3) { E(`모양 틀림(정답 ${q.O.length}·오답 ${q.X.length})`); continue }
     if (!["하", "중", "상"].includes(q.level) || !q.concept || q.concept.length > 100) E("개념·난이도 칸")
+    else if (!tags.has(q.concept)) E("개념이 태그 목록(과목 > 단원 > 주제)에 없음: " + q.concept)
     if (q.E.length < 40) E("풀이가 짧음")
     if (/[①②③④]|(정답|보기|답)\s*[은는]?\s*[1-4]\s*번/.test(q.E)) E("풀이에 보기 번호가 있음(보기 순서는 저장할 때 바뀜)")
     const { opts, answer } = arrange(set, q)
@@ -168,7 +171,12 @@ async function patch(file, save) {
   // 이미 공개한 문제는 바꾸지 않음(회원이 풀고 있는 문제가 갑자기 바뀌거나 빠지지 않게)
   const live = new Set((await all(`ai_exams_v2?select=set_number,question_order&generated_by=eq.${TAG}&verified=is.true&order=id`)).map((x) => `${x.set_number}-${x.question_order}`)), hit = done.filter(({ row }) => live.has(`${row.set_number}-${row.question_order}`))
   if (hit.length) { console.log("→ 저장하지 않음. 이미 공개한 문제:", hit.map(({ row }) => `${row.set_number}-${row.question_order}`).join(" ")); process.exitCode = 1; return }
+  // 2026-12-22 부터 exam-images 는 PNG·JPG·GIF·WebP 만 받음 → SVG 를 올리는 동안만 더했다가 되돌림
+  const bucket = (types) => fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/bucket/exam-images`, { method: "PUT", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ public: true, allowed_mime_types: types, file_size_limit: 5 * 1024 * 1024 }) })
+  const IMG = ["image/png", "image/jpeg", "image/gif", "image/webp"], withSvg = done.some((d) => d.G)
+  if (withSvg && !(await bucket([...IMG, "image/svg+xml"])).ok) throw new Error("저장소 허용 종류를 바꾸지 못함")
   let n = 0
+  try {
   for (const { row, G } of done) {
     if (G) {
       const [path, alt] = G.split("|").map((x) => x.trim()), name = `ai-cbt/${crypto.randomUUID()}.svg`
@@ -181,6 +189,7 @@ async function patch(file, save) {
     if (out.length !== 1) throw new Error(`${set_number}-${question_order}: ${out.length}줄 바뀜`)
     n++
   }
+  } finally { if (withSvg) await bucket(IMG) }
   console.log(`→ 바꿈 ${n}문제(비공개)`)
 }
 

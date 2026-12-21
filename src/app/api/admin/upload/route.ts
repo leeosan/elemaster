@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkAdmin, serviceClient } from "@/lib/supabase-server"
+import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
+import { PRIVATE_IMAGE_BUCKET, privateImageSrc } from "@/lib/private-image"
 
 // 관리자 문제 편집의 이미지 올리기 (관리자만, 서버에서 service role 로 exam-images 버킷에).
 // 2026-12-18: 브라우저에서 저장소에 바로 올리던 것을 서버 경로로 옮김(파일 이름 규칙은 예전과 같음).
+// 2026-12-22: 2019년 이후(관리자 전용) 문제의 그림은 비공개 저장소 exam-images-admin 에 두고 관리자 경로 주소(/api/admin/image)를 돌려준다.
 // 2026-12-21: purpose=media = 자료 관리의 인스타 썸네일(화면에서 480px WebP 로 줄여 보냄, 500KB 까지, media/ 폴더, 문제 id 없음).
 
 export const dynamic = "force-dynamic"
@@ -44,7 +47,13 @@ export async function POST(req: NextRequest) {
   const type = file.type && file.type.startsWith("image/") ? file.type : `image/${ext === "jpg" ? "jpeg" : ext}`
   const path = `nu_edit_${qid}_${Date.now()}_${Math.floor(Math.random() * 1000)}.${ext}`
 
-  const { error } = await storage.upload(path, Buffer.from(await file.arrayBuffer()), { cacheControl: "3600", upsert: true, contentType: type })
+  const db = serviceClient()
+  const { data: q, error: qErr } = await db.from("questions").select("year").eq("id", qid).maybeSingle()
+  if (qErr) return json({ ok: false, error: `문제 확인 실패: ${qErr.message}` }, 500)
+  if (!q) return json({ ok: false, error: "없는 문제입니다" }, 400)
+  const hidden = typeof q.year !== "number" || q.year > PUBLIC_MAX_YEAR   // 공개하지 않는 문제 → 비공개 저장소
+  const target = hidden ? db.storage.from(PRIVATE_IMAGE_BUCKET) : storage
+  const { error } = await target.upload(path, Buffer.from(await file.arrayBuffer()), { cacheControl: "3600", upsert: true, contentType: type })
   if (error) return json({ ok: false, error: `이미지 업로드 실패: ${error.message}` }, 500)
-  return json({ ok: true, data: { url: storage.getPublicUrl(path).data.publicUrl } })
+  return json({ ok: true, data: { url: hidden ? privateImageSrc(path) : storage.getPublicUrl(path).data.publicUrl } })
 }
