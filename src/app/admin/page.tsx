@@ -3,6 +3,8 @@ import React, { useState, useEffect } from "react"
 import { adminOp, adminUsers, adminDeleteUser, adminUpload, AdminApiError, errText } from "./adminApi"
 import { useRouter } from "next/navigation"
 import MediaTab from "./MediaTab"
+import RewriteTab from "./RewriteTab"
+import OptCell from "./OptCell"
 
 
 // 🎮 시뮬레이터 의견 (2026-12-21): 데모 /simulator 의 [의견 보내기] 를 서버 경로(feedback.list)로 읽기만 한다
@@ -650,7 +652,7 @@ export default function AdminPage() {
       <div className="bg-white shadow-sm sticky top-0 z-10 px-4 py-3">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-lg font-bold text-gray-800 mb-3">🛠 관리자 대시보드</h1>
-          <div className="flex gap-2 mb-3 overflow-x-auto">
+          <div className="flex gap-2 mb-3 overflow-x-auto md:flex-wrap">
             {[
               { key: "questions", label: "📝 문제 설정" },
               { key: "reports", label: `🚨 신고 관리${pendingCount > 0 ? ` (${pendingCount})` : ""}` },
@@ -660,6 +662,7 @@ export default function AdminPage() {
               { key: "posts", label: "💬 게시판 관리" },
               { key: "feedback", label: "🎮 시뮬레이터 의견" },
               { key: "media", label: "🎬 자료 관리" },
+              { key: "rewrites", label: "🆕 새 문제 검토" },
             ].map(t => (
               <button key={t.key} onClick={() => handleTabChange(t.key)}
                 className={"px-4 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap " + (tab === t.key ? "bg-blue-600 text-white" : t.key === "reports" && pendingCount > 0 ? "bg-red-100 text-red-600" : "bg-gray-100 text-gray-600")}>
@@ -1202,6 +1205,9 @@ export default function AdminPage() {
 
         {/* 🎬 자료 관리 (필기 자료 연동, 2026-12-21) = MediaTab.tsx */}
         {tab === "media" && <MediaTab />}
+
+        {/* 🆕 새 문제 검토 (2019년 이후 기출 → 새로 쓴 문제, 2026-12-21) = RewriteTab.tsx */}
+        {tab === "rewrites" && <RewriteTab />}
       </div>
     </div>
   )
@@ -1218,12 +1224,4 @@ function ErrorBox({ text, onRetry }: { text: string; onRetry?: () => void }) {
       )}
     </div>
   )
-}
-
-// 보기 셀: 이미지 마크다운(![](url))이면 이미지로, 아니면 텍스트로 표시
-function OptCell({ text }: { text: string | null | undefined }) {
-  if (!text) return <>-</>
-  const m = typeof text === "string" ? text.match(/^!\[[^\]]*\]\(([^)]+)\)$/) : null
-  if (m) return <img src={m[1]} alt="보기" className="inline-block max-h-12 align-middle" />
-  return <>{text}</>
 }

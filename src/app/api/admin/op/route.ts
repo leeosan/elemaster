@@ -3,6 +3,7 @@ import { checkAdmin, serviceClient } from "@/lib/supabase-server"
 import { BadInput, dbFail, posInt, type Op, type Row } from "./shared"
 import { MEDIA_OPS } from "./media"
 import { MEDIA_FIND_OPS } from "./media-find"
+import { REWRITE_OPS } from "./rewrites"
 
 // 관리자 화면이 쓰는 읽기·쓰기 (관리자만, 서버에서 service role 로).
 // 2026-12-18: 관리자 화면이 브라우저 Supabase 클라이언트로 표를 직접 읽고 쓰던 것을 이 한 경로로 옮겼다.
@@ -258,6 +259,8 @@ const OPS: Record<string, Op> = {
   ...MEDIA_OPS,
   // 새 영상 찾기·끊긴 영상 점검 = media-find.ts
   ...MEDIA_FIND_OPS,
+  // 새 문제 검토 = rewrites.ts
+  ...REWRITE_OPS,
 }
 
 const json = (body: unknown, status = 200) =>
