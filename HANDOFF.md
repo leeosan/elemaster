@@ -202,7 +202,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **키 넣기(사용자)**: ① console.cloud.google.com 에서 프로젝트 고르기(없으면 만들기) ② "API 및 서비스 → 라이브러리" 에서 **YouTube Data API v3** 사용 설정 ③ "사용자 인증 정보 → 사용자 인증 정보 만들기 → API 키" ④ 만든 키 → "API 제한사항" 을 YouTube Data API v3 하나로(애플리케이션 제한은 없음으로: Vercel 서버는 주소가 바뀜)
   ⑤ Vercel → 프로젝트 elemaster → Settings → Environment Variables → 이름 `YOUTUBE_API_KEY`, 값 = 키, Production 체크 → Save ⑥ Deployments → 맨 위 배포 ⋯ → Redeploy(환경변수는 새 배포부터). 키를 채팅·git 에 붙이지 않기.
 
-### 새 자료 찾기 넓힘: 쇼츠·영어·그림·인스타, 자동 주제 배치 (2026-12-21 사용자 요청, **배포 전**)
+### 새 자료 찾기 넓힘: 쇼츠·영어·그림·인스타, 자동 주제 배치 (2026-12-21 사용자 요청, **운영 배포 `f5ab431`**: 새 JS·화면 9곳 200·로그인 없이 401 확인, 되돌리기 = Instant Rollback 으로 `179963f`)
 - **유튜브 쇼츠·영어**: `media.findNew` 에 kind(video·short)·lang(ko·en). 세로인지는 쇼츠 주소의 oEmbed 비율로 봄. 영어 검색말·맞는 말 = `src/lib/topic-english.ts`(158주제). **국내 규정(KEC) 주제 17개는 영어로 안 찾음**(외국 숫자가 시험과 다름).
 - **그림**: 위키미디어 공용. 관리자 브라우저가 찾고(`src/app/admin/commons.ts`, 키 없음) 서버 `media.addImages` 가 거름: CC BY·BY-SA·CC0·퍼블릭 도메인만, 다른 나라 말 판·거의 같은 그림 빼고, 사진은 주제마다 한 장까지.
   provider = `image`, 만든 이·라이선스 = source(비울 수 없음), 원본 쪽 = url, 그림은 위키미디어 주소 그대로. **DB 에 허용 값 하나를 더해야 함** = `docs/db/2026-12-21-media-links-image.sql`(사용자가 배포 뒤 실행).
@@ -360,7 +360,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [x] `/videos` 운영 배포 `36d6731`(2026-12-21 15:22, 사용자 직접 푸시)
 - [ ] `/videos` 회원 전용 여부 결정(제안: 공개 유지)
 - [x] `YOUTUBE_API_KEY` 만들어 Vercel 에 넣고 재배포 (2026-12-21) · [ ] 관리자 자료 관리에서 [새 영상 찾기] 한 번 (사용자)
-- [ ] 새 자료 찾기 넓힘(쇼츠·영어·그림·인스타·자동 배치): 배포(사용자 승인) → `docs/db/2026-12-21-media-links-image.sql` 실행(사용자) → 쇼츠·영어 한 번씩 찾아 보기
+- [x] 새 자료 찾기 넓힘(쇼츠·영어·그림·인스타·자동 배치) 운영 배포 `f5ab431` (2026-12-21) · [ ] `docs/db/2026-12-21-media-links-image.sql` 실행(Supabase 로그인이 필요해 Claude Code 는 못 함: 사용자 또는 채팅 Claude 커넥터) → 쇼츠·영어 한 번씩 찾아 보기
 - [x] 2019년 이후 기출 → 새로 쓴 문제 836개 비공개 저장 + 관리자 "🆕 새 문제 검토" 탭 (2026-12-21)
 - [x] 회원 화면 "최신 AI 복원문제" `/ai-cbt` (2026-12-21)
 - [x] 그림 문제 84개로 바꿈 + 검토·회원 화면에 그림 (2026-12-21)
