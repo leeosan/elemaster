@@ -194,7 +194,8 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   백업 `C:\Users\leewj\elemaster-backup\2026-12-22-q2832.PNG`. 비로그인·회원 모두 400, 관리자만 `/api/admin/image?f=q2832.PNG`(회원 403·비로그인 401).
   화면 `src/app/components/OrigImg.tsx` = 공개 주소가 안 열리면 관리자 경로로 다시 엶(검토 탭·관리자 문제 편집·신고·`/cbt/start`). `src/lib/private-image.ts`. 2019 이후 문제에 새로 올리는 그림은 처음부터 비공개(`/api/admin/upload`).
 - **찾은 것(새로)**: 그림 저장소 `exam-images` 는 **비로그인이 올리기·덮어쓰기·지우기**가 됨(시험 파일 하나로 확인 → 지움). 12월 이후 바뀐 파일 = Claude 가 올린 ai-cbt 84개뿐(손댄 흔적 없음).
-  한 것: 파일 381개 백업(`elemaster-backup\2026-12-22-exam-images\`) · 올릴 수 있는 종류를 PNG·JPG·GIF·WebP 5MB 로 제한(HTML 등 막힘, 서버 키로). **덮어쓰기·지우기를 막는 것은 SQL = `docs/db/2026-12-22-storage-exam-images.sql`(사용자가 SQL 편집기에서 실행, 아직 안 함)**.
+  한 것: 파일 381개 백업(`elemaster-backup\2026-12-22-exam-images\`) · 올릴 수 있는 종류를 PNG·JPG·GIF·WebP 5MB 로 제한(HTML 등 막힘, 서버 키로). **덮어쓰기·지우기를 막는 것은 SQL = `docs/db/2026-12-22-storage-exam-images.sql`(사용자가 SQL 편집기에서 실행함 2026-12-22: 1단계 미리 보기 → 2단계 "Run and enable RLS"(백업 표에도 RLS) → 3단계 0줄)**.
+  실행 뒤 운영 시험(Claude, 기존 그림은 읽기만 — 서버 키로 올린 시험 파일에만 덮어쓰기·지우기 시도) 16가지 모두 맞음: 비로그인·임시 회원 모두 새 파일 올리기 400·덮어쓰기 400·목록 0개·지우기 0개·시험 파일 내용 그대로 · 공개 주소로 새 문제 그림·원본 그림 200 · 서버 키 올리기·지우기 됨(관리자 올리기 경로). 시험 파일 0·임시 회원 지움·ai-cbt 그림 84 그대로. 스크립트 = scratchpad `stor_after.mjs`(저장소 밖).
   문제 저장 도구(`scripts/rewrite_round.mjs patch`)는 SVG 를 올리는 동안만 SVG 를 허용했다가 되돌림.
 - **그림 문제 22개 코드 검산**: `elemaster-backup\2026-12-21-figures\check22.mjs` = 실제로 올라간 SVG 를 읽어 회로 연결(접점·다이오드·CMOS·4단자)·표·곡선·기호를 뽑고 정답만 맞고 오답 셋은 틀림을 계산 + DB 정답 글·올린 파일이 그림 자료와 같음. **22/22 맞음**.
   검산이 제대로 잡는지: 그림을 일부러 틀리게 바꾼 13가지(접점 a↔b·선 끊기·표 값·다이오드 뒤집기 등) 모두 잡음(`MUT=1`).
@@ -430,7 +431,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - [x] 회원 화면 "최신 AI 복원문제" `/ai-cbt` (2026-12-21)
 - [x] 그림 문제 84개로 바꿈 + 검토·회원 화면에 그림 (2026-12-21)
 - [x] 작업 2 빠진 것 채움: 원본 그림 1장 막음·22개 코드 검산·"그림 확인 필요"·개념 태그·회원 시험 (2026-12-22, 운영 `1703f21`)
-- [ ] **`docs/db/2026-12-22-storage-exam-images.sql` 실행 (사용자, 그림 저장소의 비로그인 덮어쓰기·지우기 막기)** → 실행 뒤 Claude 가 공개 키로 다시 시험
+- [x] `docs/db/2026-12-22-storage-exam-images.sql` 실행 (사용자, 2026-12-22) → 운영 시험 맞음(Claude): 비로그인·회원 올리기·덮어쓰기·지우기·목록 막힘, 그림 보기·관리자 올리기 그대로
 - [x] 검토 탭 그림 문제 84개 확인함 (Claude, 2026-12-22, 사용자가 맡김) · 그림 확인 기록이 지워지던 것 고침
 - [x] 빈출 퀴즈 `/quiz` (가지 `quiz` `8f59283`, 2026-12-22) · 시험·미리보기까지
 - [x] 빈출 퀴즈 운영 배포 (2026-12-22, 비로그인에게도 엶 = 작업서대로) · [x] `docs/db/2026-12-22-quiz-reviews.sql` 실행 (사용자, 2026-12-22) → 회원 기록 계정 저장 운영 시험 맞음(Claude). 실행 전에 회원이 브라우저에 쌓은 기록은 계정으로 안 옮김
