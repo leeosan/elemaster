@@ -6,11 +6,15 @@ import { withNext } from "@/lib/next-path"
 
 // 실기 3D 배선 시뮬레이터 데모 (ElecMasterSim WebGL). 2026-12-21 사용자: 회원 전용 — 로그인 안 하면 시뮬레이터 칸 대신 안내 + [로그인]·[회원가입](끝나면 여기로).
 // 빌드 파일도 src/proxy.ts 가 로그인 쿠키를 검사해 막는다(페이지만 막으면 빌드 주소로 직접 받을 수 있음).
-// 빌드 파일은 public/simulator/<BUILD>/ (Brotli, 헤더는 next.config.ts). 새 빌드는 폴더를 더하고 BUILD 를 바꾼다.
-const BUILD = "build124"
-const BUILD_DATE = "2026-12-17"
+// Unity 파일은 public/simulator/<BUILD>/Build/ (Brotli, 헤더는 next.config.ts, 빌드마다 새 번호 폴더 = 1년 캐시와 섞이지 않음).
+// 틀(index.html)은 저장 주소를 지키려고 처음 올린 build124 폴더에 그대로 둔다(PAGE_DIR): Unity WebGL 은 브라우저 저장을
+// 페이지 폴더 주소마다 따로 두기 때문(2026-12-23 시험, 그 index.html 머리 주석). 새 빌드는 Build 폴더를 더하고
+// BUILD·BUILD_DATE 와 틀의 buildUrl·글 번호를 바꾼다. PAGE_DIR 은 바꾸지 않는다(바꾸면 회원들의 연습 저장·실전 기록이 안 보임).
+const BUILD = "build125"
+const BUILD_DATE = "2026-12-22"
 const BUILD_MB = 13
-const SRC = `/simulator/${BUILD}/index.html`
+const PAGE_DIR = "build124"
+const SRC = `/simulator/${PAGE_DIR}/index.html`
 const STEPS = ["제어판 스케치", "넘버링", "소켓 배선", "배관", "외부 기구 결선", "본체 결합", "시운전·채점"]
 
 const noSubscribe = () => () => {}
