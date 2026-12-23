@@ -5,8 +5,9 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-23)
-- **시뮬레이터 build125 = 가지 `sim-build125` 의 `e4b22d9` → 미리보기만 배포(운영 미배포, 사용자 "운영 배치 승인" 대기)**. 운영(main) = `cc5095e`(build124) 그대로. 아래 "시뮬레이터 build125 + 저장 주소 고정" 절.
-  운영 배치 명령 = `git push origin e4b22d9:main`(빨리감기, 코드 커밋 하나만), 되돌리기 = Vercel Instant Rollback 으로 `cc5095e`.
+- **운영(main) = `e4b22d9` = 시뮬레이터 build125**(2026-12-23 09:13 운영 배포, 사용자 "운영 배치 승인" → Claude 가 `git push origin e4b22d9:main`, 빨리감기 `cc5095e..e4b22d9`, 코드 커밋 하나만). 아래 "시뮬레이터 build125 + 저장 주소 고정" 절.
+  되돌리기 = Vercel Instant Rollback 으로 `cc5095e` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert e4b22d9` 후 푸시.
+  **기록 커밋은 이 가지 `sim-build125` 에만**(= main + 기록 문서, `quiz` 기록 3개 합침). main 에 올리면 같은 내용으로 다시 배포됨. 가지는 사용자가 운영 화면을 확인할 때까지 지우지 않음.
 - **운영(main) = `1703f21`**(2026-12-22 작업 2 빠진 것 채움: 원본 그림 비공개·"그림 확인 필요"·개념 태그, 아래 "작업 2 빠진 것 채움") = `f5ab431`(새 자료 찾기 넓힘) + 기록 3. 그 아래 줄들은 그 전 기록.
 - **빈출 퀴즈(작업 3) = 가지 `quiz` → main 빨리감기로 운영 배포(2026-12-22, 사용자 "니가하면 안되나?" → Claude 푸시)**. 같이 올라간 것: 그림 확인 기록 방식 고침(아래 "작업 2 빠진 것 채움"). 회원 기록 표 SQL 은 사용자가 운영 DB 에 실행함(2026-12-22, 확인 쿼리 rls true·정책 4·authenticated 4권한·anon 0). 아래 "빈출 퀴즈" 절. 되돌리기 = Vercel Instant Rollback 으로 `1703f21`.
 - **운영(main) = `b21f48f`**(2026-12-21 회원 화면 "최신 AI 복원문제" `/ai-cbt`) = `a08f643`(2026-12-21 17:2x 관리자 "🆕 새 문제 검토" 탭, lee 승인 → Claude 푸시) = `01642ef`(자료 관리 새 영상 찾기·끊긴 영상 점검) + `36d6731`(15:22 상단 메뉴 "영상 강의" `/videos`, 아래 절) = `f1fb7a4`(문제 화면 "관련 영상") + `7455132`(14:15 실기 시뮬레이터 회원 전용) + `c40fb23`(13:50 관리자 "🎬 자료 관리" 탭) + 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포) + **1차 데모·디자인 B(`477de10`, 19:59 배포, 사용자 "배포까지해줘")** + **공개 범위 코드(`af7be57`, 21:41 배포)** + **시험 일정 2027·2D 시뮬레이터 지움(`535c1f6`, 22:45 배포)** + **관리자 시뮬레이터 의견 탭·`/simulator` 문구·상단 메뉴 문구(`75d2480`·`7c9d47a`, 2026-12-21 10:57 배포, 사용자 승인)**.
@@ -41,7 +42,13 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **미리보기** https://elemaster-7idjrzap5-leeosans-projects.vercel.app (가지 주소 https://elemaster-git-sim-build125-leeosans-projects.vercel.app) = Vercel 로그인 보호(302 → vercel.com)라 Claude 는 못 엶(Chrome 확장도 미연결).
   미리보기 안 회원 로그인·`?diag=1` 의 br 세 줄·콘솔은 **사용자 확인**: Vercel 에 로그인한 브라우저로 미리보기 → `/login?next=/simulator` 이메일·비밀번호 로그인 → [시뮬레이터 열기] → 버전 글 build125 → `/simulator?diag=1` "맞음" 세 줄.
   카카오·구글은 Supabase 허용 목록에 미리보기 주소가 없으면 로그인 뒤 elemaster.kr 로 돌아감(Claude 가 응답으로는 판정 못 함). 미리보기 저장은 주소가 달라 운영 저장과 따로.
-- 운영 배치(사용자 "운영 배치 승인" 뒤): `git push origin e4b22d9:main` → Vercel 1분 안팎 → 로그인 없이 확인(페이지 200·글 build125·파일 401) 약 10분. br·화면·콘솔은 로그인한 브라우저(사용자). 되돌리기 = Vercel Instant Rollback 으로 `cc5095e` 배포(또는 `git revert e4b22d9` 후 푸시).
+- 사용자가 미리보기에 로그인해 build125 확인 → "운영 배치 승인".
+- **운영 배포(2026-12-23)**: 올리기 전 origin/main = `cc5095e`·`e4b22d9` 부모 = `cc5095e`·바뀐 파일 10개 그대로 확인 → 09:12:57 `git push origin e4b22d9:main`(강제 아님) → Vercel Production 성공 09:13:47(배포 주소 elemaster-bhio14c60-leeosans-projects.vercel.app).
+  로그인 없이 확인: 첫 화면 "데모 build125"·"build124 때 찍은 그림", `/simulator` "데모 · build125 · 2026-12-22", 운영 JS `BUILD="build125"`·iframe `/simulator/build124/index.html` ·
+  `build125/Build` 4개·`build124/problems`·favicon·옛 `build124/Build` 401, 틀 307 → /simulator ·
+  `/`·`/videos`·`/cbt`·`/cbt/past`·`/cbt/popular`·`/cbt/start`·`/quiz`·`/ai-cbt`·`/exam-info`·`/community`·`/login`·`/signup`·`/mypage`·`/admin`·`/electrician`·`/electrician/silgi`·`/tools/karnaugh`·`/sitemap.xml`·`/robots.txt`·`/api/quiz/pool` 200, `/silgi` 308, `/api/admin/op`·`/api/sim-feedback` 401, `/api/admin/users` 403.
+  `/api/quiz/pool` 은 새 배포 직후 첫 두 번 7.1·5.6초 → 그 뒤 0.8~1.4초(예전 기록과 같음). 되돌리지 않음.
+  **남은 확인(사용자, 로그인)**: [시뮬레이터 열기] 버전 글 build125 · `?diag=1` "맞음" 세 줄 · 예전 저장 칸·실전 기록이 보이고 열리는지 · ⑥ 관 끝 커넥터 · 콘솔 오류 · 카카오·구글 로그인 뒤 /simulator 로 돌아오는지.
 
 ## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
 - `/api/admin/delete-user`: 없는 id(0 UUID)·틀린 형식·빈 요청 모두 **403 "권한 없음"** (지울 수 있는 id 는 보내지 않음)
