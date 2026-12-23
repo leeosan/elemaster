@@ -5,9 +5,10 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-24)
-- **미리보기까지 됨, 운영 승인 기다림: 시뮬레이터 build126(XG5000 연동 베타) = 가지 `sim-build126`** = 운영 `41642b8` + 코드 커밋 `cdb9a2c`·`d6d33ae`(+ 기록 커밋). 아래 "시뮬레이터 build126 + XG5000 연동" 절.
-  승인 뒤 = `git push origin d6d33ae:main`(코드 커밋 둘만, 기록 커밋은 따로). 운영은 아직 build125.
-- **운영(main) = `41642b8`** = 코드 `e4b22d9`(시뮬레이터 build125) + 기록 커밋(2026-12-23 09:21 배포). 사용자가 운영에서 로그인해 build125 표시·예전 저장·새 저장·커넥터·diag·콘솔을 확인함. 가지 `sim-build125` 는 로컬·원격 지움.
+- **운영(main) = `d6d33ae` = 시뮬레이터 build126(XG5000 연동 베타)**(2026-12-24 06:22 운영 배포, 사용자 승인 → Claude 가 `git push origin d6d33ae:main`, 빨리감기 `41642b8..d6d33ae`, 코드 커밋 둘만). 아래 "시뮬레이터 build126 + XG5000 연동" 절.
+  되돌리기 = Vercel Instant Rollback 으로 `41642b8` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 두 커밋 `git revert` 후 푸시.
+  기록 커밋은 가지 `sim-build126` 에만. 사용자가 운영에서 로그인해 확인하면 main 에 합치고(같은 내용으로 다시 배포됨) 가지를 지운다.
+- 그 전 운영: `41642b8` = 코드 `e4b22d9`(시뮬레이터 build125) + 기록 커밋(2026-12-23 09:21 배포). 사용자가 운영에서 로그인해 build125 표시·예전 저장·새 저장·커넥터·diag·콘솔을 확인함. 가지 `sim-build125` 는 로컬·원격 지움.
 - 그 전 줄: **운영(main) = `e4b22d9` = 시뮬레이터 build125**(2026-12-23 09:13 운영 배포, 사용자 "운영 배치 승인" → Claude 가 `git push origin e4b22d9:main`, 빨리감기 `cc5095e..e4b22d9`, 코드 커밋 하나만). 아래 "시뮬레이터 build125 + 저장 주소 고정" 절.
   되돌리기 = Vercel Instant Rollback 으로 `cc5095e` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert e4b22d9` 후 푸시.
   기록 커밋(`quiz` 기록 3개 포함)은 사용자 확인 뒤 main 에 합침(`41642b8`). main 에 올리면 같은 내용으로 다시 배포됨.
@@ -29,7 +30,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only` → 운영 배포 14:15**(사용자 "운영올려" → 사용자가 직접 `git push origin sim-members-only:main` = `c40fb23..7455132`). 되돌리기 = Vercel Instant Rollback 으로 `c40fb23` 배포.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
 
-## 시뮬레이터 build126 + XG5000 연동 안내·중계 프로그램 내려받기 (2026-12-24, 가지 `sim-build126`, **운영 미배포**, 다른 계정 세션)
+## 시뮬레이터 build126 + XG5000 연동 안내·중계 프로그램 내려받기 (2026-12-24, 운영 `d6d33ae`, 기록은 가지 `sim-build126`, 다른 계정 세션)
 - 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 168절, 설계 `Docs/design/xg5000.md`, 중계 `Tools/XgtBridge/README.md`.
 - 바꾼 것 `cdb9a2c`: 틀 `build124/index.html` 이 `../build126/Build` 를 가리킴(틀 자리 그대로 = 회원 저장 그대로) · `build126/Build` 4개 더함, `build125/Build` 4개 지움 · BUILD build126·2026-12-24 · 첫 화면 띠 "데모 build126" ·
   새 `src/app/simulator/Xg5000Guide.tsx`(XG5000 칸: 준비·순서·주소 표·예제 래더·안 될 때·안전) · `public/simulator/xgtbridge/XgtBridge-0.1.0.zip`.
@@ -43,8 +44,13 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   안내 화면은 1280·390px 폭으로 찍어 띄어쓰기·표 줄바꿈을 고침.
 - **미리보기** https://elemaster-l1zup3e5r-leeosans-projects.vercel.app (2026-12-24 02:31 성공, 가지 주소 https://elemaster-git-sim-build126-leeosans-projects.vercel.app) = Vercel 로그인 보호라 Claude 는 못 엶.
   미리보기 주소에서 XG5000 연동까지 보려면 `XgtBridge.json` 의 `allowedOrigins` 에 그 주소를 더해야 함(기본은 `https://elemaster.kr`·`http://localhost:8765` 만).
-- 되돌리기 = Vercel Instant Rollback 으로 `41642b8` 배포, 또는 두 커밋 `git revert` 후 푸시.
-- 남은 것(사용자): 운영 승인 · 운영 뒤 로그인해서 build126 표시·예전 저장·XG5000 칸 내려받기·크롬/엣지 허용 창 · 중계 코드 서명 없음(SmartScreen "추가 정보 → 실행" 안내로 대신).
+- **운영 배포(2026-12-24)**: 올리기 전 origin/main = `41642b8`·바뀐 파일 12개 그대로 확인 → 06:22:08 `git push origin d6d33ae:main`(강제 아님) → Vercel Production 성공 06:22:50(배포 주소 elemaster-1bas2vkg2-leeosans-projects.vercel.app).
+  로그인 없이 확인: 첫 화면 "데모 build126"·"build124 때 찍은 그림", `/simulator` "데모 · build126 · 2026-12-24", build125 글 0, `build126/Build` 4개·`build125/Build`·`build124/Build`·도면 401, 틀 307 → /simulator,
+  중계 zip 200·39,965 B·sha256 이 만든 것과 같음, 다른 페이지들 200·`/silgi` 308·`/api/admin/users` 403·관리자/의견 POST 401. `/api/quiz/pool` 은 첫 두 번 6.5·5.2초 뒤 0.7초(예전 기록과 같은 모양). CSP·Permissions-Policy 헤더 없음.
+  **운영 주소의 진짜 페이지에서 이 PC 의 중계까지 연결 확인**(임시 프로필 헤드리스 크롬 158·엣지 158, 가짜 PLC): 차단 → 1006, 허용 → 연결·10번 누름(왕복 중앙값 1.8·1.6ms).
+  XG5000 안내 칸은 로그인한 회원에게만 보임(`page.tsx` 의 `userId &&`) → 화면은 사용자가 확인.
+- **남은 확인(사용자, 로그인)**: [시뮬레이터 열기] 버전 글 build126 · 예전 저장 칸·실전 기록 · XG5000 칸과 중계 내려받기 · 크롬·엣지 허용 창 [허용] → "시뮬레이터 연결됨" · 콘솔 오류.
+- 알려진 것: 중계 코드 서명 없음(SmartScreen "추가 정보 → 실행" 안내로 대신). build126 앱 안의 못 찾음 글은 설정 이름이 틀림("로컬 네트워크", 맞는 것은 크롬 "기기에 있는 앱"·엣지 "디바이스의 앱") → 이 안내 칸에 바르게 적음, 다음 빌드에서 고침.
 
 ## 시뮬레이터 build125 + 저장 주소 고정 (2026-12-23, 가지 `sim-build125` = 운영 `cc5095e` + `e4b22d9`, 다른 계정 세션)
 - 사용자: build125(관 끝 커넥터) 승인 → 미리보기까지 준비·시험, 운영은 바꾸지 않음. 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 157절.
