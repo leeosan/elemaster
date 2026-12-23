@@ -4,10 +4,13 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 코드를 쓰기 전에 `AGENTS.md` 대로 `node_modules/next/dist/docs/` 의 해당 글을 읽는다.
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
-## 지금 상태 (2026-12-23)
-- **운영(main) = `e4b22d9` = 시뮬레이터 build125**(2026-12-23 09:13 운영 배포, 사용자 "운영 배치 승인" → Claude 가 `git push origin e4b22d9:main`, 빨리감기 `cc5095e..e4b22d9`, 코드 커밋 하나만). 아래 "시뮬레이터 build125 + 저장 주소 고정" 절.
+## 지금 상태 (2026-12-24)
+- **미리보기까지 됨, 운영 승인 기다림: 시뮬레이터 build126(XG5000 연동 베타) = 가지 `sim-build126`** = 운영 `41642b8` + 코드 커밋 `cdb9a2c`·`d6d33ae`(+ 기록 커밋). 아래 "시뮬레이터 build126 + XG5000 연동" 절.
+  승인 뒤 = `git push origin d6d33ae:main`(코드 커밋 둘만, 기록 커밋은 따로). 운영은 아직 build125.
+- **운영(main) = `41642b8`** = 코드 `e4b22d9`(시뮬레이터 build125) + 기록 커밋(2026-12-23 09:21 배포). 사용자가 운영에서 로그인해 build125 표시·예전 저장·새 저장·커넥터·diag·콘솔을 확인함. 가지 `sim-build125` 는 로컬·원격 지움.
+- 그 전 줄: **운영(main) = `e4b22d9` = 시뮬레이터 build125**(2026-12-23 09:13 운영 배포, 사용자 "운영 배치 승인" → Claude 가 `git push origin e4b22d9:main`, 빨리감기 `cc5095e..e4b22d9`, 코드 커밋 하나만). 아래 "시뮬레이터 build125 + 저장 주소 고정" 절.
   되돌리기 = Vercel Instant Rollback 으로 `cc5095e` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert e4b22d9` 후 푸시.
-  **기록 커밋은 이 가지 `sim-build125` 에만**(= main + 기록 문서, `quiz` 기록 3개 합침). main 에 올리면 같은 내용으로 다시 배포됨. 가지는 사용자가 운영 화면을 확인할 때까지 지우지 않음.
+  기록 커밋(`quiz` 기록 3개 포함)은 사용자 확인 뒤 main 에 합침(`41642b8`). main 에 올리면 같은 내용으로 다시 배포됨.
 - **운영(main) = `1703f21`**(2026-12-22 작업 2 빠진 것 채움: 원본 그림 비공개·"그림 확인 필요"·개념 태그, 아래 "작업 2 빠진 것 채움") = `f5ab431`(새 자료 찾기 넓힘) + 기록 3. 그 아래 줄들은 그 전 기록.
 - **빈출 퀴즈(작업 3) = 가지 `quiz` → main 빨리감기로 운영 배포(2026-12-22, 사용자 "니가하면 안되나?" → Claude 푸시)**. 같이 올라간 것: 그림 확인 기록 방식 고침(아래 "작업 2 빠진 것 채움"). 회원 기록 표 SQL 은 사용자가 운영 DB 에 실행함(2026-12-22, 확인 쿼리 rls true·정책 4·authenticated 4권한·anon 0). 아래 "빈출 퀴즈" 절. 되돌리기 = Vercel Instant Rollback 으로 `1703f21`.
 - **운영(main) = `b21f48f`**(2026-12-21 회원 화면 "최신 AI 복원문제" `/ai-cbt`) = `a08f643`(2026-12-21 17:2x 관리자 "🆕 새 문제 검토" 탭, lee 승인 → Claude 푸시) = `01642ef`(자료 관리 새 영상 찾기·끊긴 영상 점검) + `36d6731`(15:22 상단 메뉴 "영상 강의" `/videos`, 아래 절) = `f1fb7a4`(문제 화면 "관련 영상") + `7455132`(14:15 실기 시뮬레이터 회원 전용) + `c40fb23`(13:50 관리자 "🎬 자료 관리" 탭) + 보안(`952ad2c`·`acff5e3`, 13:18 배포) + 관리자 화면 서버 경로(`14669ac`·`eb56e51`, 16:47 배포) + **1차 데모·디자인 B(`477de10`, 19:59 배포, 사용자 "배포까지해줘")** + **공개 범위 코드(`af7be57`, 21:41 배포)** + **시험 일정 2027·2D 시뮬레이터 지움(`535c1f6`, 22:45 배포)** + **관리자 시뮬레이터 의견 탭·`/simulator` 문구·상단 메뉴 문구(`75d2480`·`7c9d47a`, 2026-12-21 10:57 배포, 사용자 승인)**.
@@ -25,6 +28,23 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   되돌리기 = Vercel Instant Rollback 으로 `7c9d47a` 배포(자료 관리 탭만 빠짐, DB 그대로).
 - **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only` → 운영 배포 14:15**(사용자 "운영올려" → 사용자가 직접 `git push origin sim-members-only:main` = `c40fb23..7455132`). 되돌리기 = Vercel Instant Rollback 으로 `c40fb23` 배포.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
+
+## 시뮬레이터 build126 + XG5000 연동 안내·중계 프로그램 내려받기 (2026-12-24, 가지 `sim-build126`, **운영 미배포**, 다른 계정 세션)
+- 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 168절, 설계 `Docs/design/xg5000.md`, 중계 `Tools/XgtBridge/README.md`.
+- 바꾼 것 `cdb9a2c`: 틀 `build124/index.html` 이 `../build126/Build` 를 가리킴(틀 자리 그대로 = 회원 저장 그대로) · `build126/Build` 4개 더함, `build125/Build` 4개 지움 · BUILD build126·2026-12-24 · 첫 화면 띠 "데모 build126" ·
+  새 `src/app/simulator/Xg5000Guide.tsx`(XG5000 칸: 준비·순서·주소 표·예제 래더·안 될 때·안전) · `public/simulator/xgtbridge/XgtBridge-0.1.0.zip`.
+  `d6d33ae`: 고친 중계 묶음(39,965 B, sha256 `d4d9119b…`) + 안내의 브라우저 설정 이름. 새 환경변수·DB·헤더 변경 없음.
+- 회원 흐름: 중계 프로그램(Windows, 설치 없음)이 `ws://127.0.0.1:47004` 를 열고, 시뮬레이터(브라우저)가 거기에 붙는다. 우리 서버는 거치지 않음. zip 은 로그인 없이도 받아짐(비밀 없음).
+  크롬·엣지가 처음 한 번 "이 기기의 다른 앱 및 서비스에 액세스" 를 물음 → [허용]. 막은 뒤 되돌리는 설정 = 크롬 "기기에 있는 앱", 엣지 "디바이스의 앱"("로컬 네트워크" 는 다른 항목).
+  **앞으로 `Permissions-Policy`·`Content-Security-Policy` 헤더를 넣게 되면** `connect-src` 에 `ws://127.0.0.1:47004`, 권한에 `loopback-network`(예전 이름 `local-network-access`)를 막지 않아야 연동이 됨. 지금은 두 헤더 모두 없음.
+- 중계를 고치면: 시뮬레이터 저장소 `Tools/XgtBridge/build.ps1` → `pack.py` → 새 zip 을 새 버전 이름으로 여기에 → `XGT_VERSION`·`XGT_ZIP_KB`.
+- 확인: `tsc` 0 · lint 0 · `next build` 통과 · 로컬 `next start`(127.0.0.1:3110): `/`·`/simulator` 200 = build126(build125 글 없음), `/login`·`/quiz`·`/cbt/past` 200, 로그인 없이 `build126/Build/*`·도면 401, 틀 307 → /simulator, 중계 zip 200.
+  이 저장소 `public/` 의 틀 + build126 을 iframe 에 넣어 헤드리스 엣지로 실제 XG-SIM 까지 왕복 통과(새 프로필의 첫 방문은 장면이 멈춰 시험 제한을 넘고 두 번째 방문에 통과).
+  안내 화면은 1280·390px 폭으로 찍어 띄어쓰기·표 줄바꿈을 고침.
+- **미리보기** https://elemaster-l1zup3e5r-leeosans-projects.vercel.app (2026-12-24 02:31 성공, 가지 주소 https://elemaster-git-sim-build126-leeosans-projects.vercel.app) = Vercel 로그인 보호라 Claude 는 못 엶.
+  미리보기 주소에서 XG5000 연동까지 보려면 `XgtBridge.json` 의 `allowedOrigins` 에 그 주소를 더해야 함(기본은 `https://elemaster.kr`·`http://localhost:8765` 만).
+- 되돌리기 = Vercel Instant Rollback 으로 `41642b8` 배포, 또는 두 커밋 `git revert` 후 푸시.
+- 남은 것(사용자): 운영 승인 · 운영 뒤 로그인해서 build126 표시·예전 저장·XG5000 칸 내려받기·크롬/엣지 허용 창 · 중계 코드 서명 없음(SmartScreen "추가 정보 → 실행" 안내로 대신).
 
 ## 시뮬레이터 build125 + 저장 주소 고정 (2026-12-23, 가지 `sim-build125` = 운영 `cc5095e` + `e4b22d9`, 다른 계정 세션)
 - 사용자: build125(관 끝 커넥터) 승인 → 미리보기까지 준비·시험, 운영은 바꾸지 않음. 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 157절.
@@ -48,7 +68,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   `build125/Build` 4개·`build124/problems`·favicon·옛 `build124/Build` 401, 틀 307 → /simulator ·
   `/`·`/videos`·`/cbt`·`/cbt/past`·`/cbt/popular`·`/cbt/start`·`/quiz`·`/ai-cbt`·`/exam-info`·`/community`·`/login`·`/signup`·`/mypage`·`/admin`·`/electrician`·`/electrician/silgi`·`/tools/karnaugh`·`/sitemap.xml`·`/robots.txt`·`/api/quiz/pool` 200, `/silgi` 308, `/api/admin/op`·`/api/sim-feedback` 401, `/api/admin/users` 403.
   `/api/quiz/pool` 은 새 배포 직후 첫 두 번 7.1·5.6초 → 그 뒤 0.8~1.4초(예전 기록과 같음). 되돌리지 않음.
-  **남은 확인(사용자, 로그인)**: [시뮬레이터 열기] 버전 글 build125 · `?diag=1` "맞음" 세 줄 · 예전 저장 칸·실전 기록이 보이고 열리는지 · ⑥ 관 끝 커넥터 · 콘솔 오류 · 카카오·구글 로그인 뒤 /simulator 로 돌아오는지.
+  사용자 확인(2026-12-23, 운영에 로그인): build125 표시 · 예전 저장 · 새 저장 · 커넥터 · diag · 콘솔 맞음. 카카오·구글 로그인 뒤 /simulator 로 돌아오는지는 말 없음.
 
 ## 운영 보안 배포 확인 (2026-12-18, 로그인 없이)
 - `/api/admin/delete-user`: 없는 id(0 UUID)·틀린 형식·빈 요청 모두 **403 "권한 없음"** (지울 수 있는 id 는 보내지 않음)
