@@ -3,7 +3,7 @@
 // 중계는 Origin 이 글자 그대로 https://elemaster.kr 인 페이지만 받는다(미리보기 주소에서는 XgtBridge.json 에 더해야 연결됨).
 const XGT_VERSION = "0.1.0"
 const XGT_ZIP = `/simulator/xgtbridge/XgtBridge-${XGT_VERSION}.zip`
-const XGT_ZIP_KB = 38
+const XGT_ZIP_KB = 40
 const XGT_IO: [string, string, string][] = [
   ["PB_A", "P00", "M0100"], ["PB_B", "P01", "M0101"], ["PB_C", "P02", "M0102"],
   ["SS_A", "P03", "M0103"], ["SS_B", "P04", "M0104"], ["SS_C", "P05", "M0105"],
@@ -40,7 +40,7 @@ export default function Xg5000Guide() {
           </li>
           <li>XG5000 에서 시뮬레이터를 켜고 RUN.</li>
           <li>
-            위 시뮬레이터에서 PLC 를 누르고 <b>P</b>{" "}키 → [XG5000 연동 켜기]. 브라우저가 &quot;로컬 네트워크&quot;(이 기기의 앱) 접근을 물으면 [허용].
+            위 시뮬레이터에서 PLC 를 누르고 <b>P</b>{" "}키 → [XG5000 연동 켜기]. 브라우저가 &quot;이 기기의 다른 앱 및 서비스에 액세스&quot;를 물으면 [허용].
             PLC 창 글이 &quot;시뮬레이터 연결됨&quot; 이면 준비 끝입니다.
           </li>
           <li>⑦ 시운전에서 차단기를 올리고 스위치를 누르면 XG5000 래더대로 램프가 켜집니다.</li>
@@ -74,7 +74,7 @@ export default function Xg5000Guide() {
 
         <p className="mt-4 font-semibold">안 될 때</p>
         <ul className="mt-1 list-disc pl-5 space-y-1 text-[14px]">
-          <li>&quot;중계 프로그램을 찾지 못했습니다&quot;: XgtBridge.exe 가 켜져 있는지 보고, 켜져 있으면 주소창 왼쪽 사이트 정보 → 사이트 설정에서 로컬 네트워크(이 기기의 앱) 접근을 허용으로 바꾼 뒤 새로 고칩니다.</li>
+          <li>&quot;중계 프로그램을 찾지 못했습니다&quot;: XgtBridge.exe 가 켜져 있는지 보고, 켜져 있으면 주소창 왼쪽 사이트 정보 → 사이트 설정에서 &quot;기기에 있는 앱&quot;(엣지는 &quot;디바이스의 앱&quot;)을 허용으로 바꾼 뒤 새로 고칩니다(&quot;로컬 네트워크&quot; 항목은 다른 것이라 허용해도 풀리지 않습니다).</li>
           <li>&quot;XG5000 시뮬레이터가 꺼져 있습니다&quot;: XG5000 에서 시뮬레이터를 켜고 RUN 합니다.</li>
           <li>&quot;다른 탭이 중계 연결을 가져갔습니다&quot;: 중계는 탭 하나만 받습니다. 쓸 탭의 PLC 창에서 [다시 연결].</li>
           <li>램프가 안 켜지고 PLC 의 ERR 등이 켜짐: XG5000 시뮬레이터 출력을 1초 넘게 받지 못한 것입니다. XgtBridge 창의 상태를 봅니다.</li>
