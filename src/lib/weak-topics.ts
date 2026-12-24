@@ -1,0 +1,68 @@
+// "내 약한 주제" (2026-12-25): 틀린 문제를 필수개념(concepts.ts)의 주제로 세어 많이 틀린 차례로. AI 를 부르지 않는다. 서버에서만.
+//  - 문제 하나는 가장 관련 큰 주제 하나로만 센다. 필수개념에 없는 주제(오답의 약 3%)는 other 로 수만 알린다.
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { CONCEPTS, anchorOf } from "@/lib/concepts"
+import { tagOf, type Topic } from "@/lib/concept-tag"
+
+export type WeakTopic = { name: string; subject: string; wrong: number; concept: string; video: string; quiz: string }
+export type Weak = { items: WeakTopic[]; total: number; other: number }
+type Link = { topic_id: number; relevance: number | null }
+
+const PLACE = new Map(CONCEPTS.flatMap((s) => s.topics.flatMap((t, i) => {
+  const href = `/concepts/${s.slug}#${anchorOf(i)}`
+  const place = { level: t.level, name: t.name, subject: s.name, concept: href, video: `${href}v`, quiz: `/quiz?topics=${t.tags.join(",")}` }
+  return t.tags.map((id) => [id, place] as const)
+})))
+
+/** 주제 번호들(문제마다 하나, 없으면 null) → 많이 틀린 차례. 수가 같으면 시험에 자주 나오는 주제 먼저. */
+export function rankWeak(topicIds: (number | null)[], max: number): Weak {
+  const by = new Map<string, WeakTopic & { level: number }>()
+  let other = 0
+  for (const id of topicIds) {
+    const p = id === null ? undefined : PLACE.get(id)
+    if (!p) { other++; continue }
+    const e = by.get(p.concept) ?? { ...p, wrong: 0 }
+    e.wrong++
+    by.set(p.concept, e)
+  }
+  const items = [...by.values()].sort((a, b) => b.wrong - a.wrong || b.level - a.level).slice(0, max)
+    .map(({ name, subject, wrong, concept, video, quiz }) => ({ name, subject, wrong, concept, video, quiz }))
+  return { items, total: topicIds.length, other }
+}
+
+const mainTopic = (links: Link[]) => [...links].sort((a, b) => (b.relevance ?? 0) - (a.relevance ?? 0) || a.topic_id - b.topic_id)[0]?.topic_id ?? null
+
+/** 과년도 오답 전체(볼 수 있는 문제만: 세션 클라이언트의 RLS). */
+export async function pastWrongTopics(db: SupabaseClient, uid: string): Promise<(number | null)[]> {
+  const PAGE = 1000, out: (number | null)[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db.from("wrong_answers").select("id, questions!inner(question_topics(topic_id, relevance))")
+      .eq("user_id", uid).eq("questions.is_deprecated", false).order("id").range(from, from + PAGE - 1)
+    if (error) throw new Error(`오답 주제: ${error.message}`)
+    const rows = (data ?? []) as unknown as { questions: { question_topics: Link[] } }[]
+    out.push(...rows.map((r) => mainTopic(r.questions.question_topics)))
+    if (rows.length < PAGE) return out
+  }
+}
+
+/** 과년도 문제 번호들의 주제. */
+export async function pastTopics(db: SupabaseClient, ids: number[]): Promise<(number | null)[]> {
+  if (ids.length === 0) return []
+  const { data, error } = await db.from("question_topics").select("question_id, topic_id, relevance").in("question_id", ids)
+  if (error) throw new Error(`문제 주제: ${error.message}`)
+  const rows = (data ?? []) as (Link & { question_id: number })[]
+  return ids.map((id) => mainTopic(rows.filter((r) => r.question_id === id)))
+}
+
+/** AI 문제(ai_exams_v2, 공개한 것만) 번호들의 주제. service 클라이언트로 부른다. */
+export async function aiTopics(service: SupabaseClient, ids: number[]): Promise<(number | null)[]> {
+  if (ids.length === 0) return []
+  const [q, t] = await Promise.all([
+    service.from("ai_exams_v2").select("concept_tag").in("id", ids).eq("verified", true).limit(1000),
+    service.from("topic_tags").select("id, subject, chapter, topic").limit(1000),
+  ])
+  const error = q.error ?? t.error
+  if (error) throw new Error(`AI 문제 주제: ${error.message}`)
+  const idOf = new Map(((t.data ?? []) as Topic[]).map((x) => [tagOf(x), x.id]))
+  return (q.data ?? []).map((x) => idOf.get(x.concept_tag as string) ?? null)
+}

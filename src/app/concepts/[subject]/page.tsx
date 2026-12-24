@@ -47,7 +47,7 @@ export default async function ConceptSubjectPage({ params }: Props) {
             {t.blocks[0].k === "text" && <Piece b={t.blocks[0]} />}
             <ConceptFigure name={t.name} />
             {t.blocks.slice(t.blocks[0].k === "text" ? 1 : 0).map((b, n) => <Piece key={n} b={b} />)}
-            <ConceptVideos name={t.name} items={videos[i]} />
+            <div id={`${anchorOf(i)}v`} className="scroll-mt-20"><ConceptVideos name={t.name} items={videos[i]} /></div>
             <Link href={`/quiz?topics=${t.tags.join(",")}`} className="mt-4 inline-block px-4 py-2 rounded border border-wood font-semibold text-[15px] hover:bg-board">이 주제 문제 풀기</Link>
           </article>
         ))}

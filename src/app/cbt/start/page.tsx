@@ -5,6 +5,7 @@ import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import { loadRandomExam } from "@/lib/random-exam"
 import { loadWrongReview } from "@/lib/wrong-review"
+import WeakTopics from "@/app/components/WeakTopics"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
 import Bars from "@/app/components/Bars"
@@ -37,8 +38,6 @@ function CBTStartInner() {
   const [finished, setFinished] = useState(false)
   const [showExplanation, setShowExplanation] = useState(false)
   const [reviewIndex, setReviewIndex] = useState<number | null>(null)
-  const [aiAnalysis, setAiAnalysis] = useState("")
-  const [aiLoading, setAiLoading] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [bookmarks, setBookmarks] = useState<Set<number>>(new Set())
   const [showNotes, setShowNotes] = useState(false)
@@ -307,21 +306,6 @@ function CBTStartInner() {
     setSingleAiLoading(null)
   }
 
-  const getAiAnalysis = async () => {
-    setAiLoading(true)
-    setAiAnalysis("")
-    try {
-      const res = await fetch("/api/ai-analysis", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questions, answers })
-      })
-      const data = await res.json()
-      setAiAnalysis(data.result || "분석 실패")
-    } catch { setAiAnalysis("AI 분석 서비스가 일시적으로 중단됐습니다. 잠시 후 다시 시도해주세요.") }
-    setAiLoading(false)
-  }
-
   const saveWrongAnswers = async () => {
     if (!user) return
     const supabase = createClient()
@@ -500,21 +484,15 @@ function CBTStartInner() {
               <p className="text-4xl font-bold text-blue-600 mb-2">{score}점</p>
               <p className="text-gray-500">{total}문제 중 {correct}문제 정답</p>
             </div>
-            <button onClick={getAiAnalysis} disabled={aiLoading}
-              className="w-full py-3 bg-purple-600 text-white rounded-xl font-semibold hover:bg-purple-700 disabled:opacity-50 mb-3">
-              {aiLoading ? "AI 분석 중..." : "AI 학습 분석 받기"}
-            </button>
-            {aiAnalysis && (
-              <div className="bg-purple-50 border border-purple-200 rounded-xl p-5 mb-4 text-left text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                <Bars text={aiAnalysis} />
-              </div>
-            )}
             <div className="flex gap-3">
-              <button onClick={() => { setFinished(false); setAnswers({}); setCurrent(0); setTimeLeft(wrongOnly ? questions.length * 60 : 3600); setShowExplanation(false); setReviewIndex(null); setAiAnalysis("") }}
+              <button onClick={() => { setFinished(false); setAnswers({}); setCurrent(0); setTimeLeft(wrongOnly ? questions.length * 60 : 3600); setShowExplanation(false); setReviewIndex(null); }}
                 className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">다시 풀기</button>
               <button onClick={() => router.back()} className="flex-1 py-3 bg-white border border-gray-300 text-gray-600 rounded-lg font-semibold hover:bg-gray-50">목록으로</button>
             </div>
           </div>
+          {Object.keys(answers).length > 0 && correct < total && (
+            <WeakTopics title="이번에 많이 틀린 주제" query={`past=${questions.filter((q, i) => answers[i] !== q.answer).map(q => q.id).join(",")}`} className="bg-white rounded-2xl shadow mb-6" />
+          )}
           <div className="bg-white rounded-2xl shadow overflow-hidden">
             <div className="px-6 py-4 border-b"><h2 className="font-bold text-gray-800">문제별 정답 확인</h2></div>
             <div className="divide-y">

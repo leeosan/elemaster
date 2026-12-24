@@ -6,6 +6,7 @@ import type { AiQuestion, AiRound } from "@/lib/ai-cbt"
 import { withNext } from "@/lib/next-path"
 import { splitQuestion } from "@/lib/question-image"
 import Bars from "@/app/components/Bars"
+import WeakTopics from "@/app/components/WeakTopics"
 import { shortTag } from "@/lib/concept-tag"
 
 
@@ -232,6 +233,9 @@ function Result({ title, questions, answers, timeOver, onAgain, home, note }: {
           <Link href={home} className={BTN}>회차 고르기</Link>
         </div>
       </section>
+      {Object.keys(answers).length > 0 && right < questions.length && (
+        <WeakTopics title="이번에 많이 틀린 주제" query={`ai=${questions.filter((q, i) => answers[i] !== q.answer).map((q) => q.id).join(",")}`} className={CARD} />
+      )}
       <section>
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-bold">정답과 풀이</h2>

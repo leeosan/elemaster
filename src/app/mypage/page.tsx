@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import Bars from "@/app/components/Bars"
 import MockCard from "./MockCard"
+import WeakTopics from "@/app/components/WeakTopics"
 
 export default function MyPage() {
   const [user, setUser] = useState<any>(null)
@@ -17,8 +18,6 @@ export default function MyPage() {
   const [tab, setTab] = useState<"wrong" | "bookmark">("wrong")
   const [reviewIndex, setReviewIndex] = useState<number | null>(null)
   const [stats, setStats] = useState({ total: 0, thisWeek: 0, subjects: {} as any })
-  const [aiAnalysis, setAiAnalysis] = useState("")
-  const [aiLoading, setAiLoading] = useState(false)
   const [singleAi, setSingleAi] = useState<{[key: number]: string}>({})
   const [singleAiLoading, setSingleAiLoading] = useState<number | null>(null)
   const [streak, setStreak] = useState(0)
@@ -103,23 +102,6 @@ export default function MyPage() {
     setBookmarkedQs(prev => prev.filter(b => b.question_id !== questionId))
   }
 
-  const getAiAnalysis = async () => {
-    if (wrongAnswers.length === 0) return
-    setAiLoading(true)
-    setAiAnalysis("")
-    const questions = wrongAnswers.map(w => w.questions).filter(Boolean)
-    try {
-      const res = await fetch("/api/ai-analysis", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questions, answers: {}, mode: "wrongOnly" })
-      })
-      const data = await res.json()
-      setAiAnalysis(data.result || "분석 실패")
-    } catch { setAiAnalysis("AI 분석 서비스가 일시적으로 중단됐습니다.") }
-    setAiLoading(false)
-  }
-
   const getSingleAi = async (index: number, question: any) => {
     setSingleAiLoading(index)
     try {
@@ -172,20 +154,7 @@ export default function MyPage() {
           </div>
         </div>
 
-        {/* 전체 AI 분석 버튼 */}
-        {wrongAnswers.length > 0 && (
-          <div className="mb-6">
-            <button onClick={getAiAnalysis} disabled={aiLoading}
-              className="w-full py-3 bg-purple-600 text-white rounded-xl font-semibold hover:bg-purple-700 disabled:opacity-50">
-              {aiLoading ? "🤖 AI 분석 중..." : "🤖 내 오답 전체 AI 분석 받기"}
-            </button>
-            {aiAnalysis && (
-              <div className="mt-3 bg-purple-50 border border-purple-200 rounded-xl p-5 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                <Bars text={aiAnalysis} />
-              </div>
-            )}
-          </div>
-        )}
+        <WeakTopics title="내 약한 주제" note="과년도와 AI 모의고사에서 틀린 문제를 주제별로 셌습니다. 위에서부터 공부하세요." className="bg-white rounded-xl shadow mb-6" />
 
         {/* 과목별 오답 현황 */}
         {Object.keys(stats.subjects).length > 0 && (
