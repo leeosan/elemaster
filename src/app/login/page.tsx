@@ -75,7 +75,7 @@ export default function LoginPage() {
           <button onClick={handleGoogleLogin} className="w-full py-3 bg-white border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 flex items-center justify-center gap-2"><span className="text-lg font-bold text-blue-500">G</span> 구글로 로그인</button>
         </div>
         <div className="mt-6 text-center space-y-2">
-          <Link href="/reset-password" className="block text-sm text-gray-400 hover:text-gray-600">비밀번호 찾기</Link>
+          <Link href={withNext("/reset-password", next)} className="block text-sm text-gray-400 hover:text-gray-600">비밀번호 찾기</Link>
           <p className="text-sm text-gray-500">계정이 없으신가요? <Link href={withNext("/signup", next)} className="text-blue-600 font-semibold hover:underline">회원가입</Link></p>
         </div>
       </div>
