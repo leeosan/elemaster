@@ -117,7 +117,7 @@ export default function Xg5000Guide({ member }: { member: boolean | undefined })
           <p className="mt-1.5">
             XG5000 {XG5000_OK} 에서 확인했고, CPU 는 XBC-DR20SU 를 권합니다. 입력이 12개인 기종(XBC-DR20SU 등)은 P0000~P000B 까지만 됩니다.
           </p>
-          <p className="mt-3 font-semibold">공개문제 1번 기준 결선</p>
+          <p className="mt-3 font-semibold">공개문제 기준 결선 (1~10번 같음)</p>
           <p className="text-muted">입출력 칸은 내 배선대로 바뀝니다. ⑦ 오른쪽 &quot;PLC 입출력 할당&quot; 표와 내 배선을 보고 같은 규칙(P0n → P000n, P4n → P004n)으로 바꿔 씁니다.</p>
           <div className="mt-2 overflow-x-auto">
             <table className="border-collapse tabular whitespace-nowrap">

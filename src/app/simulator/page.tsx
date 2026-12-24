@@ -11,8 +11,8 @@ import Xg5000Guide from "./Xg5000Guide"
 // 틀(index.html)은 저장 주소를 지키려고 처음 올린 build124 폴더에 그대로 둔다(PAGE_DIR): Unity WebGL 은 브라우저 저장을
 // 페이지 폴더 주소마다 따로 두기 때문(2026-12-23 시험, 그 index.html 머리 주석). 새 빌드는 Build 폴더를 더하고
 // BUILD·BUILD_DATE 와 틀의 buildUrl·글 번호를 바꾼다. PAGE_DIR 은 바꾸지 않는다(바꾸면 회원들의 연습 저장·실전 기록이 안 보임).
-const BUILD = "build129"
-const BUILD_DATE = "2026-12-24"
+const BUILD = "build130"
+const BUILD_DATE = "2026-12-25"
 const BUILD_MB = 13
 const PAGE_DIR = "build124"
 const SRC = `/simulator/${PAGE_DIR}/index.html`
@@ -162,7 +162,7 @@ export default function SimulatorPage() {
         {userId && <Feedback userId={userId} started={started} />}
 
         <section className="mt-10 border-t border-line pt-5 text-[14px] text-muted leading-relaxed">
-          <p>공개문제 1번 완료 후 2~10번 추가 예정입니다.</p>
+          <p>공개문제 1~10번을 모두 연습할 수 있습니다. PLC 는 입출력 결선까지 채점하고, PLC 프로그램의 동작은 채점하지 않습니다.</p>
         </section>
       </div>
     </main>

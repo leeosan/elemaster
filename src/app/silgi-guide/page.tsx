@@ -125,7 +125,7 @@ export default function SilgiGuidePage() {
         <H2>시뮬레이션으로 먼저 연습하기</H2>
         <p className="mt-4">
           실물 재료로 여러 번 반복하기 어렵다면 순서와 회로는 화면에서 먼저 익힐 수 있습니다.
-          <Link href="/simulator" className={A}> 전기기능장 실기 시뮬레이션</Link> 화면에서 공개문제 1번을 스케치부터 시운전까지 해 볼 수 있고, 나머지 문제는 준비하고 있습니다.
+          <Link href="/simulator" className={A}> 전기기능장 실기 시뮬레이션</Link> 화면에서 공개문제 1~10번을 스케치부터 시운전까지 해 볼 수 있습니다.
           관을 굽히고 전선 피복을 벗기는 손작업은 시뮬레이터로 익힐 수 없으니 실물 연습을 함께 하세요.
         </p>
         <p className="mt-3">필기가 남았다면 <Link href="/cbt" className={A}>전기기능장 필기 CBT</Link>와 <Link href="/quiz" className={A}>빈출 퀴즈</Link>로 준비할 수 있습니다.</p>
