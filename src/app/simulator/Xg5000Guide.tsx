@@ -11,6 +11,12 @@ import { withNext } from "@/lib/next-path"
 const XGT_VERSION = "0.2.0"
 const XGT_ZIP = `/simulator/xgtbridge/XgtBridge-${XGT_VERSION}.zip`
 const XGT_ZIP_KB = 54
+// XG5000 은 LS ELECTRIC 프로그램(무료)이라 파일을 올리지 않고 공식 내려받기 화면으로 보낸다(2026-12-24 사용자). 회원이 아니어도 보인다.
+// 주소에 /kr/ko/ 가 꼭 있어야 한다: 검색에 나오는 /product/document/2201 은 404. 그 화면은 가장 새 판을 먼저 보이고 [버전] 칸에서 다른 판을 고른다(그날 4.83, 4.82 를 고르면 4.82.1).
+// 판 조건: 시뮬레이터의 이더넷 통신은 4.76 에서 들어갔다(LS ELECTRIC 판 기록) → 4.75 이하는 연결 안 됨. 연결을 확인한 판이 바뀌면 아래 두 값을 고친다.
+const XG5000_URL = "https://sol.ls-electric.com/kr/ko/dlcenter/document/2201"
+const XG5000_OK = "4.82.1"
+const XG5000_PICK = "4.82"
 const XGT_IO: [string, string, string][] = [
   ["PB_A", "P00", "P0000"], ["PB_B", "P01", "P0001"], ["PB_C", "P02", "P0002"],
   ["SS_A", "P03", "P0003"], ["SS_B", "P04", "P0004"], ["SS_C", "P05", "P0005"],
@@ -22,7 +28,7 @@ const XGT_BUTTON: [string, string, string][] = [
   ["연결 중...", "#24364F", "XgtBridge 에 붙는 중입니다. 브라우저가 \"이 기기의 다른 앱 및 서비스에 액세스\"를 물으면 [허용] 을 누릅니다."],
   ["PLC 연결됨", "#2C7642", "XG5000 래더로 동작합니다. 차단기를 올리고 스위치를 누르면 래더대로 램프가 켜집니다. 버튼을 다시 누르면 끕니다."],
   ["XgtBridge 확인", "#C8372D", "XgtBridge.exe 가 꺼져 있습니다. 켜면 저절로 연결됩니다."],
-  ["XG5000 확인", "#C8372D", "XG5000 시뮬레이터가 꺼져 있거나 RUN 이 아닙니다."],
+  ["XG5000 확인", "#C8372D", "XG5000 시뮬레이터가 꺼져 있거나 RUN 이 아닙니다. XG5000 이 4.75 이하여도 이렇게 나옵니다."],
   ["다시 연결", "#C8372D", "다른 탭이 연결을 가져갔습니다. 누르면 이 탭으로 가져옵니다."],
 ]
 const XGT_LADDER = [
@@ -35,7 +41,7 @@ const XGT_LADDER = [
 /** member: undefined = 로그인 확인 중, false = 비회원 */
 export default function Xg5000Guide({ member }: { member: boolean | undefined }) {
   return (
-    <section id="xg5000" aria-labelledby="xg5000-title" className="mt-4 text-[14px]">
+    <section id="xg5000" aria-labelledby="xg5000-title" className="mt-3 text-[14px]">
       <div className="flex flex-wrap items-baseline gap-x-2.5">
         <h2 id="xg5000-title" className="text-[15px] font-bold">XG5000 과 연결하려면 (선택)</h2>
         <p className="text-muted">내 래더로 PLC 를 돌려 볼 때만 필요합니다. 배선 연습만 하면 받지 않아도 됩니다.</p>
@@ -53,6 +59,13 @@ export default function Xg5000Guide({ member }: { member: boolean | undefined })
           </span>
         )}
         <p>압축 풀기(설치 없음) → XgtBridge.exe 켜기 → XG5000 시뮬레이터 RUN → ⑦ 시운전 탭의 [PLC 연결]</p>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <a href={XG5000_URL} target="_blank" rel="noopener noreferrer" title="LS ELECTRIC 공식 사이트가 새 탭에서 열립니다"
+          className="px-3 py-1 rounded border border-wood text-ink bg-paper font-semibold tabular">
+          XG5000 내려받기 · LS ELECTRIC 공식 사이트 <span aria-hidden="true">↗</span>
+        </a>
+        <p>무료 · 약 870MB · 열린 화면의 [버전] 에서 <b>{XG5000_PICK}</b> 를 고릅니다(연결을 확인한 {XG5000_OK}). 4.75 이하는 연결되지 않습니다.</p>
       </div>
 
       <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
@@ -87,7 +100,7 @@ export default function Xg5000Guide({ member }: { member: boolean | undefined })
         <Fold title="연결이 안 될 때">
           <ul className="list-disc pl-5 space-y-1">
             <li>[XgtBridge 확인]: XgtBridge.exe 가 켜져 있는지 보고, 켜져 있으면 주소창 왼쪽 사이트 정보 → 사이트 설정에서 &quot;기기에 있는 앱&quot;(엣지는 &quot;디바이스의 앱&quot;)을 허용으로 바꾼 뒤 새로 고칩니다(&quot;로컬 네트워크&quot; 항목은 다른 것이라 허용해도 풀리지 않습니다).</li>
-            <li>[XG5000 확인]: XG5000 에서 시뮬레이터를 켜고 RUN 합니다. 켜져 있으면 XgtBridge 창의 XG-SIM 줄에 나온 이유를 봅니다. OPC-UA 포트 이야기면 XG5000 프로젝트 창에서 프로젝트를 오른쪽 클릭 → [시뮬레이터] - [옵션] 의 OPC-UA 포트와 XgtBridge.json 의 opcuaPort 를 같게 맞춥니다.</li>
+            <li>[XG5000 확인]: XG5000 에서 시뮬레이터를 켜고 RUN 합니다. 켰는데도 XgtBridge 창에 &quot;포트 2004 를 연 프로그램이 없음&quot; 이 남으면 XG5000 정보 창에서 판을 봅니다. 4.75 이하는 시뮬레이터에 통신 기능이 없어 연결되지 않으니 위에서 {XG5000_OK} 을 받아 바꿉니다. 다른 글이 나오면 그 이유를 봅니다. OPC-UA 포트 이야기면 XG5000 프로젝트 창에서 프로젝트를 오른쪽 클릭 → [시뮬레이터] - [옵션] 의 OPC-UA 포트와 XgtBridge.json 의 opcuaPort 를 같게 맞춥니다.</li>
             <li>스위치를 눌러도 래더의 P0000 이 안 바뀜: XgtBridge 창의 &quot;입력 %PW0&quot; 줄이 바뀌는지 봅니다. 바뀌는데 래더만 그대로면 래더에 P0000~ 을 덮어쓰는 줄이 없는지, 안 바뀌면 차단기를 올렸는지와 스위치 배선을 봅니다.</li>
             <li>[다시 연결]: 탭 하나만 연결됩니다. 쓸 탭에서 [다시 연결] 을 누릅니다.</li>
             <li>램프가 안 켜지고 PLC 의 ERR 등이 켜짐: XG5000 시뮬레이터 출력을 1초 넘게 받지 못한 것입니다. XgtBridge 창의 상태를 봅니다.</li>
@@ -102,7 +115,7 @@ export default function Xg5000Guide({ member }: { member: boolean | undefined })
             M 영역은 건드리지 않으니 래더에서 자유롭게 씁니다.
           </p>
           <p className="mt-1.5">
-            XG5000 4.82.1 에서 확인했고, CPU 는 XBC-DR20SU 를 권합니다. 입력이 12개인 기종(XBC-DR20SU 등)은 P0000~P000B 까지만 됩니다.
+            XG5000 {XG5000_OK} 에서 확인했고, CPU 는 XBC-DR20SU 를 권합니다. 입력이 12개인 기종(XBC-DR20SU 등)은 P0000~P000B 까지만 됩니다.
           </p>
           <p className="mt-3 font-semibold">공개문제 1번 기준 결선</p>
           <p className="text-muted">입출력 칸은 내 배선대로 바뀝니다. ⑦ 오른쪽 &quot;PLC 입출력 할당&quot; 표와 내 배선을 보고 같은 규칙(P0n → P000n, P4n → P004n)으로 바꿔 씁니다.</p>

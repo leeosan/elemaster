@@ -72,7 +72,7 @@ export default function SimulatorPage() {
 
   return (
     <main className="min-h-screen bg-board text-ink">
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 pt-5 pb-8">
         <p className="text-[13px] font-semibold tracking-wide text-muted">실기 · 3D 배선 시뮬레이터</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-2">
           <h1 className="text-[28px] sm:text-[32px] font-bold leading-tight">전기기능장 실기 판넬을 3D 로 배선해 봅니다</h1>
@@ -81,7 +81,7 @@ export default function SimulatorPage() {
           </span>
         </div>
 
-        <ol className="mt-4 flex flex-wrap gap-x-1 gap-y-1 text-[14px] text-muted">
+        <ol className="mt-3 flex flex-wrap gap-x-1 gap-y-1 text-[14px] text-muted">
           {STEPS.map((s, i) => (
             <li key={s} className="whitespace-nowrap">
               <span className="text-ink font-semibold tabular">{"①②③④⑤⑥⑦"[i]}</span> {s}{i < STEPS.length - 1 && <span className="mx-1 text-line">→</span>}
@@ -114,7 +114,7 @@ export default function SimulatorPage() {
             </div>
           )}
 
-          <div ref={boxRef} className={`mt-5 relative w-full bg-wood rounded overflow-hidden border border-wood ${started ? "aspect-[16/10] max-h-[78vh]" : "min-h-[130px] flex flex-col items-center justify-center gap-2.5 px-6 py-4 text-center text-onwood"}`}>
+          <div ref={boxRef} className={`mt-4 relative w-full bg-wood rounded overflow-hidden border border-wood ${started ? "aspect-[16/10] max-h-[78vh]" : "min-h-[130px] flex flex-col items-center justify-center gap-2.5 px-6 py-4 text-center text-onwood"}`}>
             {userId === undefined ? (
               <p className="text-onwood/80 text-[14px]">로그인 확인 중…</p>
             ) : userId === null ? (
@@ -173,7 +173,7 @@ function PcSpec() {
   const cell = "border border-line px-1.5 sm:px-2.5 py-0.5 text-left"
   const short = `${cell} whitespace-nowrap`
   return (
-    <table className="mt-4 text-[14px] border-collapse tabular break-keep">
+    <table className="mt-3 text-[14px] border-collapse tabular break-keep">
       <thead>
         <tr className="text-muted">
           <th className={`${short} font-bold text-ink`}>PC 사양</th>
