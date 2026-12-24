@@ -1,5 +1,5 @@
 // "내 약한 주제" (2026-12-25): 틀린 문제를 필수개념(concepts.ts)의 주제로 세어 많이 틀린 차례로. AI 를 부르지 않는다. 서버에서만.
-//  - 문제 하나는 가장 관련 큰 주제 하나로만 센다. 필수개념에 없는 주제(오답의 약 5%)는 other 로 수만 알린다.
+//  - 문제 하나는 가장 관련 큰 주제 하나로만 센다. 필수개념에 없는 주제(오답의 약 3%)는 other 로 수만 알린다.
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { CONCEPTS, anchorOf } from "@/lib/concepts"
 import { tagOf, type Topic } from "@/lib/concept-tag"
