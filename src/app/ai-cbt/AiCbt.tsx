@@ -6,12 +6,13 @@ import type { AiQuestion, AiRound } from "@/lib/ai-cbt"
 import { withNext } from "@/lib/next-path"
 import { splitQuestion } from "@/lib/question-image"
 import Bars from "@/app/components/Bars"
+import WeakTopics from "@/app/components/WeakTopics"
 import { shortTag } from "@/lib/concept-tag"
 
 
 // "최신 AI 복원문제" 회차 목록(/ai-cbt)과 풀기(/ai-cbt?set=202578).
 // /cbt/start 를 같이 쓰지 않는 까닭: 그 화면의 북마크·오답·신고·풀이는 questions 의 id 로 저장하는데 여기 문제는 다른 표라 번호가 겹친다.
-// 그래서 여기서는 점수·오답을 저장하지 않는다.
+// 그래서 여기서는 점수·오답을 저장하지 않는다(AI 모의고사는 자기 표에 따로 저장: note 로 결과 화면에 붙음).
 // 풀기 화면(Quiz)은 "AI 모의고사"(/ai-mock)도 같이 쓴다. home = 회차 고르기로 돌아갈 주소.
 
 const SECONDS_PER_QUESTION = 60, PASS_SCORE = 60, LAST_MINUTES = 300
@@ -105,9 +106,12 @@ function Round({ set }: { set: string }) {
   return <Quiz key={turn} title={title} questions={data.questions} onAgain={() => { setTurn((n) => n + 1); window.scrollTo({ top: 0 }) }} />
 }
 
-export function Quiz({ title, questions, onAgain, home = "/ai-cbt" }: { title: string; questions: AiQuestion[]; onAgain: () => void; home?: string }) {
+export type Answers = Record<number, Num>   // 자리(0부터) → 고른 번호
+
+/** note = 결과 점수 아래에 붙일 것(AI 모의고사의 저장 알림). */
+export function Quiz({ title, questions, onAgain, home = "/ai-cbt", note }: { title: string; questions: AiQuestion[]; onAgain: () => void; home?: string; note?: (a: Answers) => React.ReactNode }) {
   const [at, setAt] = useState(0)
-  const [answers, setAnswers] = useState<Record<number, Num>>({})   // 자리(0부터) → 고른 번호
+  const [answers, setAnswers] = useState<Answers>({})
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === "instant" ? "instant" : "exam"))
   const [left, setLeft] = useState(questions.length * SECONDS_PER_QUESTION)
   const [submitted, setSubmitted] = useState(false)
@@ -121,7 +125,7 @@ export function Quiz({ title, questions, onAgain, home = "/ai-cbt" }: { title: s
     return () => clearInterval(t)
   }, [timed])
 
-  if (finished) return <Result title={title} questions={questions} answers={answers} timeOver={!submitted} onAgain={onAgain} home={home} />
+  if (finished) return <Result title={title} questions={questions} answers={answers} timeOver={!submitted} onAgain={onAgain} home={home} note={note?.(answers)} />
 
   const q = questions[at], mine = answers[at], open = mode === "instant" && mine !== undefined
   const blank = questions.length - Object.keys(answers).length
@@ -209,8 +213,8 @@ function Explain({ q, right }: { q: AiQuestion; right?: boolean }) {
   )
 }
 
-function Result({ title, questions, answers, timeOver, onAgain, home }: {
-  title: string; questions: AiQuestion[]; answers: Record<number, Num>; timeOver: boolean; onAgain: () => void; home: string
+function Result({ title, questions, answers, timeOver, onAgain, home, note }: {
+  title: string; questions: AiQuestion[]; answers: Answers; timeOver: boolean; onAgain: () => void; home: string; note?: React.ReactNode
 }) {
   const [onlyWrong, setOnlyWrong] = useState(false)
   const right = questions.filter((q, i) => answers[i] === q.answer).length
@@ -223,11 +227,15 @@ function Result({ title, questions, answers, timeOver, onAgain, home }: {
         {timeOver && <p className="mt-1 text-[14px] text-red-700">시간이 다 되어 채점했습니다.</p>}
         <p className="mt-3 text-[34px] font-bold tabular leading-none">{score}점</p>
         <p className="mt-2 text-[15px]"><span className="tabular">{questions.length}문제 가운데 {right}문제</span> 맞음 · {score >= PASS_SCORE ? "합격 기준(60점)을 넘었습니다" : "합격 기준은 60점입니다"}</p>
+        {note}
         <div className="mt-5 flex flex-wrap gap-3">
           <button onClick={onAgain} className={BTN_MAIN}>다시 풀기</button>
           <Link href={home} className={BTN}>회차 고르기</Link>
         </div>
       </section>
+      {Object.keys(answers).length > 0 && right < questions.length && (
+        <WeakTopics title="이번에 많이 틀린 주제" query={`ai=${questions.filter((q, i) => answers[i] !== q.answer).map((q) => q.id).join(",")}`} className={CARD} />
+      )}
       <section>
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-bold">정답과 풀이</h2>

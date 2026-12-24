@@ -2,16 +2,14 @@
 import { checkAdmin, getSessionUser, serviceClient, sessionClient } from "@/lib/supabase-server"
 import { isPublicYear } from "@/lib/public-questions"
 
-// AI 풀이·분석 (로그인한 회원만).
+// 문제 하나의 AI 풀이 (로그인한 회원만). 전체·오답 "AI 분석"은 2026-12-25 사용자 결정으로 없앰.
 // 2026-12-18 보안 정리: 예전에는 로그인 확인이 없고 브라우저가 보낸 문제 글을 그대로 프롬프트에 넣어
 // 누구나 사이트의 Anthropic 키로 아무 질문이나 보낼 수 있었다(+ 그 결과를 아무 문제의 풀이로 저장).
 // 이제 문제 id 만 받아 DB 의 문제 글로 프롬프트를 만들고, 회원마다 횟수를 제한한다.
 // 2026-12-18 사용자: 2019년 이후 문제는 관리자만 → 문제·저장 풀이를 로그인한 사람 권한(세션, DB RLS 적용)으로 읽고, 코드에서도 같은 기준으로 거른다.
 
-const MAX_QUESTIONS = 100
 const LIMIT_WINDOW_MS = 10 * 60 * 1000
 const LIMIT_SINGLE = 30   // 10분에 새 풀이 생성 (저장된 풀이 돌려주기는 세지 않음)
-const LIMIT_ANALYSIS = 5  // 10분에 전체·오답 분석
 
 // 서버 인스턴스 하나 안에서의 횟수 (Vercel 은 인스턴스가 여럿일 수 있어 느슨한 상한)
 const hits = new Map<string, number[]>()
@@ -56,14 +54,14 @@ async function callClaude(prompt: string): Promise<string> {
   return data.content?.[0]?.text || "분석 실패"
 }
 
-const BUSY = { result: "AI 분석 요청이 많습니다. 10분 뒤 다시 시도해주세요." }
+const BUSY = { result: "AI 풀이 요청이 많습니다. 10분 뒤 다시 시도해주세요." }
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser()
   if (!user) return NextResponse.json({ result: "로그인 후 이용할 수 있습니다." }, { status: 401 })
 
   try {
-    const { questions, answers, mode, singleQuestion } = await req.json()
+    const { mode, singleQuestion } = await req.json()
     const db = await sessionClient()
 
     if (mode === "single" && singleQuestion) {
@@ -106,38 +104,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ result: text })
     }
 
-    // 전체·오답 분석: 문제 id 만 믿고 글은 DB 에서 읽는다
-    const list: unknown[] = Array.isArray(questions) ? questions.slice(0, MAX_QUESTIONS) : []
-    const ids = list.map(x => toId((x as { id?: unknown })?.id))
-    const validIds = [...new Set(ids.filter((x): x is number => x !== null))]
-    if (validIds.length === 0) return NextResponse.json({ result: "분석 실패" }, { status: 400 })
-
-    if (overLimit(`a:${user.id}`, LIMIT_ANALYSIS)) return NextResponse.json(BUSY, { status: 429 })
-
-    const { data: rows } = await db.from("questions").select(QUESTION_COLUMNS).in("id", validIds)
-    const byId = new Map((await visibleOnly((rows as Q[] | null) ?? [])).map(r => [r.id, r]))
-    // 화면의 문제 순서(= answers 의 번호)를 지킨다
-    const ordered = ids.map(id => (id ? byId.get(id) : undefined))
-    const picked = ordered.filter((q): q is Q => !!q)
-    const ans = (answers && typeof answers === "object") ? answers as Record<string, unknown> : {}
-    const wrongQs = mode === "wrongOnly"
-      ? picked
-      : ordered.filter((q, i): q is Q => !!q && Number(ans[i]) !== q.answer)
-
-    const prompt = `당신은 전기기능사 자격증 전문 강사입니다.
-[${mode === "wrongOnly" ? "오답 노트 문제" : "전체 문제"}]
-${picked.map((q, i) => `${i + 1}. [${q.subject}] ${q.question_text} (정답: ${q.answer}번)`).join("\n")}
-[오답 문제]
-${wrongQs.length === 0 ? "없음 (모두 정답!)" : wrongQs.map(q => `- [${q.subject}] ${q.question_text}`).join("\n")}
-다음 형식으로 간단히 분석해주세요:
-## 📊 취약 과목 분석
-## 📚 핵심 학습 포인트 3가지
-## 🔑 암기 요령
-## 📅 다음 학습 권장`
-
-    const text = await callClaude(prompt)
-    return NextResponse.json({ result: text })
+    return NextResponse.json({ result: "지원하지 않는 요청입니다" }, { status: 400 })
   } catch {
-    return NextResponse.json({ result: "AI 분석 서비스가 일시적으로 이용 불가합니다. 잠시 후 다시 시도해주세요." }, { status: 500 })
+    return NextResponse.json({ result: "AI 풀이 서비스가 일시적으로 이용 불가합니다. 잠시 후 다시 시도해주세요." }, { status: 500 })
   }
 }

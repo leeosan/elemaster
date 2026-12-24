@@ -13,28 +13,32 @@ export function parseMockSet(raw: string | null): number | null {
   return raw && /^[1-9]\d?$/.test(raw) ? Number(raw) : null
 }
 
-export async function loadMockRounds(db: SupabaseClient, all: boolean): Promise<MockRound[]> {
-  const by = new Map<number, MockRound>(), PAGE = 1000
+/** 회차 목록과, 지금 볼 수 있는 문제 번호. */
+export async function loadMockRounds(db: SupabaseClient, all: boolean): Promise<{ rounds: MockRound[]; ids: Set<number> }> {
+  const by = new Map<number, MockRound>(), ids = new Set<number>(), PAGE = 1000
   for (let from = 0; ; from += PAGE) {
-    let q = db.from("ai_exams_v2").select("set_number, verified").eq("generated_by", TAG)
+    let q = db.from("ai_exams_v2").select("id, set_number, verified").eq("generated_by", TAG)
     if (!all) q = q.eq("verified", true)
     const { data, error } = await q.order("id").range(from, from + PAGE - 1)
     if (error) throw new Error(`회차 읽기: ${error.message}`)
     for (const r of data ?? []) {
       const e = by.get(r.set_number) ?? { set: r.set_number, count: 0, hidden: 0 }
       e.count++
+      ids.add(r.id)
       if (!r.verified) e.hidden++
       by.set(r.set_number, e)
     }
     if ((data ?? []).length < PAGE) break
   }
-  return [...by.values()].sort((a, b) => a.set - b.set)
+  return { rounds: [...by.values()].sort((a, b) => a.set - b.set), ids }
 }
 
-export async function loadMockQuestions(db: SupabaseClient, set: number, all: boolean): Promise<AiQuestion[]> {
+/** 회차 하나(번호) 또는 고른 문제들(id 목록). */
+export async function loadMockQuestions(db: SupabaseClient, which: number | number[], all: boolean): Promise<AiQuestion[]> {
   let q = db.from("ai_exams_v2")
     .select("id, subject, concept_tag, difficulty, question_text, option_1, option_2, option_3, option_4, answer, explanation")
-    .eq("generated_by", TAG).eq("set_number", set)
+    .eq("generated_by", TAG)
+  q = Array.isArray(which) ? q.in("id", which) : q.eq("set_number", which)
   if (!all) q = q.eq("verified", true)
   const { data, error } = await q.order("question_order").order("id")
   if (error) throw new Error(`문제 읽기: ${error.message}`)
