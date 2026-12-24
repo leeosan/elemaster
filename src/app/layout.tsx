@@ -5,10 +5,10 @@ import { SITE_URL } from "@/lib/seo"
 
 // canonical·제목·설명문은 페이지마다 pageMeta(src/lib/seo.ts)로 낸다. 여기에는 canonical 을 두지 않는다(하위 페이지가 물려받음).
 // 소유 확인 태그: 구글은 지금 서치콘솔 확인에 쓰는 값을 늘 남기고 GOOGLE_SITE_VERIFICATION 이 있으면 더한다.
-// 네이버는 Vercel 환경변수 NAVER_SITE_VERIFICATION 에 content 값만 넣고 다시 배포하면 나온다(없으면 태그 없음).
+// 네이버는 서치어드바이저에서 받은 값(2026-12-24 lee). 다시 받으면 여기를 바꾸거나 환경변수 NAVER_SITE_VERIFICATION 에 넣는다.
 const GOOGLE_VERIFICATION = "46UUNj9fKGMb85ADvnrR4RqBkQmIeJ2x6Z969zCfM88"
 const googleExtra = process.env.GOOGLE_SITE_VERIFICATION?.trim()
-const naver = process.env.NAVER_SITE_VERIFICATION?.trim()
+const naver = process.env.NAVER_SITE_VERIFICATION?.trim() || "e867a5397c8ac4447325d1388cca9bf66e6001b7"
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   creator: "EleMaster",
   verification: {
     google: googleExtra && googleExtra !== GOOGLE_VERIFICATION ? [GOOGLE_VERIFICATION, googleExtra] : GOOGLE_VERIFICATION,
-    ...(naver ? { other: { "naver-site-verification": naver } } : {}),
+    other: { "naver-site-verification": naver },
   },
 }
 
