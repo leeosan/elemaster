@@ -16,6 +16,10 @@ const BUILD_DATE = "2026-12-24"
 const BUILD_MB = 13
 const PAGE_DIR = "build124"
 const SRC = `/simulator/${PAGE_DIR}/index.html`
+const PC_SPEC: [string, string, string, string, string][] = [
+  ["권장", "10·11", "최근 5년 안의 i5·라이젠 5급", "16GB", "Intel Iris Xe급 이상"],
+  ["최소", "10", "4코어", "8GB", "내장 그래픽 (화면이 느릴 수 있습니다)"],
+]
 const STEPS = ["제어판 스케치", "넘버링", "소켓 배선", "배관", "외부 기구 결선", "본체 결합", "시운전·채점"]
 
 const noSubscribe = () => () => {}
@@ -47,6 +51,7 @@ export default function SimulatorPage() {
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const [diag, setDiag] = useState<Diag[] | null>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     createClient().auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null))
@@ -59,6 +64,9 @@ export default function SimulatorPage() {
     if (new URLSearchParams(window.location.search).has("diag")) runDiag().then(setDiag)
     return () => window.removeEventListener("message", onMsg)
   }, [])
+
+  // 열면 칸이 커진다(아래 className): 위에 PC 사양·XG5000 칸이 있어 화면 가운데로 옮겨 준다
+  useEffect(() => { if (started) boxRef.current?.scrollIntoView({ block: "center" }) }, [started])
 
   const fullscreen = () => { frameRef.current?.requestFullscreen?.().catch(() => {}) }
 
@@ -86,70 +94,101 @@ export default function SimulatorPage() {
         </p>
         <p className="mt-2 text-[14px] text-muted tabular">회원 전용 · PC 크롬·엣지 권장 · 처음 열 때 약 {BUILD_MB}MB 를 받습니다 · 휴대폰·태블릿은 지원하지 않습니다</p>
 
-        {mobile && (
-          <div className="mt-4 border border-rust bg-paper px-4 py-3 text-[14px] rounded">
-            휴대폰·태블릿에서는 화면이 작고 마우스 조작이 맞지 않아 제대로 쓰기 어렵습니다. PC 에서 열어 주세요.
+        {/* 열기 전에는 시뮬레이터 칸을 낮게 두어 [시뮬레이터 열기]·[로그인] 이 첫 화면에 보이게 한다. 좁은 화면(휴대폰)에서는 PC 사양·XG5000 칸을 그 아래로 보낸다. */}
+        <div className="flex flex-col">
+          <div className="order-last md:order-none">
+            <PcSpec />
+            <Xg5000Guide member={userId === undefined ? undefined : userId !== null} />
           </div>
-        )}
 
-        {diag && (
-          <div className="mt-4 border border-line bg-paper px-4 py-3 text-[13px] rounded font-mono">
-            <p className="font-sans font-semibold mb-1">헤더 확인 (?diag)</p>
-            {diag.map(d => <p key={d.file} className={d.ok ? "text-green-800" : "text-red-700"}>{d.ok ? "맞음" : "다름"} · {d.file} · {d.line}</p>)}
-          </div>
-        )}
-
-        <div className="mt-5 relative w-full aspect-[16/10] max-h-[78vh] bg-wood rounded overflow-hidden border border-wood">
-          {userId === undefined ? (
-            <div className="absolute inset-0 flex items-center justify-center text-onwood/80 text-[14px]">로그인 확인 중…</div>
-          ) : userId === null ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-onwood">
-              <p className="text-[20px] font-bold">회원만 이용할 수 있습니다</p>
-              <p className="text-[14px] text-onwood/80">로그인하면 이 화면으로 돌아와 바로 열 수 있습니다. 회원가입은 무료입니다.</p>
-              <div className="mt-1 flex flex-wrap justify-center gap-3">
-                <Link href={withNext("/login", "/simulator")} className="bg-amp text-ink font-bold text-[16px] px-6 py-2.5 rounded hover:brightness-105">로그인</Link>
-                <Link href={withNext("/signup", "/simulator")} className="bg-paper text-ink font-bold text-[16px] px-6 py-2.5 rounded hover:bg-white">회원가입</Link>
-              </div>
-            </div>
-          ) : started ? (
-            <iframe
-              ref={frameRef}
-              src={SRC}
-              title={`ElecMasterSim ${BUILD} 데모`}
-              className="absolute inset-0 w-full h-full"
-              allow="fullscreen"
-              allowFullScreen
-            />
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-onwood">
-              <button onClick={() => setStarted(true)}
-                className="bg-amp text-ink font-bold text-[17px] px-6 py-3 rounded hover:brightness-105">
-                시뮬레이터 열기
-              </button>
-              <span className="text-[13px] text-onwood/80 tabular">약 {BUILD_MB}MB · 누르면 받기 시작합니다</span>
+          {mobile && (
+            <div className="mt-4 border border-rust bg-paper px-4 py-3 text-[14px] rounded">
+              휴대폰·태블릿에서는 화면이 작고 마우스 조작이 맞지 않아 제대로 쓰기 어렵습니다. PC 에서 열어 주세요.
             </div>
           )}
+
+          {diag && (
+            <div className="mt-4 border border-line bg-paper px-4 py-3 text-[13px] rounded font-mono">
+              <p className="font-sans font-semibold mb-1">헤더 확인 (?diag)</p>
+              {diag.map(d => <p key={d.file} className={d.ok ? "text-green-800" : "text-red-700"}>{d.ok ? "맞음" : "다름"} · {d.file} · {d.line}</p>)}
+            </div>
+          )}
+
+          <div ref={boxRef} className={`mt-5 relative w-full bg-wood rounded overflow-hidden border border-wood ${started ? "aspect-[16/10] max-h-[78vh]" : "min-h-[130px] flex flex-col items-center justify-center gap-2.5 px-6 py-4 text-center text-onwood"}`}>
+            {userId === undefined ? (
+              <p className="text-onwood/80 text-[14px]">로그인 확인 중…</p>
+            ) : userId === null ? (
+              <>
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
+                  <p className="text-[20px] font-bold">회원만 이용할 수 있습니다</p>
+                  <div className="flex gap-3">
+                    <Link href={withNext("/login", "/simulator")} className="bg-amp text-ink font-bold text-[16px] px-6 py-2.5 rounded hover:brightness-105">로그인</Link>
+                    <Link href={withNext("/signup", "/simulator")} className="bg-paper text-ink font-bold text-[16px] px-6 py-2.5 rounded hover:bg-white">회원가입</Link>
+                  </div>
+                </div>
+                <p className="text-[14px] text-onwood/80">로그인하면 이 화면으로 돌아와 바로 열 수 있습니다. 회원가입은 무료입니다.</p>
+              </>
+            ) : started ? (
+              <iframe
+                ref={frameRef}
+                src={SRC}
+                title={`ElecMasterSim ${BUILD} 데모`}
+                className="absolute inset-0 w-full h-full"
+                allow="fullscreen"
+                allowFullScreen
+              />
+            ) : (
+              <>
+                <button onClick={() => setStarted(true)}
+                  className="bg-amp text-ink font-bold text-[17px] px-6 py-3 rounded hover:brightness-105">
+                  시뮬레이터 열기
+                </button>
+                <span className="text-[13px] text-onwood/80 tabular">약 {BUILD_MB}MB · 누르면 받기 시작합니다</span>
+              </>
+            )}
+          </div>
+
+          {userId && <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
+            <button onClick={fullscreen} disabled={!started}
+              className="px-3 py-1.5 rounded border border-wood text-ink bg-paper disabled:opacity-40">
+              전체 화면
+            </button>
+            <span className="text-muted">
+              {!started ? "열기를 누르면 시작합니다." : loadError ? `열지 못함: ${loadError}` : ready ? "준비됨. 판넬을 한 번 누른 뒤 단축키를 쓸 수 있습니다." : "받는 중…"}
+            </span>
+          </div>}
         </div>
 
-        {userId && <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
-          <button onClick={fullscreen} disabled={!started}
-            className="px-3 py-1.5 rounded border border-wood text-ink bg-paper disabled:opacity-40">
-            전체 화면
-          </button>
-          <span className="text-muted">
-            {!started ? "열기를 누르면 시작합니다." : loadError ? `열지 못함: ${loadError}` : ready ? "준비됨. 판넬을 한 번 누른 뒤 단축키를 쓸 수 있습니다." : "받는 중…"}
-          </span>
-        </div>}
-
         {userId && <Feedback userId={userId} started={started} />}
-
-        {userId && <Xg5000Guide />}
 
         <section className="mt-10 border-t border-line pt-5 text-[14px] text-muted leading-relaxed">
           <p>공개문제 1번 완료 후 2~10번 추가 예정입니다.</p>
         </section>
       </div>
     </main>
+  )
+}
+
+function PcSpec() {
+  const cell = "border border-line px-1.5 sm:px-2.5 py-0.5 text-left"
+  const short = `${cell} whitespace-nowrap`
+  return (
+    <table className="mt-4 text-[14px] border-collapse tabular break-keep">
+      <thead>
+        <tr className="text-muted">
+          <th className={`${short} font-bold text-ink`}>PC 사양</th>
+          {["Windows", "CPU", "메모리", "그래픽"].map(h => <th key={h} className={`${short} font-semibold`}>{h}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {PC_SPEC.map(([name, ...rest]) => (
+          <tr key={name}>
+            <th className={`${short} font-semibold`}>{name}</th>
+            {rest.map((v, i) => <td key={v} className={i % 2 ? cell : short}>{v}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
