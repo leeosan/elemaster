@@ -8,6 +8,7 @@ import { createClient } from "@supabase/supabase-js"
 //  - 여기서는 세션을 갱신하지 않는다(갱신 토큰을 돌리면 브라우저 쪽과 어긋남). 만료된 토큰이면 막고,
 //    /simulator 페이지의 브라우저 클라이언트가 세션을 갱신한 뒤 다시 열게 된다(시뮬레이터 칸은 페이지에서 로그인을 확인한 뒤에만 그려짐).
 //  - 막을 때: index.html(또는 폴더 주소) = /simulator 로 보냄, 나머지 파일 = 401.
+// XG5000 연동 프로그램(public/simulator/xgtbridge/*.zip)도 로그인한 회원만 받는다(2026-12-24 사용자: 비회원에게는 "로그인하면 받을 수 있습니다").
 // 다른 경로는 이 함수를 거치지 않는다(아래 matcher).
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -69,5 +70,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/simulator/:build(build\\d+)", "/simulator/:build(build\\d+)/:path*"],
+  matcher: ["/simulator/:build(build\\d+)", "/simulator/:build(build\\d+)/:path*", "/simulator/xgtbridge/:path*"],
 }
