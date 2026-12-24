@@ -4,6 +4,7 @@ import { pageMeta } from "@/lib/seo"
 import { CONCEPTS, anchorOf, type Block } from "@/lib/concepts"
 import Bars from "@/app/components/Bars"
 import LevelTag from "../LevelTag"
+import ConceptFigure from "../figures"
 
 // 과목 하나의 필수개념. 주제마다 "이 주제 문제 풀기" = 빈출 퀴즈를 그 주제로(/quiz?topics=).
 export const dynamicParams = false
@@ -39,7 +40,9 @@ export default async function ConceptSubjectPage({ params }: Props) {
         {s.topics.map((t, i) => (
           <article key={t.name} id={anchorOf(i)} className="scroll-mt-20 bg-paper border border-line rounded p-5 text-[16px] leading-[1.75] break-words">
             <h2 className="flex items-center gap-2 text-[20px] font-bold leading-snug">{t.name}<LevelTag level={t.level} /></h2>
-            {t.blocks.map((b, n) => <Piece key={n} b={b} />)}
+            {t.blocks[0].k === "text" && <Piece b={t.blocks[0]} />}
+            <ConceptFigure name={t.name} />
+            {t.blocks.slice(t.blocks[0].k === "text" ? 1 : 0).map((b, n) => <Piece key={n} b={b} />)}
             <Link href={`/quiz?topics=${t.tags.join(",")}`} className="mt-4 inline-block px-4 py-2 rounded border border-wood font-semibold text-[15px] hover:bg-board">이 주제 문제 풀기</Link>
           </article>
         ))}
