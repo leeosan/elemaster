@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase"
 import { useRouter } from "next/navigation"
 import { RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import Bars from "@/app/components/Bars"
+import MockCard from "./MockCard"
 
 export default function MyPage() {
   const [user, setUser] = useState<any>(null)
@@ -203,6 +204,8 @@ export default function MyPage() {
             </div>
           </div>
         )}
+
+        <MockCard />
 
         {/* 탭 */}
         <div className="flex gap-2 mb-4">
