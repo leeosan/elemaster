@@ -5,6 +5,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-24)
+- **XG5000 중계 0.2.0(스위치 입력 = P0000~) = 가지 `sim-xgt020`, 미리보기까지, 운영 미배포**(2026-12-24, 아래 "XG5000 중계 0.2.0" 절): 코드 커밋 `39f9311` 하나(운영 `d6d33ae` 바로 위). 사용자 승인 뒤 `git push origin 39f9311:main`.
 - **운영(main) = `d6d33ae` = 시뮬레이터 build126(XG5000 연동 베타)**(2026-12-24 06:22 운영 배포, 사용자 승인 → Claude 가 `git push origin d6d33ae:main`, 빨리감기 `41642b8..d6d33ae`, 코드 커밋 둘만). 아래 "시뮬레이터 build126 + XG5000 연동" 절.
   되돌리기 = Vercel Instant Rollback 으로 `41642b8` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 두 커밋 `git revert` 후 푸시.
   기록 커밋은 가지 `sim-build126` 에만. 사용자가 운영에서 로그인해 확인하면 main 에 합치고(같은 내용으로 다시 배포됨) 가지를 지운다.
@@ -29,6 +30,15 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   되돌리기 = Vercel Instant Rollback 으로 `7c9d47a` 배포(자료 관리 탭만 빠짐, DB 그대로).
 - **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only` → 운영 배포 14:15**(사용자 "운영올려" → 사용자가 직접 `git push origin sim-members-only:main` = `c40fb23..7455132`). 되돌리기 = Vercel Instant Rollback 으로 `c40fb23` 배포.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
+
+## XG5000 중계 0.2.0: 스위치 입력을 P0000~ 으로 바로 (2026-12-24, 가지 `sim-xgt020` = 운영 `d6d33ae` + `39f9311`, 운영 미배포)
+- 사용자: "스위치(일레마스터)입력이 P0~PF이다. M영역은 보조고 스위치 입력을 우선해야한다." → 0.1.0 은 스위치를 M0100~ 으로 보내 래더의 P 접점이 안 움직였음. 0.2.0 은 XG-SIM 의 입력 단자(OPC-UA 127.0.0.1:4840)에 써서 P0000~P000B 로 바로 들어감.
+  시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 170절.
+- 바꾼 것 `39f9311`: `src/app/simulator/Xg5000Guide.tsx`(버전 0.2.0·54KB, 래더 입력 P0000~, 주소 표·예제 래더, "0.1.0 을 받은 분", 안 될 때 두 줄, 안전 글) · 새 파일 `public/simulator/xgtbridge/XgtBridge-0.2.0.zip`(54,055 B, sha256 `1f5c52ff…`). 0.1.0 zip 은 남김(같은 주소에 덮어쓰지 않음).
+  Unity 빌드·틀·환경변수·DB·헤더 변경 없음. 앱 build126 과 메시지 형식이 같아 그대로 맞음(이 저장소의 틀 + build126 을 헤드리스 엣지로 열어 새 중계와 왕복 통과).
+- 확인: `tsc` 0 · lint 0 · `next build` 통과 · 로컬 `next start`(127.0.0.1:3110): 페이지 5개 200·`build126/Build/*`·도면 401·틀 307·두 zip 200(새 zip 해시 = 만든 것)·로그인 없이 안내 칸 안 보임 · 안내 칸을 1140·390px 폭으로 찍어 봄(임시 페이지는 지움).
+- **미리보기** https://elemaster-o01ax4jek-leeosans-projects.vercel.app (09:41 성공, Vercel 로그인 보호).
+- 다음: 사용자 승인 → `git push origin 39f9311:main` → 로그인 없이 확인(안내 칸은 로그인한 회원에게만 보임) → 기록 커밋(이 가지)은 B126 확인 뒤 main 에 합침.
 
 ## 시뮬레이터 build126 + XG5000 연동 안내·중계 프로그램 내려받기 (2026-12-24, 운영 `d6d33ae`, 기록은 가지 `sim-build126`, 다른 계정 세션)
 - 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 168절, 설계 `Docs/design/xg5000.md`, 중계 `Tools/XgtBridge/README.md`.
