@@ -5,10 +5,11 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-24)
-- **미리보기까지 됨, 운영 배포는 사용자 승인 기다림: 가지 `sim-build127` = `b190464`** = 시뮬레이터 build128(⑦ [PLC 연결] 버튼, 창이 가려져도 XG5000 연결 유지) + `/simulator` 소개 화면(PC 사양 표, XG5000 칸 옮김). 아래 "시뮬레이터 build128 + 소개 화면" 절.
-  승인 뒤: `git fetch` → main 이 더 바뀌었으면 가지에 합침(충돌이면 보고) → `git push origin b190464:main`(합쳤으면 그 커밋).
-- 지금 운영(main) = `098d072`(검색 노출 수정·`/silgi-guide`·네이버 소유 확인 태그, 시뮬레이터는 build126 그대로). 아래 줄은 그 전 기록.
-- **운영(main) = `0069591` = 시뮬레이터 build126 + XG5000 중계 0.2.0(스위치 입력 = P0000~)**(2026-12-24 10:14 운영 배포, 사용자 승인 → Claude 가 `git push origin 0069591…:main`, 빨리감기 `d6d33ae..0069591`, 코드 커밋 둘만). 아래 "XG5000 중계 0.2.0" 절.
+- **운영(main) = `b190464` = 시뮬레이터 build128(⑦ [PLC 연결] 버튼, 창이 가려져도 XG5000 연결 유지) + `/simulator` 소개 화면(PC 사양 표, XG5000 칸 옮김, 연동 프로그램은 회원만)**(2026-12-24 18:58 운영 배포, 사용자 "좋다 진행" → Claude 가 `git push origin b190464…:main`, 빨리감기 `098d072..b190464`). 아래 "시뮬레이터 build128 + 소개 화면" 절.
+  되돌리기 = Vercel Instant Rollback 으로 `098d072` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert b190464 8090e91 eb2a4de` 후 푸시(build126 파일도 돌아옴).
+  기록 커밋은 가지 `sim-build126` 에만(운영 코드를 합쳐 둠). 사용자가 운영에서 로그인해 확인하면 main 에 합치고 가지 `sim-build126`·`sim-build127`·`sim-xgt020` 을 지운다.
+- 그 전 운영: `098d072`(검색 노출 수정·`/silgi-guide`·네이버 소유 확인 태그, 시뮬레이터 build126).
+- 그 전 운영: `0069591` = 시뮬레이터 build126 + XG5000 중계 0.2.0(스위치 입력 = P0000~)(2026-12-24 10:14 운영 배포, 사용자 승인 → Claude 가 `git push origin 0069591…:main`, 빨리감기 `d6d33ae..0069591`, 코드 커밋 둘만). 아래 "XG5000 중계 0.2.0" 절.
   되돌리기 = Vercel Instant Rollback 으로 `d6d33ae` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert 0069591 39f9311` 후 푸시(안내가 0.1.0·M0100~ 으로 돌아감).
   기록 커밋은 가지 `sim-build126` 에만(운영 코드를 합쳐 둠). 사용자가 운영에서 로그인해 확인하면 main 에 합치고(같은 내용으로 다시 배포됨) 가지 `sim-build126`·`sim-xgt020` 을 지운다.
 - 그 전 운영: `d6d33ae` = 시뮬레이터 build126(XG5000 연동 베타)(2026-12-24 06:22 운영 배포, 사용자 승인 → Claude 가 `git push origin d6d33ae:main`, 빨리감기 `41642b8..d6d33ae`, 코드 커밋 둘만). 아래 "시뮬레이터 build126 + XG5000 연동" 절.
@@ -35,7 +36,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only` → 운영 배포 14:15**(사용자 "운영올려" → 사용자가 직접 `git push origin sim-members-only:main` = `c40fb23..7455132`). 되돌리기 = Vercel Instant Rollback 으로 `c40fb23` 배포.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
 
-## 시뮬레이터 build128 + 소개 화면 (2026-12-24, 가지 `sim-build127`, 운영 미배포)
+## 시뮬레이터 build128 + 소개 화면 (2026-12-24, 운영 `b190464`, 기록은 가지 `sim-build126`)
 - 사용자(11:35·13:29): 브라우저가 가려져도 XG5000 연결 유지 + [PLC 연결] 버튼을 담은 새 빌드, 소개 화면에 PC 사양 표와 XG5000 칸, 미리보기까지만. 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 173절.
 - 커밋: `eb2a4de` 안내 글([PLC 연결]·버튼 색과 글의 뜻) → `f948517` main `098d072` 합침(충돌 없음) → `8090e91` 소개 화면 → `b190464` build128. build127 은 시험에서 한 번 끊겨 올리지 않음(가지 이름만 남음).
 - `8090e91`: "PC 크롬·엣지 권장" 줄 아래 = PC 사양 표(권장·최소) + [XG5000 과 연결하려면 (선택)](전에는 화면 아래쪽에 있던 칸을 옮김, 한 군데만). 접는 칸 다섯(Windows 경고창·버튼 색·연결이 안 될 때·주소·0.1.0 쓰던 분).
@@ -44,7 +45,9 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - `b190464`: Unity 파일만 `public/simulator/build128/Build/`(빌드와 해시 같음), 틀 주소 `/simulator/build124/` 그대로(회원 저장), `build126/Build` 지움, 번호 세 곳(`page.tsx` 둘·틀 `index.html`), 안내에 "가려진 동안 탭의 스피커 표시는 정상".
 - 확인: tsc 0·eslint 0·`next build` 통과·로컬에서 zip 과 wasm 401(로그인 없이)·사이트 파일로 앱을 열어 가짜 PLC 왕복 통과·[PLC 연결] 버튼으로 끊기와 다시 연결.
 - **미리보기** https://elemaster-nmke5q14l-leeosans-projects.vercel.app (18:26 성공, Vercel 로그인 보호). 미리보기 주소에서는 XG5000 연결이 안 됨(중계가 https://elemaster.kr·http://localhost:8765 만 받음).
-- 되돌리기(운영에 올린 뒤) = Vercel Instant Rollback 으로 `098d072` 배포.
+- **운영 배포(2026-12-24)**: 올리기 전 origin/main = `098d072` 그대로, 운영과 다른 파일 12개(위 것뿐, 문서 0). 18:57:37 푸시(강제 아님) → 18:58:48 Vercel Production 성공(배포 주소 elemaster-62dkrdr03-leeosans-projects.vercel.app).
+  로그인 없이 올리기 전과 같은 항목을 다시 봄 = 달라진 것은 번호 build128·소개 화면의 두 칸·연동 프로그램 zip 200 → 401 뿐. 페이지 9개·robots.txt·sitemap.xml 200, `/silgi` 308, 빌드 파일·도면 401, 틀 307, `/api/admin/users` 403, `/simulator` 제목·설명문·canonical·단계별 설명 그대로.
+  창 크기 세 가지로 봄: [로그인] 이 첫 화면 안, 가로 넘침 0, 콘솔 오류 0. **남은 것 = 사용자가 로그인해 build128·예전 저장·실제 XG5000 연결 확인**(`D:\Unity\ElecMasterSim` NOW.md B128).
 
 ## XG5000 중계 0.2.0: 스위치 입력을 P0000~ 으로 바로 (2026-12-24, 운영 `0069591`, 기록은 가지 `sim-build126`)
 - 사용자: "스위치(일레마스터)입력이 P0~PF이다. M영역은 보조고 스위치 입력을 우선해야한다." → 0.1.0 은 스위치를 M0100~ 으로 보내 래더의 P 접점이 안 움직였음. 0.2.0 은 XG-SIM 의 입력 단자(OPC-UA 127.0.0.1:4840)에 써서 P0000~P000B 로 바로 들어감.
