@@ -2,6 +2,13 @@
 import { anonClient } from "@/lib/supabase-server"
 import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
+import { pageMeta } from "@/lib/seo"
+
+export const metadata = pageMeta({
+  path: "/",
+  title: "전기기능장 필기 CBT·실기 3D 배선 시뮬레이터 | EleMaster",
+  description: "전기기능장 필기 기출(2006~2018) CBT 와 해설, 실기 공개문제를 단계별로 연습하는 3D 배선 시뮬레이터, 실기 안내와 시험 일정.",
+})
 
 // 첫 화면 (2026-12-18 디자인 B). 문제 수·연도는 DB 에서 읽어 6시간마다 새로 만든다(없는 종목은 "준비 중").
 // 공개 문제(PUBLIC_MAX_YEAR 까지)만 센다: 2019년 이후는 관리자 전용(2026-12-18 사용자).
@@ -136,6 +143,10 @@ export default async function Home() {
             <span className="mt-auto pt-3 text-[14px] text-rust font-semibold">안내 보기 →</span>
           </Link>
         </div>
+        <p className="mt-4 text-[15px] leading-relaxed">
+          처음 준비한다면 <Link href="/silgi-guide" className="text-rust font-semibold underline underline-offset-2">전기기능장 실기 안내</Link>에서
+          시험 구성·준비물·단계별 연습법을 먼저 보고, <Link href="/simulator" className="text-rust font-semibold underline underline-offset-2">전기기능장 실기 시뮬레이터</Link>로 넘어가세요.
+        </p>
       </Section>
 
       <Section no="03" title="공부 도구">

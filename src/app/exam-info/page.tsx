@@ -1,5 +1,13 @@
 import { Fragment } from "react"
 import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
+import { pageMeta } from "@/lib/seo"
+import SilgiLinks from "@/app/components/SilgiLinks"
+
+export const metadata = pageMeta({
+  path: "/exam-info",
+  title: `${EXAM_YEAR}년 전기기능장 시험 일정·준비물 | EleMaster`,
+  description: `${EXAM_YEAR}년 전기기능장 필기·실기 원서접수, 시험일, 합격발표 일정과 준비물 안내.`,
+})
 
 export default function ExamInfoPage() {
   return (
@@ -144,6 +152,8 @@ export default function ExamInfoPage() {
             </div>
           </div>
         </div>
+
+        <SilgiLinks className="mb-5" />
 
         <div className="text-center text-xs text-gray-400 pb-4">
           ※ 정확한 일정은 Q-Net(www.q-net.or.kr)에서 반드시 확인하세요
