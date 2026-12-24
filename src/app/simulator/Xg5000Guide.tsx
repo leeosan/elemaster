@@ -43,8 +43,8 @@ export default function Xg5000Guide({ member }: { member: boolean | undefined })
   return (
     <section id="xg5000" aria-labelledby="xg5000-title" className="mt-3 text-[14px]">
       <div className="flex flex-wrap items-baseline gap-x-2.5">
-        <h2 id="xg5000-title" className="text-[15px] font-bold">XG5000 과 연결하려면 (선택)</h2>
-        <p className="text-muted">내 래더로 PLC 를 돌려 볼 때만 필요합니다. 배선 연습만 하면 받지 않아도 됩니다.</p>
+        <h2 id="xg5000-title" className="text-[15px] font-bold">PLC 연결 가능 · XG5000 시뮬레이터 (선택)</h2>
+        <p className="text-muted">직접 짠 래더로 PLC 를 돌려 볼 수 있습니다. 배선 연습만 하면 받지 않아도 됩니다.</p>
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         {member ? (
