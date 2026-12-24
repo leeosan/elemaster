@@ -88,9 +88,10 @@ export default function SimulatorPage() {
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-[15px] leading-relaxed max-w-3xl">
-          공개문제를 위 순서대로 단계마다 연습하는 시뮬레이터입니다. 아직 만드는 중인 <b>데모</b>라 화면·기능이 바뀌거나 멈출 수 있고,
-          저장한 연습이 다음 판에서 열리지 않을 수 있습니다. 써 보시고 아래 [의견 보내기]로 알려 주세요.
+        {/* PC 창에서 두 줄 안: 한 줄 늘면 1280x593 창에서 [시뮬레이터 열기] 가 첫 화면 밖으로 밀린다(2026-12-25 재 봄). */}
+        <p className="mt-3 text-[15px] leading-relaxed">
+          공개문제 1~10번을 위 순서대로 단계마다 연습하는 시뮬레이터입니다. <b>PLC 연결도 됩니다</b>: 내 PC 의 XG5000 시뮬레이터와 이어 직접 짠 래더로 돌려 봅니다.
+          아직 만드는 중인 <b>데모</b>라 화면·기능이 바뀌거나 멈출 수 있고, 저장한 연습이 다음 판에서 열리지 않을 수 있습니다. 써 보시고 아래 [의견 보내기]로 알려 주세요.
         </p>
         <p className="mt-2 text-[14px] text-muted tabular">회원 전용 · PC 크롬·엣지 권장 · 처음 열 때 약 {BUILD_MB}MB 를 받습니다 · 휴대폰·태블릿은 지원하지 않습니다</p>
 
@@ -162,7 +163,7 @@ export default function SimulatorPage() {
         {userId && <Feedback userId={userId} started={started} />}
 
         <section className="mt-10 border-t border-line pt-5 text-[14px] text-muted leading-relaxed">
-          <p>공개문제 1~10번을 모두 연습할 수 있습니다. PLC 는 입출력 결선까지 채점하고, PLC 프로그램의 동작은 채점하지 않습니다.</p>
+          <p>공개문제 1~10번을 모두 연습할 수 있고, ⑦ 시운전에서 XG5000 시뮬레이터와 PLC 연결이 됩니다(실물 PLC 에는 연결하지 않습니다). 채점은 PLC 입출력 결선까지 하고, PLC 프로그램의 동작은 채점하지 않습니다.</p>
         </section>
       </div>
     </main>
