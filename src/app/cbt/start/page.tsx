@@ -5,6 +5,7 @@ import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import { loadRandomExam } from "@/lib/random-exam"
 import { loadWrongReview } from "@/lib/wrong-review"
+import WeakTopics from "@/app/components/WeakTopics"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
 import Bars from "@/app/components/Bars"
@@ -489,6 +490,9 @@ function CBTStartInner() {
               <button onClick={() => router.back()} className="flex-1 py-3 bg-white border border-gray-300 text-gray-600 rounded-lg font-semibold hover:bg-gray-50">목록으로</button>
             </div>
           </div>
+          {Object.keys(answers).length > 0 && correct < total && (
+            <WeakTopics title="이번에 많이 틀린 주제" query={`past=${questions.filter((q, i) => answers[i] !== q.answer).map(q => q.id).join(",")}`} className="bg-white rounded-2xl shadow mb-6" />
+          )}
           <div className="bg-white rounded-2xl shadow overflow-hidden">
             <div className="px-6 py-4 border-b"><h2 className="font-bold text-gray-800">문제별 정답 확인</h2></div>
             <div className="divide-y">

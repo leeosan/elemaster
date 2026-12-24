@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import Bars from "@/app/components/Bars"
 import MockCard from "./MockCard"
+import WeakTopics from "@/app/components/WeakTopics"
 
 export default function MyPage() {
   const [user, setUser] = useState<any>(null)
@@ -152,6 +153,8 @@ export default function MyPage() {
             )}
           </div>
         </div>
+
+        <WeakTopics title="내 약한 주제" note="과년도와 AI 모의고사에서 틀린 문제를 주제별로 셌습니다. 위에서부터 공부하세요." className="bg-white rounded-xl shadow mb-6" />
 
         {/* 과목별 오답 현황 */}
         {Object.keys(stats.subjects).length > 0 && (
