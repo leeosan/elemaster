@@ -12,19 +12,20 @@ import { shortTag } from "@/lib/concept-tag"
 // "최신 AI 복원문제" 회차 목록(/ai-cbt)과 풀기(/ai-cbt?set=202578).
 // /cbt/start 를 같이 쓰지 않는 까닭: 그 화면의 북마크·오답·신고·풀이는 questions 의 id 로 저장하는데 여기 문제는 다른 표라 번호가 겹친다.
 // 그래서 여기서는 점수·오답을 저장하지 않는다.
+// 풀기 화면(Quiz)은 "AI 모의고사"(/ai-mock)도 같이 쓴다. home = 회차 고르기로 돌아갈 주소.
 
 const SECONDS_PER_QUESTION = 60, PASS_SCORE = 60, LAST_MINUTES = 300
 const NUMS = [1, 2, 3, 4] as const
 type Num = (typeof NUMS)[number]
 type Mode = "exam" | "instant"
 const MODE_KEY = "cbt_mode"   // /cbt/start 와 같은 값: 고른 모드가 이어짐
-const CARD = "bg-paper border border-line rounded"
-const BTN = "px-4 py-2.5 rounded border border-wood text-ink font-semibold hover:bg-board disabled:opacity-40"
+export const CARD = "bg-paper border border-line rounded"
+export const BTN = "px-4 py-2.5 rounded border border-wood text-ink font-semibold hover:bg-board disabled:opacity-40"
 const BTN_MAIN = "px-4 py-2.5 rounded bg-wood text-onwood font-semibold hover:brightness-125 disabled:opacity-40"
 const option = (q: AiQuestion, n: Num) => q[`option_${n}`]
 
-/** /api/ai-cbt 읽기. 로그인이 풀렸으면 로그인으로 보내고 돌아온다. */
-function useLoad<T>(path: string, back: string) {
+/** 서버 경로 읽기(/api/ai-cbt, /api/ai-mock). 로그인이 풀렸으면 로그인으로 보내고 돌아온다. */
+export function useLoad<T>(path: string, back: string) {
   const router = useRouter()
   const [data, setData] = useState<T | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -49,7 +50,7 @@ export default function AiCbt() {
   return set ? <Round key={set} set={set} /> : <RoundList />
 }
 
-function Status({ err, onRetry }: { err: string | null; onRetry: () => void }) {
+export function Status({ err, onRetry }: { err: string | null; onRetry: () => void }) {
   if (!err) return <p className="py-20 text-center text-muted">불러오는 중...</p>
   return (
     <div role="alert" className="py-16 text-center">
@@ -104,7 +105,7 @@ function Round({ set }: { set: string }) {
   return <Quiz key={turn} title={title} questions={data.questions} onAgain={() => { setTurn((n) => n + 1); window.scrollTo({ top: 0 }) }} />
 }
 
-function Quiz({ title, questions, onAgain }: { title: string; questions: AiQuestion[]; onAgain: () => void }) {
+export function Quiz({ title, questions, onAgain, home = "/ai-cbt" }: { title: string; questions: AiQuestion[]; onAgain: () => void; home?: string }) {
   const [at, setAt] = useState(0)
   const [answers, setAnswers] = useState<Record<number, Num>>({})   // 자리(0부터) → 고른 번호
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === "instant" ? "instant" : "exam"))
@@ -120,7 +121,7 @@ function Quiz({ title, questions, onAgain }: { title: string; questions: AiQuest
     return () => clearInterval(t)
   }, [timed])
 
-  if (finished) return <Result title={title} questions={questions} answers={answers} timeOver={!submitted} onAgain={onAgain} />
+  if (finished) return <Result title={title} questions={questions} answers={answers} timeOver={!submitted} onAgain={onAgain} home={home} />
 
   const q = questions[at], mine = answers[at], open = mode === "instant" && mine !== undefined
   const blank = questions.length - Object.keys(answers).length
@@ -132,7 +133,7 @@ function Quiz({ title, questions, onAgain }: { title: string; questions: AiQuest
     <main className="max-w-5xl mx-auto px-4 py-6 grid lg:grid-cols-[1fr_16rem] gap-6 items-start">
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link href="/ai-cbt" className="text-[14px] text-rust underline">회차 고르기</Link>
+          <Link href={home} className="text-[14px] text-rust underline">회차 고르기</Link>
           <h1 className="font-bold tabular">{title}</h1>
           <div role="group" aria-label="풀이 방식" className="ml-auto flex border border-wood rounded overflow-hidden text-[13px] font-semibold">
             {([["exam", "시험 모드"], ["instant", "정답 모드"]] as const).map(([m, label]) => (
@@ -208,8 +209,8 @@ function Explain({ q, right }: { q: AiQuestion; right?: boolean }) {
   )
 }
 
-function Result({ title, questions, answers, timeOver, onAgain }: {
-  title: string; questions: AiQuestion[]; answers: Record<number, Num>; timeOver: boolean; onAgain: () => void
+function Result({ title, questions, answers, timeOver, onAgain, home }: {
+  title: string; questions: AiQuestion[]; answers: Record<number, Num>; timeOver: boolean; onAgain: () => void; home: string
 }) {
   const [onlyWrong, setOnlyWrong] = useState(false)
   const right = questions.filter((q, i) => answers[i] === q.answer).length
@@ -224,7 +225,7 @@ function Result({ title, questions, answers, timeOver, onAgain }: {
         <p className="mt-2 text-[15px]"><span className="tabular">{questions.length}문제 가운데 {right}문제</span> 맞음 · {score >= PASS_SCORE ? "합격 기준(60점)을 넘었습니다" : "합격 기준은 60점입니다"}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <button onClick={onAgain} className={BTN_MAIN}>다시 풀기</button>
-          <Link href="/ai-cbt" className={BTN}>회차 고르기</Link>
+          <Link href={home} className={BTN}>회차 고르기</Link>
         </div>
       </section>
       <section>

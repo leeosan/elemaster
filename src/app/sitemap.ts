@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/seo'
+import { CONCEPTS } from '@/lib/concepts'
 
-// 로그인 없이 내용이 보이는 주소만 넣는다 (2026-12-24). 회원 전용(/cbt/past·/cbt/popular·/cbt/start·/ai-cbt·/mypage)은 빼고
+// 로그인 없이 내용이 보이는 주소만 넣는다 (2026-12-24). 회원 전용(/cbt/past·/cbt/popular·/cbt/start·/ai-cbt·/ai-mock·/mypage)은 빼고
 // 그 페이지들은 noindex. /simulator 는 실행만 회원 전용이고 소개·단계 설명은 누구나 볼 수 있어 넣는다.
 type Freq = 'daily' | 'weekly' | 'monthly'
 const PAGES: [path: string, priority: number, changeFrequency: Freq][] = [
@@ -10,6 +11,8 @@ const PAGES: [path: string, priority: number, changeFrequency: Freq][] = [
   ['/silgi-guide', 0.9, 'monthly'],
   ['/cbt', 0.9, 'weekly'],
   ['/quiz', 0.8, 'weekly'],
+  ['/concepts', 0.9, 'monthly'],
+  ...CONCEPTS.map((s): [string, number, Freq] => [`/concepts/${s.slug}`, 0.8, 'monthly']),
   ['/videos', 0.8, 'weekly'],
   ['/exam-info', 0.7, 'monthly'],
   ['/calculator', 0.7, 'monthly'],

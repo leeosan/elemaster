@@ -44,6 +44,7 @@ const errText = (e: unknown) => (e instanceof TypeError ? "서버에 연결하�
 
 export default function Quiz() {
   const [subject, setSubject] = useState("")
+  const [focus, setFocus] = useState<number[] | null>(null)   // 필수개념(/concepts)에서 넘어온 개념만
   const [preview, setPreview] = useState(false)
   const [pool, setPool] = useState<Pool | null>(null)
   const [store, setStore] = useState<Store | null>(null)
@@ -56,7 +57,11 @@ export default function Quiz() {
   const [saveNote, setSaveNote] = useState<string | null>(null)
 
   // 과목 기억
-  useEffect(() => { const s = localStorage.getItem(LS_SUBJECT); if (s && SUBJECTS.includes(s)) setSubject(s) }, [])
+  useEffect(() => {
+    const s = localStorage.getItem(LS_SUBJECT); if (s && SUBJECTS.includes(s)) setSubject(s)
+    const ids = (new URLSearchParams(window.location.search).get("topics") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0)
+    if (ids.length > 0) setFocus(ids.slice(0, 20))
+  }, [])
   // 문제 목록(관리자 미리 보기면 비공개 포함)
   const loadPool = useCallback(async () => {
     setErr(null); setPool(null)
@@ -80,7 +85,7 @@ export default function Quiz() {
 
   const counts = useMemo(() => new Map((pool?.topics ?? []).map((t) => [t.id, t.count])), [pool])
   const topicOf = useMemo(() => new Map((pool?.topics ?? []).map((t) => [t.id, t])), [pool])
-  const items = useMemo(() => (pool?.items ?? []).filter((x) => !subject || x.subject === subject), [pool, subject])
+  const items = useMemo(() => (pool?.items ?? []).filter((x) => (focus ? x.topic_id !== null && focus.includes(x.topic_id) : !subject || x.subject === subject)), [pool, subject, focus])
 
   const start = useCallback(async () => {
     if (!pool || !store) return
@@ -98,9 +103,10 @@ export default function Quiz() {
     finally { setBusy(false) }
   }, [pool, store, items, counts])
   // 처음·과목을 바꾸면 새 묶음
-  useEffect(() => { if (pool && store) start() }, [pool, store === null, subject]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pool && store) start() }, [pool, store === null, subject, focus]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const changeSubject = (s: string) => { setSubject(s); localStorage.setItem(LS_SUBJECT, s); setBatch(null) }
+  const clearFocus = () => { setFocus(null); setBatch(null); window.history.replaceState(null, "", "/quiz") }
+  const changeSubject = (s: string) => { if (focus) clearFocus(); setSubject(s); localStorage.setItem(LS_SUBJECT, s); setBatch(null) }
 
   const grade = async (q: QuizQuestion, g: Grade) => {
     if (!store) return
@@ -133,7 +139,7 @@ export default function Quiz() {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select value={subject} onChange={(e) => changeSubject(e.target.value)} disabled={busy} aria-label="과목" className="border border-line bg-paper rounded px-3 py-2 text-[15px]">
+        <select value={focus ? "" : subject} onChange={(e) => changeSubject(e.target.value)} disabled={busy} aria-label="과목" className="border border-line bg-paper rounded px-3 py-2 text-[15px]">
           <option value="">전체 과목</option>
           {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
@@ -141,6 +147,13 @@ export default function Quiz() {
           <label className="text-[13px] flex items-center gap-1.5 text-muted"><input type="checkbox" checked={preview} onChange={(e) => { setPreview(e.target.checked); setBatch(null) }} />비공개 문제로 미리 보기(관리자)</label>
         )}
       </div>
+      {focus && (
+        <p className="text-[14px]">
+          <b>필수개념에서 고른 주제만</b> 나옵니다{pool && ": " + focus.map((id) => topicOf.get(id)?.topic).filter(Boolean).join(", ")}.{" "}
+          <Link href="/concepts" className="text-rust underline">필수개념으로</Link>{" · "}
+          <button onClick={clearFocus} disabled={busy} className="text-rust underline">모든 개념 풀기</button>
+        </p>
+      )}
       {left && store && (
         <p className="text-[13px] text-muted">
           <span className="tabular">복습할 문제 {left.due} · 새 문제 {left.fresh} / {left.total}</span>
@@ -162,7 +175,7 @@ export default function Quiz() {
   if (!pool || !store || !batch) return wrap(<p className="py-16 text-center text-muted">불러오는 중...</p>)
   if (batch.questions.length === 0) return wrap(
     <div className={CARD + " p-6 text-[15px]"}>
-      <p className="font-semibold">{subject ? `${subject} 문제는 준비 중입니다.` : "빈출 퀴즈 문제를 준비하고 있습니다."}</p>
+      <p className="font-semibold">{focus ? "이 주제의 문제는 준비 중입니다." : subject ? `${subject} 문제는 준비 중입니다.` : "빈출 퀴즈 문제를 준비하고 있습니다."}</p>
       <p className="mt-1 text-muted">검토가 끝난 문제부터 올립니다. 그동안 <Link href="/cbt/past?exam=1" className="text-rust underline">과년도 기출</Link>을 풀어 보세요.</p>
     </div>,
   )

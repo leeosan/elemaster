@@ -3,6 +3,7 @@ import { useState, useEffect, Suspense } from "react"
 import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
+import { loadRandomExam } from "@/lib/random-exam"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
 import Bars from "@/app/components/Bars"
@@ -108,14 +109,22 @@ function CBTStartInner() {
           setLoading(false)
           return
         }
+        if (!(year && round)) {
+          // 랜덤 모의고사 (2026-12-24): 공개 기출 전체(2018년까지, 관리자도 같음)에서 과목 비중대로 60문제를 매번 새로 뽑는다. AI 문제는 섞지 않는다.
+          // 전에는 앞의 60줄만 읽어 순서만 섞어서 늘 같은 문제가 나왔다.
+          try {
+            setQuestions(await loadRandomExam(supabase, examId))
+          } catch (e) {
+            console.error("[random exam]", e)
+            alert("문제를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+          }
+          setLoading(false)
+          return
+        }
         let query = supabase.from("questions_with_meta").select("*").eq("exam_type_id", examId).eq("is_deprecated", false)
         if (!adminUser) query = query.lte("year", PUBLIC_MAX_YEAR)
-        if (year && round) query = query.eq("year", year).eq("round", round)
-        query.limit(60).then(({ data }) => {
-          const sorted = year && round
-            ? (data || []).sort((a: any, b: any) => a.question_number - b.question_number)
-            : (data || []).sort(() => Math.random() - 0.5)
-          setQuestions(sorted)
+        query.eq("year", year).eq("round", round).limit(60).then(({ data }) => {
+          setQuestions((data || []).sort((a: any, b: any) => a.question_number - b.question_number))
           setLoading(false)
         })
       }

@@ -1,0 +1,74 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { pageMeta } from "@/lib/seo"
+import { CONCEPTS, anchorOf, type Block } from "@/lib/concepts"
+import Bars from "@/app/components/Bars"
+import LevelTag from "../LevelTag"
+
+// 과목 하나의 필수개념. 주제마다 "이 주제 문제 풀기" = 빈출 퀴즈를 그 주제로(/quiz?topics=).
+export const dynamicParams = false
+export const generateStaticParams = () => CONCEPTS.map((s) => ({ subject: s.slug }))
+type Props = { params: Promise<{ subject: string }> }
+
+export async function generateMetadata({ params }: Props) {
+  const { subject } = await params
+  const it = CONCEPTS.find((x) => x.slug === subject)
+  if (!it) return {}
+  return pageMeta({
+    path: `/concepts/${it.slug}`,
+    title: `${it.name} 필수개념·공식: 전기기능장 필기 | EleMaster`,
+    description: `전기기능장 필기 ${it.name}에서 자주 나오는 ${it.topics.slice(0, 5).map((t) => t.name).join(", ")} 등 ${it.topics.length}개 주제의 공식, 예제, 틀리기 쉬운 곳.`,
+    type: "article",
+  })
+}
+
+export default async function ConceptSubjectPage({ params }: Props) {
+  const { subject } = await params
+  const at = CONCEPTS.findIndex((x) => x.slug === subject)
+  if (at < 0) notFound()
+  const s = CONCEPTS[at], next = CONCEPTS[at + 1]
+  return (
+    <main className="max-w-3xl mx-auto px-4 py-8">
+      <Link href="/concepts" className="text-[14px] text-rust underline">필수개념 전체</Link>
+      <h1 className="mt-2 text-[26px] sm:text-[30px] font-bold">{s.name} 필수개념</h1>
+      <p className="mt-2 text-[16px] leading-relaxed">60문제 중 {s.count}문제가 나옵니다. {s.intro}</p>
+      <nav aria-label="주제" className="mt-4 flex flex-wrap gap-2">
+        {s.topics.map((t, i) => <a key={t.name} href={`#${anchorOf(i)}`} className="border border-line bg-paper rounded px-3 py-1.5 text-[14px] hover:border-wood">{t.name}</a>)}
+      </nav>
+      <div className="mt-6 space-y-5">
+        {s.topics.map((t, i) => (
+          <article key={t.name} id={anchorOf(i)} className="scroll-mt-20 bg-paper border border-line rounded p-5 text-[16px] leading-[1.75] break-words">
+            <h2 className="flex items-center gap-2 text-[20px] font-bold leading-snug">{t.name}<LevelTag level={t.level} /></h2>
+            {t.blocks.map((b, n) => <Piece key={n} b={b} />)}
+            <Link href={`/quiz?topics=${t.tags.join(",")}`} className="mt-4 inline-block px-4 py-2 rounded border border-wood font-semibold text-[15px] hover:bg-board">이 주제 문제 풀기</Link>
+          </article>
+        ))}
+      </div>
+      {s.slug === "install" && <p className="mt-5 text-[14px] text-muted">규정의 숫자는 개정될 수 있습니다. 시험 전에 현행 한국전기설비규정(KEC)을 확인하세요.</p>}
+      <div className="mt-8 flex flex-wrap gap-3">
+        {next && <Link href={`/concepts/${next.slug}`} className="px-4 py-2.5 rounded bg-wood text-onwood font-semibold hover:brightness-125">다음 과목: {next.name}</Link>}
+        <Link href="/ai-mock" className="px-4 py-2.5 rounded border border-wood font-semibold hover:bg-board">AI 모의고사 풀기</Link>
+      </div>
+    </main>
+  )
+}
+
+function Piece({ b }: { b: Block }) {
+  if (b.k === "formula") return (
+    <dl className="mt-3 rounded bg-blue-50 px-4 py-1">
+      {b.v.map(([f, note]) => (
+        <div key={f} className="py-2 border-b border-line last:border-0">
+          <dt className="text-[17px] font-semibold"><Bars text={f} /></dt>
+          {note && <dd className="text-[14px] text-muted"><Bars text={note} /></dd>}
+        </div>
+      ))}
+    </dl>
+  )
+  if (b.k === "list") return <ul className="mt-3 list-disc pl-5 space-y-1">{b.v.map((x) => <li key={x}><Bars text={x} /></li>)}</ul>
+  return (
+    <p className="mt-3">
+      {b.k !== "text" && <b className="text-rust">{b.k === "example" ? "예" : "틀리기 쉬운 곳"}{" "}</b>}
+      <Bars text={b.v} />
+    </p>
+  )
+}
