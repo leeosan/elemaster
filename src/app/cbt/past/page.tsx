@@ -99,6 +99,24 @@ function CBTPastInner() {
             최신 AI 복원문제
           </button>
           <button
+            onClick={() => router.push("/cbt/start?exam=1&mode=random")}
+            className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
+          >
+            랜덤 모의고사
+          </button>
+          <button
+            onClick={() => router.push("/ai-mock")}
+            className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
+          >
+            AI 모의고사
+          </button>
+          <button
+            onClick={() => router.push("/concepts")}
+            className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
+          >
+            필수개념
+          </button>
+          <button
             onClick={() => router.push("/quiz")}
             className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
           >

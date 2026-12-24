@@ -108,6 +108,8 @@ export default async function Home() {
                       <div className="flex flex-wrap gap-2">
                         <Link href={`/cbt/past?exam=${s.id}`} className="bg-wood text-onwood text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">과년도 풀기</Link>
                         <Link href={`/cbt/start?exam=${s.id}&mode=random`} className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">랜덤 모의고사</Link>
+                        {s.id === 1 && <Link href="/ai-mock" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">AI 모의고사</Link>}
+                        {s.id === 1 && <Link href="/concepts" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">필수개념</Link>}
                       </div>
                     ) : (
                       <span className="text-[14px] text-muted">준비 중</span>
@@ -118,7 +120,7 @@ export default async function Home() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[13px] text-muted">랜덤 모의고사·오답 저장·AI 풀이는 로그인 후 쓸 수 있습니다.</p>
+        <p className="mt-2 text-[13px] text-muted">랜덤 모의고사는 과년도 기출에서, AI 모의고사는 새로 만든 예상문제에서 나옵니다. 모의고사·오답 저장·AI 풀이는 로그인 후 쓸 수 있습니다.</p>
       </Section>
 
       <Section no="02" title="실기">

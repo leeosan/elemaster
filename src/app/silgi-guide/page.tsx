@@ -7,8 +7,8 @@ const CHECKED = "2026년 12월 24일"
 
 export const metadata = pageMeta({
   path: "/silgi-guide",
-  title: "전기기능장 실기 안내: 시험 구성·준비물·단계별 연습법 | EleMaster",
-  description: "전기기능장 실기는 PLC 프로그램과 전기공사 과제로 치릅니다. 큐넷에서 확인한 시험 구성과 준비물, 공개문제 7단계 연습법, 자주 하는 결선 실수를 정리했습니다.",
+  title: "전기기능장 실기 안내: 시험 구성·준비물·시뮬레이션 연습법 | EleMaster",
+  description: "전기기능장 실기는 PLC 프로그램과 전기공사 과제로 치릅니다. 큐넷에서 확인한 시험 구성과 준비물, 공개문제를 시뮬레이션으로 연습하는 7단계, 자주 하는 결선 실수를 정리했습니다.",
   type: "article",
 })
 
@@ -122,10 +122,10 @@ export default function SilgiGuidePage() {
           ))}
         </dl>
 
-        <H2>실물 없이 연습하기</H2>
+        <H2>시뮬레이션으로 먼저 연습하기</H2>
         <p className="mt-4">
           실물 재료로 여러 번 반복하기 어렵다면 순서와 회로는 화면에서 먼저 익힐 수 있습니다.
-          <Link href="/simulator" className={A}> 3D 배선 시뮬레이터</Link>에서 공개문제 1번을 스케치부터 시운전까지 해 볼 수 있고, 나머지 문제는 준비하고 있습니다.
+          <Link href="/simulator" className={A}> 전기기능장 실기 시뮬레이션</Link> 화면에서 공개문제 1번을 스케치부터 시운전까지 해 볼 수 있고, 나머지 문제는 준비하고 있습니다.
           관을 굽히고 전선 피복을 벗기는 손작업은 시뮬레이터로 익힐 수 없으니 실물 연습을 함께 하세요.
         </p>
         <p className="mt-3">필기가 남았다면 <Link href="/cbt" className={A}>전기기능장 필기 CBT</Link>와 <Link href="/quiz" className={A}>빈출 퀴즈</Link>로 준비할 수 있습니다.</p>
