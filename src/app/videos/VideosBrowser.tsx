@@ -1,5 +1,6 @@
 "use client"
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { MediaGrid } from "../cbt/RelatedMedia"
 import type { Media } from "@/lib/media-url"
 
@@ -16,7 +17,7 @@ const CARD = "bg-paper border border-line rounded"
 
 type Sel = { kind: "topic"; id: number } | { kind: "chapter"; subject: string; chapter: string } | { kind: "subject"; subject: string } | { kind: "exam" }
 
-export default function VideosBrowser({ topics, videos }: { topics: TopicRow[]; videos: VideoRow[] }) {
+export default function VideosBrowser({ topics, videos, concepts }: { topics: TopicRow[]; videos: VideoRow[]; concepts: Record<number, { name: string; href: string }> }) {
   const tree = useMemo(() => build(topics, videos), [topics, videos])
   const [sel, setSel] = useState<Sel | null>(() => tree.first)
 
@@ -24,6 +25,7 @@ export default function VideosBrowser({ topics, videos }: { topics: TopicRow[]; 
 
   const groups = sel ? groupsFor(sel, tree) : []
   const selKey = sel ? keyOf(sel) : ""
+  const concept = sel?.kind === "topic" ? concepts[sel.id] : undefined
 
   return (
     <div className="mt-6 lg:grid lg:grid-cols-[280px_1fr] lg:gap-8">
@@ -76,6 +78,9 @@ export default function VideosBrowser({ topics, videos }: { topics: TopicRow[]; 
 
       {/* 영상 */}
       <section className="mt-6 lg:mt-0 min-w-0" aria-label="영상 목록">
+        {concept && (
+          <p className="mb-4 text-[15px]"><Link href={concept.href} className="font-semibold text-rust underline">필수개념 읽기: {concept.name}</Link></p>
+        )}
         {groups.map(g => (
           <div key={g.title} className="mb-8">
             <h2 className="text-[17px] font-bold">{g.title} <span className="text-[14px] font-normal text-muted tabular">{g.items.length}</span></h2>

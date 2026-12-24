@@ -222,9 +222,9 @@ export default function MyPage() {
             <div className="px-5 py-4 border-b flex items-center justify-between">
               <h2 className="font-bold text-gray-800">❌ 오답 목록</h2>
               {wrongAnswers.length > 0 && (
-                <button onClick={() => router.push(`/cbt/start?exam=1&wrongOnly=true&ids=${wrongAnswers.map(w => w.question_id).join(",")}`)}
+                <button onClick={() => router.push("/cbt/start?exam=1&wrongOnly=true")}
                   className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700">
-                  오답 다시 풀기
+                  오답 다시 풀기{wrongAnswers.length > 60 && " (60문제씩)"}
                 </button>
               )}
             </div>

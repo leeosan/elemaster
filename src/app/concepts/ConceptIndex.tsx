@@ -16,7 +16,7 @@ export default function ConceptIndex() {
       <p className="text-[13px] font-semibold tracking-wide text-muted">전기기능장 필기</p>
       <h1 className="mt-1 text-[26px] sm:text-[28px] font-bold">필수개념</h1>
       <p className="mt-2 text-[15px] leading-relaxed max-w-2xl">
-        최근 기출(2019~2025년)에 많이 나온 차례로 추렸습니다. 개념을 읽고, 관련 문제를 풀고, <Link href="/ai-mock" className="text-rust underline">AI 모의고사</Link>로 마무리하세요.
+        최근 기출(2019~2025년)에 많이 나온 차례로 추렸습니다. 개념을 읽고, 영상으로 보고, 관련 문제를 풀고, <Link href="/ai-mock" className="text-rust underline">AI 모의고사</Link>로 마무리하세요.
       </p>
       <div className="mt-5 flex flex-wrap gap-3 items-center">
         <input type="search" value={word} onChange={(e) => setWord(e.target.value)} aria-label="개념 찾기" placeholder="개념 찾기: 슬립, 역률, 절연저항"

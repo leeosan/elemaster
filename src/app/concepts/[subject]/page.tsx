@@ -4,8 +4,12 @@ import { pageMeta } from "@/lib/seo"
 import { CONCEPTS, anchorOf, type Block } from "@/lib/concepts"
 import Bars from "@/app/components/Bars"
 import LevelTag from "../LevelTag"
+import ConceptFigure from "../figures"
+import ConceptVideos from "../ConceptVideos"
+import { loadConceptVideos } from "@/lib/concept-videos"
 
-// 과목 하나의 필수개념. 주제마다 "이 주제 문제 풀기" = 빈출 퀴즈를 그 주제로(/quiz?topics=).
+// 과목 하나의 필수개념. 주제마다 영상(관리자가 공개한 것, 5분마다 새로 읽음)과 "이 주제 문제 풀기" = 빈출 퀴즈를 그 주제로(/quiz?topics=).
+export const revalidate = 300
 export const dynamicParams = false
 export const generateStaticParams = () => CONCEPTS.map((s) => ({ subject: s.slug }))
 type Props = { params: Promise<{ subject: string }> }
@@ -27,6 +31,7 @@ export default async function ConceptSubjectPage({ params }: Props) {
   const at = CONCEPTS.findIndex((x) => x.slug === subject)
   if (at < 0) notFound()
   const s = CONCEPTS[at], next = CONCEPTS[at + 1]
+  const videos = await loadConceptVideos(s)
   return (
     <main className="max-w-3xl mx-auto px-4 py-8">
       <Link href="/concepts" className="text-[14px] text-rust underline">필수개념 전체</Link>
@@ -39,12 +44,15 @@ export default async function ConceptSubjectPage({ params }: Props) {
         {s.topics.map((t, i) => (
           <article key={t.name} id={anchorOf(i)} className="scroll-mt-20 bg-paper border border-line rounded p-5 text-[16px] leading-[1.75] break-words">
             <h2 className="flex items-center gap-2 text-[20px] font-bold leading-snug">{t.name}<LevelTag level={t.level} /></h2>
-            {t.blocks.map((b, n) => <Piece key={n} b={b} />)}
+            {t.blocks[0].k === "text" && <Piece b={t.blocks[0]} />}
+            <ConceptFigure name={t.name} />
+            {t.blocks.slice(t.blocks[0].k === "text" ? 1 : 0).map((b, n) => <Piece key={n} b={b} />)}
+            <ConceptVideos name={t.name} items={videos[i]} />
             <Link href={`/quiz?topics=${t.tags.join(",")}`} className="mt-4 inline-block px-4 py-2 rounded border border-wood font-semibold text-[15px] hover:bg-board">이 주제 문제 풀기</Link>
           </article>
         ))}
       </div>
-      {s.slug === "install" && <p className="mt-5 text-[14px] text-muted">규정의 숫자는 개정될 수 있습니다. 시험 전에 현행 한국전기설비규정(KEC)을 확인하세요.</p>}
+      {s.slug === "install" && <p className="mt-5 text-[14px] text-muted">규정의 숫자는 개정될 수 있습니다. 시험 전에 현행 한국전기설비규정(KEC)을 확인하세요. 영상은 예전 규정으로 설명한 것이 있을 수 있으니, 숫자가 다르면 글을 따르세요.</p>}
       <div className="mt-8 flex flex-wrap gap-3">
         {next && <Link href={`/concepts/${next.slug}`} className="px-4 py-2.5 rounded bg-wood text-onwood font-semibold hover:brightness-125">다음 과목: {next.name}</Link>}
         <Link href="/ai-mock" className="px-4 py-2.5 rounded border border-wood font-semibold hover:bg-board">AI 모의고사 풀기</Link>

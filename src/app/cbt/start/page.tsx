@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR, RECENT_HIDDEN_TEXT } from "@/lib/public-questions"
 import { loadRandomExam } from "@/lib/random-exam"
+import { loadWrongReview } from "@/lib/wrong-review"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
 import Bars from "@/app/components/Bars"
@@ -25,6 +26,7 @@ function CBTStartInner() {
   const year = searchParams.get("year")
   const round = searchParams.get("round")
   const aiset = searchParams.get("aiset")
+  const wrongOnly = searchParams.get("wrongOnly") === "true"   // 나의 학습 [오답 다시 풀기]
 
   const [questions, setQuestions] = useState<any[]>([])
   const [current, setCurrent] = useState(0)
@@ -99,6 +101,19 @@ function CBTStartInner() {
         const ordered = (aiData || []).map((r: any) => (data || []).find((q: any) => q.id === r.question_id)).filter(Boolean)
         setQuestions(ordered)
         setLoading(false)
+      } else if (wrongOnly) {
+        // 전에는 이 값을 읽지 않아 내 오답이 아니라 랜덤 문제가 나왔다 (2026-12-25)
+        const { data: { user: me } } = await supabase.auth.getUser()
+        if (!me) return   // 위에서 로그인 화면으로 보낸다
+        try {
+          const list = await loadWrongReview(supabase, me.id)
+          setQuestions(list)
+          setTimeLeft(list.length * 60)   // 한 문제에 1분
+        } catch (e) {
+          console.error("[wrong review]", e)
+          alert("오답을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+        }
+        setLoading(false)
       } else {
         // 2019년 이후 문제는 관리자만 (2026-12-18 사용자). 실제로 막는 곳은 DB RLS, 여기는 화면을 같은 기준으로 맞춘다.
         const { data: admin } = await supabase.rpc("is_admin")
@@ -130,7 +145,7 @@ function CBTStartInner() {
       }
     }
     load()
-  }, [examId, year, round, aiset])
+  }, [examId, year, round, aiset, wrongOnly])
 
   // 타이머: 정답 모드에서는 시간 제한 없음
   useEffect(() => {
@@ -310,7 +325,7 @@ function CBTStartInner() {
   const saveWrongAnswers = async () => {
     if (!user) return
     const supabase = createClient()
-    const wrongs = questions.map((q, i) => ({ q, myAnswer: answers[i] })).filter(({ q, myAnswer }) => myAnswer !== q.answer)
+    const wrongs = questions.map((q, i) => ({ q, myAnswer: answers[i] })).filter(({ q, myAnswer }) => myAnswer !== q.answer && !(wrongOnly && myAnswer === undefined))   // 오답 다시 풀기에서 건너뛴 문제는 전 기록을 그대로 둔다
     for (const { q, myAnswer } of wrongs) {
       await supabase.from("wrong_answers").upsert({
         user_id: user.id, question_id: q.id,
@@ -318,6 +333,7 @@ function CBTStartInner() {
         solved_at: new Date().toISOString()
       }, { onConflict: "user_id,question_id" })
     }
+    if (wrongOnly) return   // 오답만 푼 점수는 학습 기록(하루 점수·합격 예측)에 섞지 않는다
     const { correct } = getScore()
     await supabase.from("study_logs").upsert({
       user_id: user.id,
@@ -466,7 +482,7 @@ function CBTStartInner() {
   if (questions.length === 0) return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <p className="text-gray-500 mb-4">{hiddenRecent ? RECENT_HIDDEN_TEXT : "등록된 문제가 없습니다"}</p>
+        <p className="text-gray-500 mb-4">{hiddenRecent ? RECENT_HIDDEN_TEXT : wrongOnly ? "다시 풀 오답이 없습니다" : "등록된 문제가 없습니다"}</p>
         <button onClick={() => router.back()} className="text-blue-600 hover:underline">← 돌아가기</button>
       </div>
     </div>
@@ -478,8 +494,8 @@ function CBTStartInner() {
       <div className="min-h-screen bg-gray-50 px-4 py-10">
         <div className="max-w-2xl mx-auto">
           <div className="bg-white rounded-2xl shadow p-8 text-center mb-6">
-            <h1 className="text-2xl font-bold mb-2">{score >= 60 ? "합격!" : "불합격"}</h1>
-            <p className="text-gray-500 mb-6">합격 기준: 60점 이상</p>
+            <h1 className="text-2xl font-bold mb-2">{wrongOnly ? "오답 다시 풀기 결과" : score >= 60 ? "합격!" : "불합격"}</h1>
+            <p className="text-gray-500 mb-6">{wrongOnly ? "합격 예측에는 넣지 않습니다. 이제 아는 문제는 나의 학습의 오답 목록에서 지우세요." : "합격 기준: 60점 이상"}</p>
             <div className="bg-gray-50 rounded-xl p-6 mb-6">
               <p className="text-4xl font-bold text-blue-600 mb-2">{score}점</p>
               <p className="text-gray-500">{total}문제 중 {correct}문제 정답</p>
@@ -494,7 +510,7 @@ function CBTStartInner() {
               </div>
             )}
             <div className="flex gap-3">
-              <button onClick={() => { setFinished(false); setAnswers({}); setCurrent(0); setTimeLeft(3600); setShowExplanation(false); setReviewIndex(null); setAiAnalysis("") }}
+              <button onClick={() => { setFinished(false); setAnswers({}); setCurrent(0); setTimeLeft(wrongOnly ? questions.length * 60 : 3600); setShowExplanation(false); setReviewIndex(null); setAiAnalysis("") }}
                 className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">다시 풀기</button>
               <button onClick={() => router.back()} className="flex-1 py-3 bg-white border border-gray-300 text-gray-600 rounded-lg font-semibold hover:bg-gray-50">목록으로</button>
             </div>
