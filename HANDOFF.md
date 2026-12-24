@@ -4,8 +4,12 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 코드를 쓰기 전에 `AGENTS.md` 대로 `node_modules/next/dist/docs/` 의 해당 글을 읽는다.
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
-## 지금 상태 (2026-12-24)
-- **운영(main) = `7d09298` = `/simulator` XG5000 칸에 [XG5000 내려받기 · LS ELECTRIC 공식 사이트] 버튼 + 판 조건(4.82.1 권함, 4.75 이하는 연결 안 됨)**(2026-12-24 20:51 운영 배포, 사용자 "고" → Claude 가 `git push origin 7d09298:main`, 빨리감기 `9b6c441..7d09298`, 코드 커밋 하나).
+## 지금 상태 (2026-12-25)
+- **운영(main) = `c220a4b` = 시뮬레이터 build130(공개문제 2~10번 + 어느 단계에서나 [문제 선택] 버튼)**(2026-12-25 04:55 운영 배포, 사용자 "진행" → Claude 가 `git push origin c220a4b…:main`, 빨리감기 `19809f2..c220a4b`). 아래 "시뮬레이터 build130" 절.
+  되돌리기 = Vercel Instant Rollback 으로 `19809f2` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert c220a4b 71fe1be` 후 푸시(build128 파일도 돌아옴).
+  이 기록은 가지 `sim-build130` 에만(main 에 올리면 같은 내용으로 다시 배포됨) → 사용자 확인 뒤 main 에 합침. 가지 `sim-build129`·`xg5000-download` 는 이 가지 안에 다 들어 있음(그때 지움).
+- 그 전 운영: `19809f2` = 다른 세션이 올린 것(랜덤 모의고사 고침·AI 모의고사·필수개념 화면과 그림·전기설비 규정 대조·오답 다시 풀기·영상 강의 연동).
+- 그 전 운영: **`7d09298` = `/simulator` XG5000 칸에 [XG5000 내려받기 · LS ELECTRIC 공식 사이트] 버튼 + 판 조건(4.82.1 권함, 4.75 이하는 연결 안 됨)**(2026-12-24 20:51 운영 배포, 사용자 "고" → Claude 가 `git push origin 7d09298:main`, 빨리감기 `9b6c441..7d09298`, 코드 커밋 하나).
   XG5000 파일은 올리지 않고 `https://sol.ls-electric.com/kr/ko/dlcenter/document/2201`(무료, [버전] 에서 4.82)로 보냄. 주소에 `/kr/ko/` 가 없으면 404. 확인한 판이 바뀌면 `Xg5000Guide.tsx` 의 `XG5000_OK`·`XG5000_PICK` 만 고침.
   한 줄이 늘어난 만큼 위쪽 여백을 줄여 [시뮬레이터 열기]·[로그인] 이 여덟 창 크기(가장 작은 PC 1280x593)에서 첫 화면 안. 이 칸에 줄을 더 넣으면 다시 재야 함(남은 여유 7px).
   되돌리기 = Vercel Instant Rollback 으로 `9b6c441` 배포(대시보드, 사용자) 또는 `git revert 7d09298` 후 푸시. 이 기록은 가지 `xg5000-download` 에만(main 에 올리면 같은 내용으로 다시 배포됨) → 다음 사이트 작업 때 합침. 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 175절.
@@ -38,6 +42,16 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   되돌리기 = Vercel Instant Rollback 으로 `7c9d47a` 배포(자료 관리 탭만 빠짐, DB 그대로).
 - **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only` → 운영 배포 14:15**(사용자 "운영올려" → 사용자가 직접 `git push origin sim-members-only:main` = `c40fb23..7455132`). 되돌리기 = Vercel Instant Rollback 으로 `c40fb23` 배포.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
+
+## 시뮬레이터 build130: 공개문제 2~10번 + [문제 선택] 버튼 (2026-12-25, 운영 `c220a4b`)
+- 사용자: "최초 공개문제선택으로 가는 버튼이 없다", 공개문제 PDF 10개와 "공개문제 처리해줘". 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 176~178절.
+- 커밋: `71fe1be` build129([문제 선택] 버튼, 운영에는 따로 올리지 않음) → `534fb07`·`e8aef65` 새 main(`db5876e`·`19809f2`) 합침(충돌 없음) → `c220a4b` build130.
+- `c220a4b`: Unity 파일만 `public/simulator/build130/Build/`(빌드와 바이트 같음), 틀 주소 `/simulator/build124/` 그대로(회원 저장), `build128`·`build129` 의 `Build` 지움. 도면 2~10번 36장을 틀 폴더 `build124/problems/02`~`10` 에(회원만, `src/proxy.ts` matcher 가 이미 덮음).
+  글: `/simulator` 아래 "공개문제 1~10번을 모두 연습할 수 있습니다. PLC 는 입출력 결선까지 채점…", `/silgi-guide` "1번 … 나머지는 준비" → "1~10번", XG5000 기준 결선 표 제목 "(1~10번 같음)"(열 문제의 신호·주소가 같음).
+- 확인(올리기 전): tsc 0·eslint 0·`next build` 통과, 로컬에서 로그인 없이 도면·빌드 파일·연동 프로그램 zip 401, 틀로 열어 7번과 도면 네 장, 콘솔 오류 0.
+- **운영 배포(2026-12-25)**: 올리기 전 origin/main = `19809f2`(가지 안에 이미 들어 있음) → 04:55 푸시(강제 아님) → 04:56:28 Vercel Production 성공(배포 주소 elemaster-9m7eqbsn1-leeosans-projects.vercel.app).
+  로그인 없이 올리기 전과 같은 항목 46개를 다시 봄 = 달라진 것은 번호 build130 과 위의 글뿐. 페이지 13개·robots.txt·sitemap.xml 200, `/silgi` 308, 빌드 파일·도면(01·02·05·10)·zip 401, 틀 307, `/api/admin/users` 403, `/simulator` 제목·설명문·canonical·단계별 설명 그대로.
+  창 크기 여덟 가지로 봄: [로그인] 이 첫 화면 안, 가로 넘침 0, 콘솔 오류 0. **남은 것 = 사용자가 로그인해 build130·예전 저장·2~10번 확인**(`D:\Unity\ElecMasterSim` NOW.md B130).
 
 ## 시뮬레이터 build128 + 소개 화면 (2026-12-24, 운영 `b190464`)
 - 사용자(11:35·13:29): 브라우저가 가려져도 XG5000 연결 유지 + [PLC 연결] 버튼을 담은 새 빌드, 소개 화면에 PC 사양 표와 XG5000 칸, 미리보기까지만. 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 173절.
