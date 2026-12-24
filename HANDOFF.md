@@ -7,11 +7,10 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 ## 지금 상태 (2026-12-24)
 - **운영(main) = `b190464` = 시뮬레이터 build128(⑦ [PLC 연결] 버튼, 창이 가려져도 XG5000 연결 유지) + `/simulator` 소개 화면(PC 사양 표, XG5000 칸 옮김, 연동 프로그램은 회원만)**(2026-12-24 18:58 운영 배포, 사용자 "좋다 진행" → Claude 가 `git push origin b190464…:main`, 빨리감기 `098d072..b190464`). 아래 "시뮬레이터 build128 + 소개 화면" 절.
   되돌리기 = Vercel Instant Rollback 으로 `098d072` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert b190464 8090e91 eb2a4de` 후 푸시(build126 파일도 돌아옴).
-  기록 커밋은 가지 `sim-build126` 에만(운영 코드를 합쳐 둠). 사용자가 운영에서 로그인해 확인하면 main 에 합치고 가지 `sim-build126`·`sim-build127`·`sim-xgt020` 을 지운다.
+  기록 커밋은 main 에 합치고(사용자 "좋아 마무리", 문서 하나라 같은 화면으로 다시 배포됨) 가지 `sim-build126`·`sim-build127`·`sim-xgt020` 은 로컬·원격 지움. **실제 XG5000 연결 확인은 사용자 몫으로 열려 있음**(`D:\Unity\ElecMasterSim` NOW.md B128).
 - 그 전 운영: `098d072`(검색 노출 수정·`/silgi-guide`·네이버 소유 확인 태그, 시뮬레이터 build126).
 - 그 전 운영: `0069591` = 시뮬레이터 build126 + XG5000 중계 0.2.0(스위치 입력 = P0000~)(2026-12-24 10:14 운영 배포, 사용자 승인 → Claude 가 `git push origin 0069591…:main`, 빨리감기 `d6d33ae..0069591`, 코드 커밋 둘만). 아래 "XG5000 중계 0.2.0" 절.
   되돌리기 = Vercel Instant Rollback 으로 `d6d33ae` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert 0069591 39f9311` 후 푸시(안내가 0.1.0·M0100~ 으로 돌아감).
-  기록 커밋은 가지 `sim-build126` 에만(운영 코드를 합쳐 둠). 사용자가 운영에서 로그인해 확인하면 main 에 합치고(같은 내용으로 다시 배포됨) 가지 `sim-build126`·`sim-xgt020` 을 지운다.
 - 그 전 운영: `d6d33ae` = 시뮬레이터 build126(XG5000 연동 베타)(2026-12-24 06:22 운영 배포, 사용자 승인 → Claude 가 `git push origin d6d33ae:main`, 빨리감기 `41642b8..d6d33ae`, 코드 커밋 둘만). 아래 "시뮬레이터 build126 + XG5000 연동" 절.
   되돌리기 = Vercel Instant Rollback 으로 `41642b8` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 두 커밋 `git revert` 후 푸시.
 - 그 전 운영: `41642b8` = 코드 `e4b22d9`(시뮬레이터 build125) + 기록 커밋(2026-12-23 09:21 배포). 사용자가 운영에서 로그인해 build125 표시·예전 저장·새 저장·커넥터·diag·콘솔을 확인함. 가지 `sim-build125` 는 로컬·원격 지움.
@@ -36,7 +35,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 - **실기 시뮬레이터 회원 전용 = 가지 `sim-members-only` → 운영 배포 14:15**(사용자 "운영올려" → 사용자가 직접 `git push origin sim-members-only:main` = `c40fb23..7455132`). 되돌리기 = Vercel Instant Rollback 으로 `c40fb23` 배포.
 - 2차: 나머지 페이지 디자인(이모지 약 180개: admin·mypage·exam-info·calculator 등) + 영상·자료 연동(진행 중, 위 줄) + posts·comments 관리자 정책.
 
-## 시뮬레이터 build128 + 소개 화면 (2026-12-24, 운영 `b190464`, 기록은 가지 `sim-build126`)
+## 시뮬레이터 build128 + 소개 화면 (2026-12-24, 운영 `b190464`)
 - 사용자(11:35·13:29): 브라우저가 가려져도 XG5000 연결 유지 + [PLC 연결] 버튼을 담은 새 빌드, 소개 화면에 PC 사양 표와 XG5000 칸, 미리보기까지만. 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 173절.
 - 커밋: `eb2a4de` 안내 글([PLC 연결]·버튼 색과 글의 뜻) → `f948517` main `098d072` 합침(충돌 없음) → `8090e91` 소개 화면 → `b190464` build128. build127 은 시험에서 한 번 끊겨 올리지 않음(가지 이름만 남음).
 - `8090e91`: "PC 크롬·엣지 권장" 줄 아래 = PC 사양 표(권장·최소) + [XG5000 과 연결하려면 (선택)](전에는 화면 아래쪽에 있던 칸을 옮김, 한 군데만). 접는 칸 다섯(Windows 경고창·버튼 색·연결이 안 될 때·주소·0.1.0 쓰던 분).
@@ -49,7 +48,7 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   로그인 없이 올리기 전과 같은 항목을 다시 봄 = 달라진 것은 번호 build128·소개 화면의 두 칸·연동 프로그램 zip 200 → 401 뿐. 페이지 9개·robots.txt·sitemap.xml 200, `/silgi` 308, 빌드 파일·도면 401, 틀 307, `/api/admin/users` 403, `/simulator` 제목·설명문·canonical·단계별 설명 그대로.
   창 크기 세 가지로 봄: [로그인] 이 첫 화면 안, 가로 넘침 0, 콘솔 오류 0. **남은 것 = 사용자가 로그인해 build128·예전 저장·실제 XG5000 연결 확인**(`D:\Unity\ElecMasterSim` NOW.md B128).
 
-## XG5000 중계 0.2.0: 스위치 입력을 P0000~ 으로 바로 (2026-12-24, 운영 `0069591`, 기록은 가지 `sim-build126`)
+## XG5000 중계 0.2.0: 스위치 입력을 P0000~ 으로 바로 (2026-12-24, 운영 `0069591`)
 - 사용자: "스위치(일레마스터)입력이 P0~PF이다. M영역은 보조고 스위치 입력을 우선해야한다." → 0.1.0 은 스위치를 M0100~ 으로 보내 래더의 P 접점이 안 움직였음. 0.2.0 은 XG-SIM 의 입력 단자(OPC-UA 127.0.0.1:4840)에 써서 P0000~P000B 로 바로 들어감.
   시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 170절.
 - 바꾼 것 `39f9311`: `src/app/simulator/Xg5000Guide.tsx`(버전 0.2.0·54KB, 래더 입력 P0000~, 주소 표·예제 래더, "0.1.0 을 받은 분", 안 될 때 두 줄, 안전 글) · 새 파일 `public/simulator/xgtbridge/XgtBridge-0.2.0.zip`(54,055 B, sha256 `1f5c52ff…`). 0.1.0 zip 은 남김(같은 주소에 덮어쓰지 않음).
@@ -62,9 +61,9 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
   로그인 없이 올리기 전과 같은 항목을 다시 봄 = 달라진 것은 새 zip 과 안내 글뿐: 페이지 6개 200·`/silgi` 308·`build126/Build` 4개·도면 401·틀 307 → /simulator·`/api/admin/users` 403·안내 칸은 로그인 없이 안 보임.
   받은 `XgtBridge-0.2.0.zip` 54,055 B·sha256 `1f5c52ff…` = 바탕 화면 것, 안의 파일 셋도 같음(exe 버전 0.2.0.0). 운영이 주는 안내 글 31조각 = 커밋한 글과 같음(M0100 은 0.1.0 설명·PLC 창 설명 두 군데만). 로그인한 화면의 안내 칸은 Claude 가 못 봄(로그인 안 함).
 - **다음 시뮬레이터 빌드(build127)를 올릴 때** 안내의 "PLC 창의 입력 주소는 연결 전에는 M0100~ 으로 보이고, 연결되면 P0000~ 으로 바뀝니다." 문장을 지운다(그 빌드부터 처음부터 P0000~ 으로 보임).
-- 다음: 사용자가 운영에서 로그인해 확인 → 기록 커밋(이 가지)을 main 에 합치고 가지 `sim-build126`·`sim-xgt020` 지움.
+- 기록 커밋은 build128 배포 뒤 main 에 합침(2026-12-24, 가지 지움).
 
-## 시뮬레이터 build126 + XG5000 연동 안내·중계 프로그램 내려받기 (2026-12-24, 운영 `d6d33ae`, 기록은 가지 `sim-build126`, 다른 계정 세션)
+## 시뮬레이터 build126 + XG5000 연동 안내·중계 프로그램 내려받기 (2026-12-24, 운영 `d6d33ae`, 다른 계정 세션)
 - 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 168절, 설계 `Docs/design/xg5000.md`, 중계 `Tools/XgtBridge/README.md`.
 - 바꾼 것 `cdb9a2c`: 틀 `build124/index.html` 이 `../build126/Build` 를 가리킴(틀 자리 그대로 = 회원 저장 그대로) · `build126/Build` 4개 더함, `build125/Build` 4개 지움 · BUILD build126·2026-12-24 · 첫 화면 띠 "데모 build126" ·
   새 `src/app/simulator/Xg5000Guide.tsx`(XG5000 칸: 준비·순서·주소 표·예제 래더·안 될 때·안전) · `public/simulator/xgtbridge/XgtBridge-0.1.0.zip`.
