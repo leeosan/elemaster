@@ -5,7 +5,13 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-25)
-- **운영(main) = `c220a4b` = 시뮬레이터 build130(공개문제 2~10번 + 어느 단계에서나 [문제 선택] 버튼)**(2026-12-25 04:55 운영 배포, 사용자 "진행" → Claude 가 `git push origin c220a4b…:main`, 빨리감기 `19809f2..c220a4b`). 아래 "시뮬레이터 build130" 절.
+- **운영(main) = `d11e079` = 안내 글에 "PLC 연결 가능"(XG5000 시뮬레이터) 넣음**(2026-12-25 05:43 운영 배포, 사용자 "안내문구에 plc연결가능이라는 내용이 없다" → "진행", Claude 가 `git push origin d11e079…:main`, 빨리감기 `ea718b9..d11e079`). 글만 다섯 파일(`7644bb2`), 시뮬레이터는 build130 그대로.
+  넣은 곳: `/simulator` 첫 문단·XG5000 칸 제목("PLC 연결 가능 · XG5000 시뮬레이터 (선택)")·아래 글(실물 PLC 에는 연결하지 않음), 첫 화면 실기 카드, `/silgi-guide`(그 칸으로 가는 링크), `SilgiLinks`(시험정보·필기).
+  `/simulator` 첫 문단은 PC 창에서 두 줄까지: 한 줄 늘면 1280x593 창에서 [시뮬레이터 열기] 가 17px 밖으로 나감(잰 값).
+  확인: tsc 0·eslint 0·`next build` 통과, 05:44:18 Vercel Production 성공(elemaster-nmzcv6ayw-leeosans-projects.vercel.app), 로그인 없이 앞뒤 49개 항목 비교 = 글만 다름, [로그인] 이 여덟 창 크기 첫 화면 안, 콘솔 오류 0.
+  되돌리기 = Vercel Instant Rollback 으로 `ea718b9` 배포(대시보드, 사용자) 또는 `git revert 7644bb2` 후 푸시. 가지 `plc-link-text` 는 main 에 다 들어 있음(마무리 때 지움).
+- 그 전 운영: `ea718b9`·`338a087` = 다른 세션이 올린 것(AI 모의고사 점수·오답 저장, AI 분석 없앰, 내 약한 주제, 키르히호프 법칙).
+- 그 전 운영: **`c220a4b` = 시뮬레이터 build130(공개문제 2~10번 + 어느 단계에서나 [문제 선택] 버튼)**(2026-12-25 04:55 운영 배포, 사용자 "진행" → Claude 가 `git push origin c220a4b…:main`, 빨리감기 `19809f2..c220a4b`). 아래 "시뮬레이터 build130" 절.
   되돌리기 = Vercel Instant Rollback 으로 `19809f2` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert c220a4b 71fe1be` 후 푸시(build128 파일도 돌아옴).
   이 기록은 가지 `sim-build130` 에만(main 에 올리면 같은 내용으로 다시 배포됨) → 사용자 확인 뒤 main 에 합침. 가지 `sim-build129`·`xg5000-download` 는 이 가지 안에 다 들어 있음(그때 지움).
 - 그 전 운영: `19809f2` = 다른 세션이 올린 것(랜덤 모의고사 고침·AI 모의고사·필수개념 화면과 그림·전기설비 규정 대조·오답 다시 풀기·영상 강의 연동).
