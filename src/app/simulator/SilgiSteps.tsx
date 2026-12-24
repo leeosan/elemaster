@@ -32,7 +32,7 @@ const STEPS: Step[] = [
     title: "외부 기구 결선",
     body: "박스 뚜껑을 열어 기구끼리 점퍼를 잇고, 기구의 핀과 제어판 단자대 칸을 연결합니다.",
     check: "단자대 칸 번호, a접점과 b접점, 빠진 점퍼",
-    shot: { src: "/images/silgi/field_boxes.webp", w: 274, h: 640, alt: "버튼 3개, 셀렉터 3개, 셀렉터와 램프가 달린 외부 기구 박스", caption: "⑤ 결선 뒤 뚜껑을 닫은 박스" },
+    shot: { src: "/images/silgi/field_boxes.webp", w: 285, h: 285, alt: "셀렉터 3개가 달린 박스와 셀렉터·램프가 달린 박스", caption: "⑤ 결선 뒤 뚜껑을 닫은 박스" },
   },
   {
     title: "본체 결합",
