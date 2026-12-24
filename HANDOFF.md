@@ -5,7 +5,11 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-24)
-- **운영(main) = `b190464` = 시뮬레이터 build128(⑦ [PLC 연결] 버튼, 창이 가려져도 XG5000 연결 유지) + `/simulator` 소개 화면(PC 사양 표, XG5000 칸 옮김, 연동 프로그램은 회원만)**(2026-12-24 18:58 운영 배포, 사용자 "좋다 진행" → Claude 가 `git push origin b190464…:main`, 빨리감기 `098d072..b190464`). 아래 "시뮬레이터 build128 + 소개 화면" 절.
+- **운영(main) = `7d09298` = `/simulator` XG5000 칸에 [XG5000 내려받기 · LS ELECTRIC 공식 사이트] 버튼 + 판 조건(4.82.1 권함, 4.75 이하는 연결 안 됨)**(2026-12-24 20:51 운영 배포, 사용자 "고" → Claude 가 `git push origin 7d09298:main`, 빨리감기 `9b6c441..7d09298`, 코드 커밋 하나).
+  XG5000 파일은 올리지 않고 `https://sol.ls-electric.com/kr/ko/dlcenter/document/2201`(무료, [버전] 에서 4.82)로 보냄. 주소에 `/kr/ko/` 가 없으면 404. 확인한 판이 바뀌면 `Xg5000Guide.tsx` 의 `XG5000_OK`·`XG5000_PICK` 만 고침.
+  한 줄이 늘어난 만큼 위쪽 여백을 줄여 [시뮬레이터 열기]·[로그인] 이 여덟 창 크기(가장 작은 PC 1280x593)에서 첫 화면 안. 이 칸에 줄을 더 넣으면 다시 재야 함(남은 여유 7px).
+  되돌리기 = Vercel Instant Rollback 으로 `9b6c441` 배포(대시보드, 사용자) 또는 `git revert 7d09298` 후 푸시. 이 기록은 가지 `xg5000-download` 에만(main 에 올리면 같은 내용으로 다시 배포됨) → 다음 사이트 작업 때 합침. 시뮬레이터 쪽 기록 = `D:\Unity\ElecMasterSim` [[2026-12]] 175절.
+- 그 전 운영: **`b190464`(기록까지 `9b6c441`) = 시뮬레이터 build128(⑦ [PLC 연결] 버튼, 창이 가려져도 XG5000 연결 유지) + `/simulator` 소개 화면(PC 사양 표, XG5000 칸 옮김, 연동 프로그램은 회원만)**(2026-12-24 18:58 운영 배포, 사용자 "좋다 진행" → Claude 가 `git push origin b190464…:main`, 빨리감기 `098d072..b190464`). 아래 "시뮬레이터 build128 + 소개 화면" 절.
   되돌리기 = Vercel Instant Rollback 으로 `098d072` 배포(대시보드, 사용자. 그 뒤 새 푸시는 운영 주소에 자동으로 붙지 않으니 되돌림을 풀어야 함) 또는 `git revert b190464 8090e91 eb2a4de` 후 푸시(build126 파일도 돌아옴).
   기록 커밋은 main 에 합치고(사용자 "좋아 마무리", 문서 하나라 같은 화면으로 다시 배포됨) 가지 `sim-build126`·`sim-build127`·`sim-xgt020` 은 로컬·원격 지움. **실제 XG5000 연결 확인은 사용자 몫으로 열려 있음**(`D:\Unity\ElecMasterSim` NOW.md B128).
 - 그 전 운영: `098d072`(검색 노출 수정·`/silgi-guide`·네이버 소유 확인 태그, 시뮬레이터 build126).
