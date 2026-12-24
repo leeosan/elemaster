@@ -63,9 +63,28 @@ export function MediaGrid({ items, cardClass }: { items: Media[]; cardClass?: st
   )
 }
 
+const boxOf = (m: Media) => (m.is_vertical ? "aspect-[9/16] w-full max-w-[260px] mx-auto" : "aspect-video w-full")
+
+/** 누른 뒤의 재생 칸(유튜브 플레이어 · 인스타 공식 임베드). 필수개념의 영상 줄도 씀. */
+export function MediaPlayer({ m }: { m: Media }) {
+  if (m.provider !== "youtube") return <InstagramEmbed url={m.url} vertical={m.is_vertical} />
+  return (
+    <div className={`${boxOf(m)} bg-black`}>
+      <iframe
+        className="w-full h-full"
+        src={`https://www.youtube-nocookie.com/embed/${m.external_id}?autoplay=1&rel=0&playsinline=1${m.start_seconds ? `&start=${m.start_seconds}` : ""}`}
+        title={m.title}
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </div>
+  )
+}
+
 function MediaCard({ m, playing, onPlay, cardClass = "bg-white border border-gray-200 rounded-xl" }: { m: Media; playing: boolean; onPlay: () => void; cardClass?: string }) {
   if (m.provider === "image") return <ImageCard m={m} open={playing} onOpen={onPlay} cardClass={cardClass} />
-  const box = m.is_vertical ? "aspect-[9/16] w-full max-w-[260px] mx-auto" : "aspect-video w-full"
+  const box = boxOf(m)
   const thumb = m.provider === "youtube"
     ? (m.is_vertical ? `https://i.ytimg.com/vi/${m.external_id}/hqdefault.jpg` : youtubeThumb(m.external_id))
     : m.thumbnail_url
@@ -73,20 +92,7 @@ function MediaCard({ m, playing, onPlay, cardClass = "bg-white border border-gra
   return (
     <div className={`${cardClass} overflow-hidden`}>
       {playing ? (
-        m.provider === "youtube" ? (
-          <div className={`${box} bg-black`}>
-            <iframe
-              className="w-full h-full"
-              src={`https://www.youtube-nocookie.com/embed/${m.external_id}?autoplay=1&rel=0&playsinline=1${m.start_seconds ? `&start=${m.start_seconds}` : ""}`}
-              title={m.title}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          </div>
-        ) : (
-          <InstagramEmbed url={m.url} vertical={m.is_vertical} />
-        )
+        <MediaPlayer m={m} />
       ) : (
         <button type="button" onClick={onPlay} className="group block w-full text-left" aria-label={`${m.title} 재생`}>
           <div className={`${box} relative bg-gray-100 overflow-hidden`}>

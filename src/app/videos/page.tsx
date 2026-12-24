@@ -1,6 +1,7 @@
 import { pageMeta } from "@/lib/seo"
 import { anonClient } from "@/lib/supabase-server"
 import { MEDIA_COLS, type Media } from "@/lib/media-url"
+import { conceptOfTopic } from "@/lib/concept-videos"
 import VideosBrowser, { type VideoRow, type TopicRow } from "./VideosBrowser"
 
 // 상단 메뉴 "영상 강의" (2026-12-21 사용자 승인). 필기(전기기능장) 과목 → 단원 → 주제별 공개 영상.
@@ -39,7 +40,7 @@ export default async function VideosPage() {
       {failed ? (
         <p className="mt-8 text-[15px] text-red-700">영상 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
       ) : (
-        <VideosBrowser topics={topics} videos={videos} />
+        <VideosBrowser topics={topics} videos={videos} concepts={conceptOfTopic()} />
       )}
     </main>
   )
