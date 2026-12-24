@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import Link from "next/link"
+import SilgiLinks from "@/app/components/SilgiLinks"
 
 
 export default function CBTPage() {
@@ -74,6 +75,7 @@ export default function CBTPage() {
             ))}
           </div>
         )}
+        <SilgiLinks className="mt-6" />
       </div>
     </div>
   )

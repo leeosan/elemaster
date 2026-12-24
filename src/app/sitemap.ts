@@ -1,21 +1,24 @@
 import { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/seo'
+
+// 로그인 없이 내용이 보이는 주소만 넣는다 (2026-12-24). 회원 전용(/cbt/past·/cbt/popular·/cbt/start·/ai-cbt·/mypage)은 빼고
+// 그 페이지들은 noindex. /simulator 는 실행만 회원 전용이고 소개·단계 설명은 누구나 볼 수 있어 넣는다.
+type Freq = 'daily' | 'weekly' | 'monthly'
+const PAGES: [path: string, priority: number, changeFrequency: Freq][] = [
+  ['', 1.0, 'weekly'],
+  ['/simulator', 0.9, 'weekly'],
+  ['/silgi-guide', 0.9, 'monthly'],
+  ['/cbt', 0.9, 'weekly'],
+  ['/quiz', 0.8, 'weekly'],
+  ['/videos', 0.8, 'weekly'],
+  ['/exam-info', 0.7, 'monthly'],
+  ['/calculator', 0.7, 'monthly'],
+  ['/tools/karnaugh', 0.7, 'monthly'],
+  ['/community', 0.6, 'daily'],
+  ['/electrician', 0.5, 'monthly'],
+  ['/electrician/silgi', 0.5, 'monthly'],
+]
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = 'https://elemaster.kr'
-  const now = new Date()
-  
-  return [
-    { url: `${base}`,                priority: 1.0, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/cbt`,            priority: 0.9, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/cbt/past`,       priority: 0.9, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/ai-cbt`,         priority: 0.8, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/quiz`,           priority: 0.8, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/cbt/popular`,    priority: 0.8, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/simulator`,      priority: 0.9, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/videos`,         priority: 0.8, lastModified: now, changeFrequency: 'weekly' },
-    { url: `${base}/exam-info`,      priority: 0.7, lastModified: now, changeFrequency: 'monthly' },
-    { url: `${base}/calculator`,     priority: 0.7, lastModified: now, changeFrequency: 'monthly' },
-    { url: `${base}/tools/karnaugh`, priority: 0.7, lastModified: now, changeFrequency: 'monthly' },
-    { url: `${base}/community`,      priority: 0.6, lastModified: now, changeFrequency: 'daily' },
-  ]
+  return PAGES.map(([path, priority, changeFrequency]) => ({ url: `${SITE_URL}${path}`, priority, changeFrequency }))
 }

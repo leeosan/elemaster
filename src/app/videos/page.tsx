@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import { pageMeta } from "@/lib/seo"
 import { anonClient } from "@/lib/supabase-server"
 import { MEDIA_COLS, type Media } from "@/lib/media-url"
 import VideosBrowser, { type VideoRow, type TopicRow } from "./VideosBrowser"
@@ -9,10 +9,11 @@ import VideosBrowser, { type VideoRow, type TopicRow } from "./VideosBrowser"
 //  - 5분마다 다시 만든다(관리자가 공개를 켜면 늦어도 5분 뒤 보임). 썸네일·플레이어는 브라우저에서 고른 주제만.
 export const revalidate = 300
 
-export const metadata: Metadata = {
-  title: "영상 강의 · 전기기능장 필기 | EleMaster",
+export const metadata = pageMeta({
+  path: "/videos",
+  title: "전기기능장 필기 무료 강의 영상: 과목·주제별 | EleMaster",
   description: "전기기능장 필기 과목·단원·주제별로 고른 공개 강의 영상. 썸네일을 누르면 그 자리에서 재생합니다.",
-}
+})
 
 const EXAM_TYPE = 1
 
