@@ -44,8 +44,8 @@ export default function Workbench({ work, steps, onChange, again }: Props) {
         )}
         <p className="text-sm text-gray-600 my-3">줄을 누르면 그림에서 그 자리가 크게 보입니다. 다른 접점은 눌러서 고치고, 맞으면 [그림과 같음]에 표시하세요.</p>
         {loose.map((u) => <p key={u.note} className="text-sm text-red-700 mb-2">AI가 확신하지 못한 곳: {u.coil && <b>{u.coil} </b>}{u.note}</p>)}
-        {second && diff.length === 0 && <p className="text-sm text-green-700 mb-2">두 번 읽은 결과가 모두 같습니다.</p>}
-        {second && diff.length > 0 && <p className="text-sm text-red-700 mb-2">두 번 읽은 결과가 다른 코일: {diff.map((d) => <button key={d.coil} type="button" className="font-bold underline mx-1" onClick={() => goCoil(d.coil)}>{d.coil}</button>)}</p>}
+        {second && diff.length === 0 && <p id="two-readings" className="text-sm text-green-700 mb-2 scroll-mt-[calc(40vh+5.5rem)]">두 번 읽은 결과가 모두 같습니다.</p>}
+        {second && diff.length > 0 && <p id="two-readings" className="text-sm text-red-700 mb-2 scroll-mt-[calc(40vh+5.5rem)]">두 번 읽은 결과가 다른 코일: {diff.map((d) => <button key={d.coil} type="button" className="font-bold underline mx-1" onClick={() => goCoil(d.coil)}>{d.coil}</button>)}</p>}
         <div className="space-y-3">
           {rows.map((row, i) => (
             <RungCard key={row.id} row={row} no={noOf.get(row.id) ?? null} here={row.id === now} devices={program.devices}
@@ -62,7 +62,7 @@ export default function Workbench({ work, steps, onChange, again }: Props) {
             <button type="button" className={BTN} onClick={() => addRow(d.coil, d.other ?? "")}>줄 더하기</button>
           </p>
         ))}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 space-y-3">
           <button type="button" className={BTN} onClick={() => addRow(freeName(rows), "PB1")}>빠진 줄 더하기</button>
           {again}
         </div>

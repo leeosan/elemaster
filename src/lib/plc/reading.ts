@@ -1,4 +1,4 @@
-// AI 가 답한 글 → 표(Reading). 바로 읽은 답과 Claude 채팅에서 복사해 온 답을 같은 길로 받는다. 2026-12-25 "이미지 → PLC"
+// Claude 채팅에서 복사해 온 답 → 표(Reading). 2026-12-25 "이미지 → PLC"
 import { cleanName, formatLogic, parseLogic } from "./logic"
 import { DEFAULT_SECONDS, type Kind, type Reading } from "./program"
 

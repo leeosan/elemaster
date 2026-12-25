@@ -1,6 +1,6 @@
 // "이미지 → PLC" 변환 시험 (AI·로그인·DB 안 씀, 1초): npx tsx scripts/plc-image-test.ts
 //  - 확인된 공개문제 10장(exam-circuits.json)을 PLC 로 바꿔 단계 시험(exam-steps.json)을 모두 해 본다.
-//  - src/lib/plc 를 고치면 이것부터 돌린다. 안내 글(guide.ts)이나 모델을 바꾸면 실제 그림으로도 다시 재야 한다(이 시험은 AI 를 부르지 않는다).
+//  - src/lib/plc 를 고치면 이것부터 돌린다. 안내 글(guide.ts)을 바꾸면 Claude 채팅에서 실제 그림으로도 다시 재야 한다(이 시험은 AI 를 부르지 않는다).
 import CIRCUITS from "../src/lib/plc/exam-circuits.json"
 import STEPS from "../src/lib/plc/exam-steps.json"
 import { compare, guessExam, inspect, isOn, runExam, sameMoves, type Step } from "../src/lib/plc/check"

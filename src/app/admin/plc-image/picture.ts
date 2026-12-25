@@ -1,10 +1,9 @@
-// 브라우저에서: 붙여 넣은 그림을 AI 가 읽기 좋은 크기로 맞추기 + 지난 작업을 이 브라우저에 남기기(IndexedDB, 서버에는 남기지 않음).
+// 브라우저에서: 붙여 넣은 그림을 Claude 가 읽기 좋은 크기로 맞추기 + 지난 작업을 이 브라우저에 남기기(IndexedDB, 서버에는 남기지 않음).
 import type { Counter, Kind, Mode, Reading, Rung, Timer } from "@/lib/plc/program"
-import type { ReadInfo } from "@/lib/plc/read-picture"
 
 export type Pic = { blob: Blob; width: number; height: number }
 
-// AI 가 그대로 받는 한도: 28px 칸으로 세어 긴 변 2576px, 4784칸. 넘으면 AI 쪽에서 줄여 좌표가 어긋난다.
+// Claude 가 줄이지 않고 그대로 보는 한도: 28px 칸으로 세어 긴 변 2576px, 4784칸. 넘으면 줄여서 보아 좌표가 어긋난다.
 const fits = (w: number, h: number) => {
   const a = Math.ceil(w / 28), b = Math.ceil(h / 28)
   return a * 28 <= 2576 && b * 28 <= 2576 && a * b <= 4784
@@ -37,7 +36,7 @@ export type Row = Rung & { id: number; ok: boolean }
 export type Work = {
   id: string; at: number; pic: Pic | null; kind: Kind; title: string
   rows: Row[]; timers: Timer[]; counters: Counter[]; own: Record<string, string>
-  unsure: { coil: string; note: string }[]; info: ReadInfo | null
+  unsure: { coil: string; note: string }[]
   second: Reading | null   // 한 번 더 읽은 표
   mode: Mode
 }
