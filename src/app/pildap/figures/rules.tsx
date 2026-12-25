@@ -10,6 +10,29 @@ const Pt = ({ x, y }: { x: number; y: number }) => <><Coil x={x} y={y} n={4} r={
 /** 선로에 낀 CT: (s, l) = S·L 단자의 x, y = 선로 */
 const CtW = ({ s, l, y, c }: { s: number; l: number; y: number; c: string }) => { const m = (l - s) / 4; return <g><rect x={s} y={y - 3} width={l - s} height={6} fill={PAPER} /><L p={[s, y - 12, s + m, y + 7, s + 2 * m, y - 6, s + 3 * m, y + 7, l, y - 12]} c={c} /><circle cx={s} cy={y - 12} r={2.6} fill={PAPER} stroke={INK} strokeWidth={1.5} /><circle cx={l} cy={y - 12} r={2.6} fill={PAPER} stroke={INK} strokeWidth={1.5} /><Dot x={s} y={y} r={2.6} /><Dot x={l} y={y} r={2.6} /></g> }
 
+/** 전동기의 절연내력 시험. v = 시험전압 */
+export const insulation = (v: string) => <><Soil y={132} h={28} /><Box x={18} y={48} w={82} h={52} f="#FBE3CC" /><T x={59} y={70} b s={13}>시험전압</T><T x={59} y={90} c={RED} b>{v}</T><L p={[100, 62, 214, 62]} c={RED} w={3} /><rect x={196} y={32} width={104} height={76} rx={10} fill="#EFE3CD" stroke={INK} strokeWidth={3} /><Coil x={214} y={62} n={5} r={7} c={RED} w={3} /><T x={248} y={92} s={13}>권선</T><L p={[59, 100, 59, 134]} /><Earth x={59} y={132} /><L p={[248, 108, 248, 134]} /><Earth x={248} y={132} /><T x={258} y={126} a="start" s={13}>외함</T><Ring x={332} y={62} r={20} /><L p={[332, 62, 332, 49]} w={2.5} /><L p={[332, 62, 342, 62]} w={2.5} /><T x={332} y={102} c={RED} b>10분</T><T x={148} y={35} s={13}>사용전압의</T><T x={148} y={52} b c={RED}>1.5배</T></>
+/** 전주와 지선. t = 전주 길이, 전주에 붙인 블록, 그 깊이, 지선 중간의 애자, 지선까지의 거리, 지선 근가의 깊이, 전주를 묻는 깊이 */
+export const pole = (t: string[]) => <><Soil y={180} h={96} /><rect x={106} y={30} width={10} height={180} rx={3} fill="#B9AB97" stroke={INK} strokeWidth={2} /><L p={[92, 44, 130, 44]} w={4} /><L p={[116, 56, 201, 180]} w={2.5} /><L p={[201, 180, 214, 200]} w={2.5} /><g transform="translate(176 143) rotate(56)"><rect x={-8} y={-5} width={16} height={10} rx={3} fill={AMP} stroke={INK} strokeWidth={2} /></g><g transform="rotate(56 218 203)"><rect x={208} y={194} width={12} height={20} fill="#9A8F80" stroke={INK} strokeWidth={2} /></g><rect x={92} y={182} width={14} height={11} fill="#9A8F80" stroke={INK} strokeWidth={2} />
+        <T x={190} y={138} a="start" c={RUST} b>{t[3]}</T><T x={190} y={156} a="start" s={13}>지표 위 2.5[m] 이상</T><T x={84} y={196} a="end" c={RUST} b s={13}>{t[1]}</T><T x={84} y={214} a="end" s={13}>{t[2]}</T><T x={236} y={204} a="start" c={RUST} b s={13}>지선 근가</T><T x={236} y={222} a="start" s={13}>{t[5]}</T>
+        <A p={[10, 30, 10, 210]} both w={1.5} c={SOFT} /><T x={22} y={92} a="start" b>전주</T><T x={22} y={112} a="start" b>{t[0]}</T><A p={[111, 236, 201, 236]} both w={1.5} c={RED} /><L p={[201, 180, 201, 242]} d w={1.2} c={SOFT} /><L p={[111, 212, 111, 242]} d w={1.2} c={SOFT} /><T x={156} y={258} c={RED} b>{t[4]}</T><A p={[128, 180, 128, 210]} both w={1.5} c={RED} /><T x={136} y={201} a="start" c={RED} b s={13}>{t[6]}</T></>
+/** 단상 2선식 전력량계. open = 잇기 전(문제용) */
+export const meter1 = (open?: boolean) => <><rect x={70} y={10} width={220} height={52} rx={6} fill="#FBF1E6" stroke={INK} strokeWidth={2} /><T x={180} y={30} b>전력량계</T>{([["1S", 104], ["P1", 154], ["P2", 206], ["1L", 256]] as [string, number][]).map(([n, x]) => <g key={n}><circle cx={x} cy={62} r={5} fill={n[0] === "P" ? BLUE : RUST} stroke={INK} strokeWidth={1.8} /><T x={x} y={51} s={13} b>{n}</T></g>)}
+        {open ? [["P1", 62, 120], ["P2", 94, 120], ["1S", 222, 154], ["1L", 256, 154]].map(([t, x, y]) => <T key={t} x={+x} y={+y} s={13} b>{t}</T>) : <><L p={[154, 67, 154, 84, 62, 84, 62, 130]} c={BLUE} w={2.5} /><L p={[206, 67, 206, 98, 94, 98, 94, 130]} c={BLUE} w={2.5} /></>}<Pt x={62} y={130} /><L p={[62, 146, 62, 176]} /><Dot x={62} y={176} /><L p={[94, 146, 94, 206]} /><Dot x={94} y={206} /><T x={52} y={143} a="end" b s={13}>PT</T>
+        {!open && <><L p={[104, 67, 104, 114, 222, 114, 222, 164]} c={RUST} w={2.5} /><L p={[256, 67, 256, 164]} c={RUST} w={2.5} /></>}<L p={[24, 176, 340, 176]} w={3} /><L p={[24, 206, 340, 206]} w={3} /><CtW s={222} l={256} y={176} c={RUST} /><T x={268} y={166} a="start" b s={13}>CT</T><T x={16} y={181} a="end" b>1</T><T x={16} y={211} a="end" b>2</T><T x={24} y={168} a="start" s={13} c={SOFT}>전원</T><T x={340} y={168} a="end" s={13} c={SOFT}>부하</T>
+        {!open && <><L p={[94, 128, 296, 128]} c={GREEN} w={2.5} /><Dot x={94} y={128} c={GREEN} /><Dot x={256} y={128} c={GREEN} /><Earth x={296} y={128} c={GREEN} /></>}</>
+/** 3상 4선식 전력량계. open = 잇기 전(문제용) */
+export const meter3 = (open?: boolean) => {
+        const K = [RUST, INK, "#7A6FA8"], X = (i: number) => 36 + 32 * i, Y = [252, 274, 296, 318], names = ["1S", "P1", "2S", "P2", "3S", "P3", "P0", "3L", "2L", "1L"], CT = [[186, 212], [240, 274], [302, 340]], PX = [24, 72, 120]
+        return <><rect x={18} y={8} width={324} height={44} rx={6} fill="#FBF1E6" stroke={INK} strokeWidth={2} /><T x={180} y={24} b s={13}>전력량계</T>
+          {PX.map((x, i) => <g key={x}>{open ? <><L p={[x, 206, x, 188]} c={K[i]} /><T x={x} y={182} s={13} b>P{i + 1}</T></> : <L p={[X(i * 2 + 1), 57, X(i * 2 + 1), 72 + i * 12, x, 72 + i * 12, x, 206]} c={K[i]} />}<Pt x={x} y={206} /><L p={[x, 222, x, Y[i]]} c={K[i]} /><L p={[x + 32, 206, x + 32, 198]} c={BLUE} />{i > 0 && i < 3 && <Dot x={x + 32} y={198} c={BLUE} r={3} />}<L p={[x + 32, 222, x + 32, 232]} c={BLUE} />{i > 0 && <Dot x={x + 32} y={232} c={BLUE} r={3} />}</g>)}
+          {open ? <><L p={[56, 198, 152, 198]} c={BLUE} /><T x={160} y={194} s={13} a="start" b>P0</T></> : <L p={[56, 198, 172, 198, 172, 108, X(6), 108, X(6), 57]} c={BLUE} />}<L p={[56, 232, 152, 232, 152, Y[3]]} c={BLUE} />
+          {CT.map(([s, l], i) => open ? <g key={s}>{[s, l].map((x, j) => <g key={x}><L p={[x, Y[i] - 12, x, 216]} c={K[i]} /><T x={x} y={210} s={13} b>{i + 1}{"SL"[j]}</T></g>)}</g> : <g key={s}><L p={[X(i * 2), 57, X(i * 2), 120 + i * 12, s, 120 + i * 12, s, Y[i] - 12]} c={K[i]} w={2.5} /><L p={[X(9 - i), 57, X(9 - i), 180 - i * 12, l, 180 - i * 12, l, Y[i] - 12]} c={K[i]} w={2.5} /></g>)}
+          {Y.map((y, i) => <g key={y}><L p={[14, y, 350, y]} w={3} c={i < 3 ? K[i] : BLUE} /><T x={9} y={y - 5} s={13} b c={i < 3 ? K[i] : BLUE}>{i < 3 ? i + 1 : "N"}</T></g>)}{PX.map((x, i) => <Dot key={x} x={x} y={Y[i]} c={K[i]} />)}<Dot x={152} y={Y[3]} c={BLUE} />{CT.map(([s, l], i) => <CtW key={s} s={s} l={l} y={Y[i]} c={K[i]} />)}
+          {!open && <><L p={[172, 198, 172, 214, 340, 214]} c={GREEN} w={2.5} /><Dot x={172} y={198} c={GREEN} />{CT.map(([, l]) => <Dot key={l} x={l} y={214} c={GREEN} />)}<Earth x={288} y={214} c={GREEN} /></>}
+          {names.map((n, i) => <g key={n}><circle cx={X(i)} cy={52} r={5} fill={n === "P0" ? BLUE : K[Number(n.replace(/\D/g, "")) - 1]} stroke={INK} strokeWidth={1.8} /><T x={X(i)} y={42} s={13} b>{n}</T></g>)}</>
+}
+
 export const RULES: Record<string, Figure[]> = {
   wiring: [
     {
@@ -59,7 +82,7 @@ export const RULES: Record<string, Figure[]> = {
     {
       h: 160, alt: "전동기 권선과 대지 사이에 시험전압을 10분 동안 가하는 절연내력 시험",
       caption: "권선과 대지(외함) 사이에 최대사용전압의 1.5배를 10분 동안 이어서 겁니다.",
-      body: <><Soil y={132} h={28} /><Box x={18} y={48} w={82} h={52} f="#FBE3CC" /><T x={59} y={70} b s={13}>시험전압</T><T x={59} y={90} c={RED} b>10,350[V]</T><L p={[100, 62, 214, 62]} c={RED} w={3} /><rect x={196} y={32} width={104} height={76} rx={10} fill="#EFE3CD" stroke={INK} strokeWidth={3} /><Coil x={214} y={62} n={5} r={7} c={RED} w={3} /><T x={248} y={92} s={13}>권선</T><L p={[59, 100, 59, 134]} /><Earth x={59} y={132} /><L p={[248, 108, 248, 134]} /><Earth x={248} y={132} /><T x={258} y={126} a="start" s={13}>외함</T><Ring x={332} y={62} r={20} /><L p={[332, 62, 332, 49]} w={2.5} /><L p={[332, 62, 342, 62]} w={2.5} /><T x={332} y={102} c={RED} b>10분</T><T x={148} y={35} s={13}>사용전압의</T><T x={148} y={52} b c={RED}>1.5배</T></>,
+      body: insulation("10,350[V]"),
     },
   ],
   wires: [
@@ -108,33 +131,19 @@ export const RULES: Record<string, Figure[]> = {
     {
       h: 276, alt: "길이 12미터 전주를 2미터 묻고, 6미터 떨어진 곳에 지선 근가를 1.5미터 깊이로 묻는다. 지선애자는 지표에서 2.5미터 이상",
       caption: "전주 길이의 1/6을 묻고, 1/2 떨어진 곳에 지선을 답니다. 12[m] 전주의 실제 비율로 그렸습니다.",
-      body: <><Soil y={180} h={96} /><rect x={106} y={30} width={10} height={180} rx={3} fill="#B9AB97" stroke={INK} strokeWidth={2} /><L p={[92, 44, 130, 44]} w={4} /><L p={[116, 56, 201, 180]} w={2.5} /><L p={[201, 180, 214, 200]} w={2.5} /><g transform="translate(176 143) rotate(56)"><rect x={-8} y={-5} width={16} height={10} rx={3} fill={AMP} stroke={INK} strokeWidth={2} /></g><g transform="rotate(56 218 203)"><rect x={208} y={194} width={12} height={20} fill="#9A8F80" stroke={INK} strokeWidth={2} /></g><rect x={92} y={182} width={14} height={11} fill="#9A8F80" stroke={INK} strokeWidth={2} />
-        <T x={190} y={138} a="start" c={RUST} b>지선애자</T><T x={190} y={156} a="start" s={13}>지표 위 2.5[m] 이상</T><T x={84} y={196} a="end" c={RUST} b s={13}>전주 근가</T><T x={84} y={214} a="end" s={13}>깊이 0.5[m]</T><T x={236} y={204} a="start" c={RUST} b s={13}>지선 근가</T><T x={236} y={222} a="start" s={13}>깊이 1.5[m]</T>
-        <A p={[10, 30, 10, 210]} both w={1.5} c={SOFT} /><T x={22} y={92} a="start" b>전주</T><T x={22} y={112} a="start" b>12[m]</T><A p={[111, 236, 201, 236]} both w={1.5} c={RED} /><L p={[201, 180, 201, 242]} d w={1.2} c={SOFT} /><L p={[111, 212, 111, 242]} d w={1.2} c={SOFT} /><T x={156} y={258} c={RED} b>1/2 = 6[m]</T><A p={[128, 180, 128, 210]} both w={1.5} c={RED} /><T x={136} y={201} a="start" c={RED} b s={13}>1/6 = 2[m]</T></>,
+      body: pole(["12[m]", "전주 근가", "깊이 0.5[m]", "지선애자", "1/2 = 6[m]", "깊이 1.5[m]", "1/6 = 2[m]"]),
     },
   ],
   meter: [
     {
       h: 224, alt: "단상 2선식 전력량계: 1S와 1L은 1번 선의 CT로, P1과 P2는 PT 2차로 잇고 P2와 1L을 함께 접지",
       caption: "단상 2선식. 갈색은 전류(CT), 파란색은 전압(PT), 녹색은 접지입니다. 이름이 같은 것끼리 잇습니다.",
-      body: <><rect x={70} y={10} width={220} height={52} rx={6} fill="#FBF1E6" stroke={INK} strokeWidth={2} /><T x={180} y={30} b>전력량계</T>{([["1S", 104], ["P1", 154], ["P2", 206], ["1L", 256]] as [string, number][]).map(([n, x]) => <g key={n}><circle cx={x} cy={62} r={5} fill={n[0] === "P" ? BLUE : RUST} stroke={INK} strokeWidth={1.8} /><T x={x} y={51} s={13} b>{n}</T></g>)}
-        <L p={[154, 67, 154, 84, 62, 84, 62, 130]} c={BLUE} w={2.5} /><L p={[206, 67, 206, 98, 94, 98, 94, 130]} c={BLUE} w={2.5} /><Pt x={62} y={130} /><L p={[62, 146, 62, 176]} /><Dot x={62} y={176} /><L p={[94, 146, 94, 206]} /><Dot x={94} y={206} /><T x={52} y={143} a="end" b s={13}>PT</T>
-        <L p={[104, 67, 104, 114, 222, 114, 222, 164]} c={RUST} w={2.5} /><L p={[256, 67, 256, 164]} c={RUST} w={2.5} /><L p={[24, 176, 340, 176]} w={3} /><L p={[24, 206, 340, 206]} w={3} /><CtW s={222} l={256} y={176} c={RUST} /><T x={268} y={166} a="start" b s={13}>CT</T><T x={16} y={181} a="end" b>1</T><T x={16} y={211} a="end" b>2</T><T x={24} y={168} a="start" s={13} c={SOFT}>전원</T><T x={340} y={168} a="end" s={13} c={SOFT}>부하</T>
-        <L p={[94, 128, 296, 128]} c={GREEN} w={2.5} /><Dot x={94} y={128} c={GREEN} /><Dot x={256} y={128} c={GREEN} /><Earth x={296} y={128} c={GREEN} /></>,
+      body: meter1(),
     },
     {
       h: 340, alt: "3상 4선식 전력량계: 단자 1S P1 2S P2 3S P3 P0 3L 2L 1L을 같은 번호의 CT와 PT에 잇고 P0와 1L 2L 3L을 함께 접지",
       caption: "3상 4선식. 색이 상(1·2·3)입니다. 단자 차례(1S P1 2S P2 3S P3 P0 3L 2L 1L)를 외워 두세요.",
-      body: (() => {
-        const K = [RUST, INK, "#7A6FA8"], X = (i: number) => 36 + 32 * i, Y = [252, 274, 296, 318], names = ["1S", "P1", "2S", "P2", "3S", "P3", "P0", "3L", "2L", "1L"], CT = [[186, 212], [240, 274], [302, 340]], PX = [24, 72, 120]
-        return <><rect x={18} y={8} width={324} height={44} rx={6} fill="#FBF1E6" stroke={INK} strokeWidth={2} /><T x={180} y={24} b s={13}>전력량계</T>
-          {PX.map((x, i) => <g key={x}><L p={[X(i * 2 + 1), 57, X(i * 2 + 1), 72 + i * 12, x, 72 + i * 12, x, 206]} c={K[i]} /><Pt x={x} y={206} /><L p={[x, 222, x, Y[i]]} c={K[i]} /><L p={[x + 32, 206, x + 32, 198]} c={BLUE} />{i > 0 && i < 3 && <Dot x={x + 32} y={198} c={BLUE} r={3} />}<L p={[x + 32, 222, x + 32, 232]} c={BLUE} />{i > 0 && <Dot x={x + 32} y={232} c={BLUE} r={3} />}</g>)}
-          <L p={[56, 198, 172, 198, 172, 108, X(6), 108, X(6), 57]} c={BLUE} /><L p={[56, 232, 152, 232, 152, Y[3]]} c={BLUE} />
-          {CT.map(([s, l], i) => <g key={s}><L p={[X(i * 2), 57, X(i * 2), 120 + i * 12, s, 120 + i * 12, s, Y[i] - 12]} c={K[i]} w={2.5} /><L p={[X(9 - i), 57, X(9 - i), 180 - i * 12, l, 180 - i * 12, l, Y[i] - 12]} c={K[i]} w={2.5} /></g>)}
-          {Y.map((y, i) => <g key={y}><L p={[14, y, 350, y]} w={3} c={i < 3 ? K[i] : BLUE} /><T x={9} y={y - 5} s={13} b c={i < 3 ? K[i] : BLUE}>{i < 3 ? i + 1 : "N"}</T></g>)}{PX.map((x, i) => <Dot key={x} x={x} y={Y[i]} c={K[i]} />)}<Dot x={152} y={Y[3]} c={BLUE} />{CT.map(([s, l], i) => <CtW key={s} s={s} l={l} y={Y[i]} c={K[i]} />)}
-          <L p={[172, 198, 172, 214, 340, 214]} c={GREEN} w={2.5} /><Dot x={172} y={198} c={GREEN} />{CT.map(([, l]) => <Dot key={l} x={l} y={214} c={GREEN} />)}<Earth x={288} y={214} c={GREEN} />
-          {names.map((n, i) => <g key={n}><circle cx={X(i)} cy={52} r={5} fill={n === "P0" ? BLUE : K[Number(n.replace(/\D/g, "")) - 1]} stroke={INK} strokeWidth={1.8} /><T x={X(i)} y={42} s={13} b>{n}</T></g>)}</>
-      })(),
+      body: meter3(),
     },
   ],
   misc: [

@@ -1,6 +1,9 @@
-import { A, BLUE, Box, Coil, Diode, Dot, Earth, GREEN, INK, L, PAPER, RED, Res, Ring, RUST, SOFT, Sub, T, Trafo } from "@/app/components/draw"
+import { A, Arrester, Axes, BLUE, Box, C, Coil, Diode, Dot, Earth, GREEN, INK, L, LINE, PAPER, RED, Res, Ring, RUST, SOFT, Sub, T, Trafo } from "@/app/components/draw"
 import type { Drawn } from "./auto"
 import { deltaV, pair, phasors, powerTriangle, pumpBody, residual, sag } from "./calc"
+import { batteryRoom, simple, standard, upsLine } from "./equipment"
+import { bonding, gpt, spd, Sys, touch, type Kind } from "./ground"
+import { insulation, meter1, meter3, pole } from "./rules"
 
 // 필답 문제 글(DB pildap_questions)의 "@이름 | 값 | 값" 이 부르는 그림. 그림 속 값은 글에서 받는다(문제 내용은 저장소에 두지 않는다).
 // 값 안의 // = 줄 바꿈, I_n = 아래 첨자, 빈 값 = 그 부분을 그리지 않음.
@@ -12,6 +15,9 @@ const Dash = ({ x, y, w, h, t }: { x: number; y: number; w: number; h: number; t
 const Term = ({ x, y }: { x: number; y: number }) => <circle cx={x} cy={y} r={3.5} fill={PAPER} stroke={INK} strokeWidth={2} />
 /** SCR: 다이오드에 게이트 */
 const Scr = ({ x, y, deg }: { x: number; y: number; deg: number }) => <g><Diode x={x} y={y} deg={deg} /><g transform={`translate(${x} ${y}) rotate(${deg})`}><polyline points="6,3 13,12 20,12" fill="none" stroke={RUST} strokeWidth={2} /></g></g>
+
+/** 접지계통의 모양(그림을 못 보는 사람에게) */
+const LOOK: Record<Kind, string> = { "TN-S": "전원의 한 점을 접지했고 N과 PE가 끝까지 두 줄이며 외함은 PE에 이어짐", "TN-C": "전원의 한 점을 접지했고 PEN 한 줄이 끝까지 가며 외함은 PEN에 이어짐", "TN-C-S": "전원의 한 점을 접지했고 PEN 한 줄이 가다가 N과 PE로 갈라짐", TT: "전원의 한 점을 접지했고 외함은 따로 접지함", IT: "전원은 임피던스를 거쳐 접지했고 외함은 따로 접지함" }
 
 export const ASKED: Record<string, (v: string[]) => Drawn> = {
   /** 단선도: 1차 모선 | 주차단기(비우면 없음) | 변압기 | 2차 모선 | 2차 차단기("×"로 시작하면 단락) */
@@ -93,4 +99,41 @@ export const ASKED: Record<string, (v: string[]) => Drawn> = {
     const mid = v.find((s) => s.startsWith("중심")), Q = v.filter((s) => s !== mid).map((s) => s.split(/\s+/).map(Number)), end = Math.max(...Q.map(([m]) => m)), x = (m: number) => 40 + (m / end) * 276, c = mid && +mid.slice(2)
     return { h: c ? 172 : 150, alt: `공급점에서 ${Q.map(([m, i]) => `${m}[m]에 ${i}[A]`).join(", ")}인 부하${c ? `, 부하중심은 ${c}[m]` : ""}`, body: <><Box x={16} y={36} w={24} h={28} f="#F0A04B" /><T x={12} y={26} a="start" s={13}>공급점</T><L p={[40, 50, x(end), 50]} w={4} />{Q.map(([m, i]) => <g key={m}><Dot x={x(m)} y={50} r={5} /><A p={[x(m), 50, x(m), 112]} c={RUST} w={2.5} /><T x={x(m)} y={134} c={RUST} b>{i}[A]</T><T x={x(m)} y={36} s={13}>{m}[m]</T></g>)}{c && <><polygon points={`${x(c)},56 ${x(c) - 11},76 ${x(c) + 11},76`} fill={BLUE} /><L p={[x(c), 76, x(c), 146]} c={BLUE} d w={1.5} /><T x={x(c)} y={164} c={BLUE} b>중심 {c}[m]</T></>}</> }
   },
+  /** 이름을 가린 접지계통: "보일이름 모양" 을 차례로(예: ① TN-S) */
+  systems: (v) => {
+    const it = v.map((s) => s.split(/\s+/) as [string, Kind]), tall = (k: Kind) => (k === "TT" || k === "IT" ? 142 : 122), at = (n: number) => it.slice(0, n).reduce((y, [, k]) => y + tall(k), 4)
+    return { h: at(it.length) - 8, alt: it.map(([n, k]) => `${n} ${LOOK[k]}`).join(". "), body: <>{it.map(([name, k], i) => <g key={name}>{i > 0 && <L p={[8, at(i) - 7, 352, at(i) - 7]} c={LINE} w={1.5} />}<Sys y={at(i)} k={k} name={name} /></g>)}</> }
+  },
+  /** SPD 연결도체 길이: A + B 아래에 적을 글 */
+  spd: ([limit]) => ({ h: 226, alt: `전선에서 SPD까지의 연결도체가 A, SPD에서 접지단자까지의 연결도체가 B. A + B는 ${limit}`, body: spd(limit) }),
+  /** 접지시스템의 도체 네 가지를 기호로: 기기로 가는 선 | 수도관으로 가는 선 | 땅으로 가는 선 | 기기와 철골 사이의 선 */
+  bonding: (q) => ({ h: 268, alt: `접지단자에서 기기로 가는 선 ${q[0]}, 수도관으로 가는 선 ${q[1]}, 땅속 접지극으로 가는 선 ${q[2]}, 기기와 철골을 바로 잇는 선 ${q[3]}`, body: bonding(q) }),
+  /** 지락이 난 기기: 전원 | 전원 접지저항 | 외함 접지저항 | 인체저항(비우면 사람 없음) | 전체 전류 | 인체 전류 */
+  touch: ([E, R2, R3, R, I, Im]) => ({ h: 244, alt: `전원 ${E}, 전원 접지저항 ${R2}, 외함 접지저항 ${R3}${R ? `, 외함에 닿은 사람의 저항 ${R}` : ""}`, body: touch(E, R2, R3, R, I, Im) }),
+  gpt: ([q]) => ({ h: 268, alt: `GPT 3차 오픈델타 양 끝에 CLR과 ${q}이 나란히 이어지고, 선로의 ZCT가 ${q}로 이어진 그림`, body: gpt(q) }),
+  simple: () => ({ h: 366, alt: "간이수전설비 결선도: 인입구, ASS, 갈라져서 DS와 피뢰기, PF, MOF와 전력량계, 수전용 변압기, 저압 차단기, 부하 차례", body: simple(true) }),
+  /** 특고압 표준 결선도: 이름 | 심벌 */
+  standard: ([q]) => ({ h: 414, alt: `특고압 수전설비 표준 결선도: 인입구, DS, 갈라져서 DS와 ${q === "심벌" ? "빈칸 ㉠(LA)" : "피뢰기"}, PF, ${q === "심벌" ? "빈칸 ㉡" : "MOF"}와 전력량계, PT와 전압계 갈래, CB, CT와 OCR·전류계·OCGR, 모선, 변압기 차례`, body: standard(q as "이름") }),
+  /** 결선도 심벌 답: 피뢰기와 MOF */
+  symbols: () => ({ h: 150, alt: "피뢰기 심벌은 네모 안에 마주 보는 세모 두 개, MOF 심벌은 네모 안에 MOF라고 적은 것", body: <><L p={[180, 10, 180, 140]} c={LINE} w={1.5} /><T x={90} y={24} b c={RED}>㉠ 피뢰기(LA)</T><L p={[90, 38, 90, 52]} /><Arrester x={90} y={52} w={30} h={54} /><Earth x={90} y={106} /><T x={270} y={24} b c={RED}>㉡ MOF</T><L p={[270, 38, 270, 62]} /><Box x={230} y={62} w={80} h={36}><tspan fontWeight={700} fontSize={16}>MOF</tspan></Box><L p={[270, 98, 270, 122]} /></> }),
+  /** 배선차단기: 손잡이에 적힌 글 | 몸통에 적힌 글 */
+  mccb: ([at, af]) => ({ h: 200, alt: `배선차단기 그림. 손잡이에 ${at}, 몸통에 ${af}라고 적혀 있다`, body: <><rect x={112} y={8} width={136} height={184} rx={4} fill="#EFE6D6" stroke={INK} strokeWidth={2.5} />{[24, 152].map((y) => [134, 194].map((x) => <g key={`${x}${y}`}><rect x={x} y={y - 8} width={32} height={40} rx={3} fill={PAPER} stroke={INK} strokeWidth={2} /><circle cx={x + 16} cy={y + 12} r={11} fill="#C9BBA6" stroke={INK} strokeWidth={1.8} /><L p={[x + 9, y + 5, x + 23, y + 19]} /><L p={[x + 23, y + 5, x + 9, y + 19]} /></g>))}
+    <L p={[112, 62, 248, 62]} c={SOFT} w={1.5} /><L p={[112, 138, 248, 138]} c={SOFT} w={1.5} /><rect x={126} y={70} width={52} height={60} rx={4} fill={PAPER} stroke={INK} strokeWidth={2} /><rect x={130} y={74} width={44} height={16} rx={2} fill={INK} /><T x={152} y={114} b s={16}>{at}</T><T x={214} y={114} b s={16}>{af}</T></> }),
+  /** UPS 구성도에서 이름을 가림: 축전지 | DC 필터 | 인버터 */
+  ups: (q) => ({ h: 206, alt: `교류 입력, 컨버터, ${q[1]}(코일과 콘덴서), ${q[2]}, 교류 출력 차례이고, 컨버터 뒤에 ${q[0]}가 달린 UPS 구성도`, body: upsLine(q) }),
+  /** 축전지실: 개폐기 번호 | 과전류보호장치 번호 | 환기장치 번호 */
+  battery: (n) => ({ h: 196, alt: "축전지실: 폭발성 가스를 내보내는 환기장치, 비접지측 도체의 개폐기와 과전류보호장치", body: batteryRoom(n) }),
+  /** 라인 인터랙티브 UPS */
+  interactive: () => ({ h: 236, alt: "교류가 전압 조정을 거쳐 부하로 가고, 그 선에 양방향 인버터와 축전지가 달린 UPS. 평소에는 정류해 충전하고 정전 때는 인버터로 동작한다", body: <><T x={22} y={36} s={13}>교류</T><L p={[8, 54, 282, 54]} w={2.5} /><Box x={62} y={34} w={96} h={40} f="#FBE3CC">전압 조정</Box><A p={[256, 54, 282, 54]} w={2.5} /><Box x={282} y={34} w={64} h={40} f="#D5E3EE">부하</Box><T x={110} y={94} s={13} c={SOFT}>오프라인에 없는 기능</T>
+    <Dot x={218} y={54} /><L p={[218, 54, 218, 118]} w={2.5} /><Box x={158} y={118} w={120} h={36} f="#FBF1E6">인버터(IGBT)</Box><L p={[218, 154, 218, 190]} w={2.5} /><rect x={188} y={190} width={60} height={34} rx={3} fill="#EFE3CD" stroke={INK} strokeWidth={2} /><T x={218} y={212} b s={13}>축전지</T><A p={[206, 62, 206, 112]} c={BLUE} w={2.5} /><A p={[230, 112, 230, 62]} c={RED} w={2.5} /><T x={148} y={176} a="end" s={13} b c={BLUE}>평소: 정류해서 충전</T><T x={262} y={176} a="start" s={13} b c={RED}>정전:</T><T x={262} y={194} a="start" s={13} b c={RED}>인버터로 공급</T></> }),
+  /** 고조파가 섞여 일그러진 파형 */
+  harmonic: () => ({ h: 186, alt: "매끈한 기본파에 제5고조파가 섞이면 울퉁불퉁하게 일그러진 파형이 된다", body: <><L p={[16, 88, 344, 88]} c={LINE} w={1.5} /><C a={0} b={4 * Math.PI} n={160} at={(t) => [16 + t * 26, 88 - 52 * Math.sin(t)]} c={SOFT} w={1.8} d /><C a={0} b={4 * Math.PI} n={240} at={(t) => [16 + t * 26, 88 - 15 * Math.sin(5 * t)]} c={BLUE} w={1.8} /><C a={0} b={4 * Math.PI} n={240} at={(t) => [16 + t * 26, 88 - 52 * Math.sin(t) - 15 * Math.sin(5 * t)]} c={RED} w={3} /><T x={16} y={178} a="start" s={13} b c={SOFT}>점선: 기본파</T><T x={118} y={178} a="start" s={13} b c={BLUE}>제5고조파</T><T x={344} y={178} a="end" s={13} b c={RED}>합치면 일그러짐</T></> }),
+  /** 태양전지의 출력과 최대출력점 */
+  mppt: () => ({ h: 186, alt: "가로는 전압, 세로는 출력. 출력이 가장 큰 한 점을 인버터가 따라간다", body: <><Axes x={44} y={150} w={290} h={138} xl="전압" yl="출력" /><C a={0} b={1} at={(t) => [44 + t * 250, 150 - 104 * 1.334 * t * (1 - Math.pow(t, 9))]} c={RUST} w={3} /><Dot x={239} y={51} c={RED} r={7} /><T x={228} y={40} a="end" b c={RED}>최대출력점</T><L p={[239, 58, 239, 150]} d w={1.2} c={RED} /><T x={239} y={170} s={13} c={RED} b>이 전압으로 맞춤</T></> }),
+  /** 절연내력 시험: 시험전압 */
+  insulation: ([v]) => ({ h: 160, alt: `전동기의 권선과 대지 사이에 시험전압 ${v}를 10분 동안 가하는 그림`, body: insulation(v) }),
+  /** 전주와 지선: 길이 | 전주 블록 | 그 깊이 | 애자 | 거리 | 지선 근가 깊이 | 전주 깊이 */
+  pole: (t) => ({ h: 276, alt: `길이 ${t[0]}인 전주와 지선. 전주에 붙인 블록 ${t[1]}(${t[2]}), 지선 중간의 애자 ${t[3]}(지표 위 2.5[m] 이상), 전주에서 지선 근가까지 ${t[4]}, 지선 근가 ${t[5]}, 전주를 묻는 깊이 ${t[6]}`, body: pole(t) }),
+  /** 전력량계를 잇기 전: 단상 | 3상 */
+  meter: ([k]) => (k === "단상" ? { h: 224, alt: "단상 2선식 전력량계의 단자 1S, P1, P2, 1L과 선로의 PT(P1, P2), CT(1S, 1L)를 아직 잇지 않은 그림", body: meter1(true) } : { h: 340, alt: "3상 4선식 전력량계의 단자 1S P1 2S P2 3S P3 P0 3L 2L 1L과 선로의 PT 세 대, CT 세 대를 아직 잇지 않은 그림", body: meter3(true) }),
 }
