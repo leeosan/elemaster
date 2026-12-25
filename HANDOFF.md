@@ -5,6 +5,11 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-25)
+- **미리보기(운영 아님): 가지 `plc-image` = `bcb4037` = 관리자 전용 "이미지 → PLC" 페이지 `/admin/plc-image`**(2026-12-25, main `6138569` 위, 다른 세션 파일과 겹침 없음). 승인하면 새 main 을 받은 뒤 `git push origin <코드 커밋>:main`.
+  미리보기 https://elemaster-git-plc-image-leeosans-projects.vercel.app/admin/plc-image (Vercel·관리자 로그인 필요). DB 에 쓰지 않고 그림도 저장하지 않음(작업은 그 브라우저의 IndexedDB 에만).
+  파일: 계산 `src/lib/plc/`, 화면 `src/app/admin/plc-image/`, 서버 `src/app/api/admin/plc-image/route.ts`(GET·POST 모두 `checkAdmin`), 관리자 화면에 링크 한 줄(`src/app/admin/page.tsx`). 고친 뒤 `npx tsx scripts/plc-image-test.ts`(AI·DB 안 씀, 1초).
+  AI 호출 = `ANTHROPIC_API_KEY`, `claude-opus-5-6`(`src/lib/plc/read-picture.ts`). **이 PC `.env.local` 의 열쇠는 잔액이 없어 실제 그림으로는 재지 못함**(가짜 서버로만 시험). Vercel 에 든 열쇠가 같은 것인지는 모름. 잔액이 없으면 화면이 이유를 말하고 "Claude 채팅으로 읽기" 를 쓰면 됨.
+  `exam-steps.json`·`exam-circuits.json` 은 `D:\Unity\ElecMasterSim` 의 공개문제 자료에서 뽑은 것(그쪽 기록 190절). 문제별 AI 풀이(`src/app/api/ai-analysis`)는 건드리지 않음(다른 세션 몫).
 - **운영(main) = `49ffcc6` = 실기 안내 글에 유튜브 소개 영상 링크**(2026-12-25 10:39 운영 배포, 사용자 "실기 안내문구에 유투브링크 걸자" → 미리보기 → "좋다", Claude 가 `git push origin 49ffcc6…:main`, 빨리감기 `44d17a8..49ffcc6`). 글만 네 파일, 시뮬레이터는 build130 그대로.
   넣은 곳(새 탭): 첫 화면 실기 칸 아래 안내 글, `/silgi-guide` 첫 문단·"시뮬레이션으로 먼저 연습하기", `/simulator` "휴대폰·태블릿은 지원하지 않습니다" 뒤. **영상 주소는 `src/app/components/SimVideoLink.tsx` 한 곳**(영상을 새로 올리면 거기만 바꿈).
   확인: tsc 0·eslint 0·`next build` 통과, 10:40:15 Vercel Production 성공(elemaster-nkflfddwe-leeosans-projects.vercel.app), 로그인 없이 앞뒤 50개 항목 비교 = 링크만 다름, 네 링크를 눌러 영상이 열림, [로그인] 이 여덟 창 크기 첫 화면 안, 콘솔 오류 0.
