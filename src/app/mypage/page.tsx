@@ -230,7 +230,7 @@ export default function MyPage() {
                           <p className="text-sm text-gray-700 truncate"><Bars text={q?.question_text} /></p>
                           <div className="flex gap-3 mt-1 text-xs">
                             <span className="text-gray-400">{q?.year}년 {q?.round}회</span>
-                            <span className="text-red-500">내 답: {w.my_answer}번</span>
+                            <span className="text-red-500">내 답: {w.my_answer ? `${w.my_answer}번` : "미응답"}</span>
                             <span className="text-blue-600 font-semibold">정답: {q.answer}번</span>
                           </div>
                         </div>
