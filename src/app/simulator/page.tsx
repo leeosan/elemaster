@@ -3,6 +3,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createClient } from "@/lib/supabase"
 import { withNext } from "@/lib/next-path"
+import SimVideoLink from "@/app/components/SimVideoLink"
 import Xg5000Guide from "./Xg5000Guide"
 
 // 실기 3D 배선 시뮬레이터 데모 (ElecMasterSim WebGL). 2026-12-21 사용자: 회원 전용 — 로그인 안 하면 시뮬레이터 칸 대신 안내 + [로그인]·[회원가입](끝나면 여기로).
@@ -93,7 +94,7 @@ export default function SimulatorPage() {
           공개문제 1~10번을 위 순서대로 단계마다 연습하는 시뮬레이터입니다. <b>PLC 연결도 됩니다</b>: 내 PC 의 XG5000 시뮬레이터와 이어 직접 짠 래더로 돌려 봅니다.
           아직 만드는 중인 <b>데모</b>라 화면·기능이 바뀌거나 멈출 수 있고, 저장한 연습이 다음 판에서 열리지 않을 수 있습니다. 써 보시고 아래 [의견 보내기]로 알려 주세요.
         </p>
-        <p className="mt-2 text-[14px] text-muted tabular">회원 전용 · PC 크롬·엣지 권장 · 처음 열 때 약 {BUILD_MB}MB 를 받습니다 · 휴대폰·태블릿은 지원하지 않습니다</p>
+        <p className="mt-2 text-[14px] text-muted tabular">회원 전용 · PC 크롬·엣지 권장 · 처음 열 때 약 {BUILD_MB}MB 를 받습니다 · 휴대폰·태블릿은 지원하지 않습니다 · <SimVideoLink>유튜브 1분 영상 보기</SimVideoLink></p>
 
         {/* 열기 전에는 시뮬레이터 칸을 낮게 두어 [시뮬레이터 열기]·[로그인] 이 첫 화면에 보이게 한다. 좁은 화면(휴대폰)에서는 PC 사양·XG5000 칸을 그 아래로 보낸다. */}
         <div className="flex flex-col">

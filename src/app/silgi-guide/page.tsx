@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { pageMeta } from "@/lib/seo"
+import SimVideoLink from "@/app/components/SimVideoLink"
 
 // 전기기능장 실기 안내 (2026-12-24, 글은 lee 검토). 시험 정보는 아래 SOURCES 의 큐넷 페이지에서 확인한 것만 적는다.
 // 필답형·작업형의 시간 나눔과 배점, 실격 기준은 큐넷 페이지에서 확인하지 못해 적지 않았다. 고치면 CHECKED 날짜도 바꾼다.
@@ -57,6 +58,7 @@ export default function SilgiGuidePage() {
         <p className="mt-4">
           전기기능장 실기는 PLC 프로그램을 짜는 제1과제와, 도면대로 제어판과 배관을 완성하는 제2과제 전기공사로 나뉩니다.
           제2과제는 큐넷에 문제가 공개돼 있어 미리 연습할 수 있습니다. 이 글은 시험 구성과 준비물, 공개문제를 연습하는 순서를 정리한 것입니다.
+          공개문제를 시뮬레이터로 연습하는 모습은 <SimVideoLink />에서 볼 수 있습니다.
         </p>
         <p className="mt-2 text-[14px] text-muted">시험 정보 확인: {CHECKED}, 큐넷. 접수 전에 해당 회차 공고를 꼭 다시 확인하세요.</p>
 
@@ -125,7 +127,7 @@ export default function SilgiGuidePage() {
         <H2>시뮬레이션으로 먼저 연습하기</H2>
         <p className="mt-4">
           실물 재료로 여러 번 반복하기 어렵다면 순서와 회로는 화면에서 먼저 익힐 수 있습니다.
-          <Link href="/simulator" className={A}> 전기기능장 실기 시뮬레이션</Link> 화면에서 공개문제 1~10번을 스케치부터 시운전까지 해 볼 수 있습니다.
+          <Link href="/simulator" className={A}> 전기기능장 실기 시뮬레이션</Link> 화면에서 공개문제 1~10번을 스케치부터 시운전까지 해 볼 수 있습니다. 어떤 화면인지는 <SimVideoLink />으로 먼저 보세요.
           시운전 단계에서는 <Link href="/simulator#xg5000" className={A}>PLC 연결</Link>도 됩니다. XG5000 시뮬레이터와 이어, 직접 짠 래더를 결선한 판에서 돌려 볼 수 있습니다.
           관을 굽히고 전선 피복을 벗기는 손작업은 시뮬레이터로 익힐 수 없으니 실물 연습을 함께 하세요.
         </p>
