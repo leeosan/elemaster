@@ -5,7 +5,12 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-25)
-- **운영(main) = `51164b8` = 관리자 전용 "이미지 → PLC" 페이지 `/admin/plc-image`**(2026-12-25 16:06 운영 배포, 미리보기 → 사용자 "배포", Claude 가 `git push origin 51164b8:main`, 빨리감기 `6138569..51164b8`, 코드 커밋 넷). 시뮬레이터는 build130 그대로, DB 구조·데이터 안 바꿈.
+- **운영(main) = `9687c10` = 필기·필답 안내 글에 유튜브 소개 영상 링크**(2026-12-25 22:54 운영 배포, 영상을 유튜브에 올린 뒤 "필기·필답 안내 글에도 이 영상 링크를 넣어 운영에 배포할까요?" → 사용자 "진행", Claude 가 `git push origin 9687c10…:main`, 빨리감기 `cf65971..9687c10`). 글만 네 파일, 시뮬레이터는 build130 그대로, DB 안 바꿈.
+  넣은 곳(새 탭): 첫 화면 필기 CBT 칸 아래, `/cbt` 첫 줄, `/pildap` 첫 문단. **영상 주소는 둘 다 `src/app/components/SimVideoLink.tsx` 한 곳**(실기 = `SimVideoLink`, 필기·필답 = `StudyVideoLink`).
+  확인: tsc 0·`next build` 통과(eslint 는 `/cbt` 에 전부터 있던 any 3건뿐), 22:55:27 Vercel Production 성공(elemaster-v810rjk5b-leeosans-projects.vercel.app), 로그인 없이 앞뒤 57개 항목 비교 = 새 문장만 다름, PC·휴대폰 크기에서 새 링크 셋과 실기 링크 넷을 눌러 제 영상이 열림, 콘솔 오류 0, 가로 넘침 0.
+  되돌리기 = Vercel Instant Rollback 으로 `cf65971` 배포(대시보드, 사용자) 또는 `git revert 9687c10` 후 푸시. 가지 `youtube-link-study` 는 main 에 다 들어 있음(마무리 때 지움).
+- 그 전 운영: `cf65971`·`acc1d09`·`27a1118`·`36df727` = 다른 세션이 올린 것(필답 회차별 문제·빈출순·문제용 그림).
+- 그 전 운영: **`51164b8` = 관리자 전용 "이미지 → PLC" 페이지 `/admin/plc-image`**(2026-12-25 16:06 운영 배포, 미리보기 → 사용자 "배포", Claude 가 `git push origin 51164b8:main`, 빨리감기 `6138569..51164b8`, 코드 커밋 넷). 시뮬레이터는 build130 그대로, DB 구조·데이터 안 바꿈.
   확인: 16:06:10 Vercel Production 성공(elemaster-n49il7a30-leeosans-projects.vercel.app), 로그인 없이 `/api/admin/plc-image` 401·POST 405, 페이지를 열면 `/admin` 처럼 첫 화면으로 돌아감(PC·휴대폰 크기), 다른 주소 그대로, 내려받는 스크립트에 AI 주소·회로 자료 없음. 관리자로 로그인한 운영 화면은 사용자가 볼 것.
   되돌리기 = Vercel Instant Rollback 으로 `6138569` 배포(대시보드, 사용자) 또는 `git revert 51164b8 bcb4037 b287a54 d78941a` 후 푸시. 가지 `plc-image` 는 main 에 다 들어 있음(마무리 때 지움).
   DB 에 쓰지 않고 그림도 저장하지 않음(작업은 그 브라우저의 IndexedDB 에만).
