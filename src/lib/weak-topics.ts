@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { CONCEPTS, anchorOf } from "@/lib/concepts"
 import { tagOf, type Topic } from "@/lib/concept-tag"
+import { isStillWrong, type WrongRow } from "@/lib/regrade"
 
 export type WeakTopic = { name: string; subject: string; wrong: number; concept: string; video: string; quiz: string }
 export type Weak = { items: WeakTopic[]; total: number; other: number }
@@ -32,15 +33,15 @@ export function rankWeak(topicIds: (number | null)[], max: number): Weak {
 
 const mainTopic = (links: Link[]) => [...links].sort((a, b) => (b.relevance ?? 0) - (a.relevance ?? 0) || a.topic_id - b.topic_id)[0]?.topic_id ?? null
 
-/** 과년도 오답 전체(볼 수 있는 문제만: 세션 클라이언트의 RLS). */
+/** 과년도 오답 전체(볼 수 있는 문제만: 세션 클라이언트의 RLS). 정답을 바로잡아 맞은 것이 된 기록은 뺀다. */
 export async function pastWrongTopics(db: SupabaseClient, uid: string): Promise<(number | null)[]> {
   const PAGE = 1000, out: (number | null)[] = []
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await db.from("wrong_answers").select("id, questions!inner(question_topics(topic_id, relevance))")
+    const { data, error } = await db.from("wrong_answers").select("id, my_answer, questions!inner(answer, question_topics(topic_id, relevance))")
       .eq("user_id", uid).eq("questions.is_deprecated", false).order("id").range(from, from + PAGE - 1)
     if (error) throw new Error(`오답 주제: ${error.message}`)
-    const rows = (data ?? []) as unknown as { questions: { question_topics: Link[] } }[]
-    out.push(...rows.map((r) => mainTopic(r.questions.question_topics)))
+    const rows = (data ?? []) as unknown as (WrongRow & { questions: { question_topics: Link[] } })[]
+    out.push(...rows.filter(isStillWrong).map((r) => mainTopic(r.questions.question_topics)))
     if (rows.length < PAGE) return out
   }
 }

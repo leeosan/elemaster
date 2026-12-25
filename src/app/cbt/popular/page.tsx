@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase"
 import { ADMIN_EMAIL } from "@/lib/admin"
 import { useRouter } from "next/navigation"
 import Bars from "@/app/components/Bars"
+import { OptionText, QuestionImage } from "@/app/components/ExamText"
 
 
+type Row = { subject: string; answer: number; question_text: string; option_1: string; option_2: string; option_3: string; option_4: string }
 const SUBJECTS = ["전기이론", "전기기기", "전기설비", "전력전자", "송배전공학", "디지털공학", "공업경영"]
 
 export default function PopularPage() {
@@ -14,8 +16,10 @@ export default function PopularPage() {
   const [questions, setQuestions] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [expanded, setExpanded] = useState<number | null>(null)
-  const [singleAi, setSingleAi] = useState<{[key: number]: string}>({})
-  const [singleAiLoading, setSingleAiLoading] = useState<number | null>(null)
+  // 목록(RPC)에는 문제 번호와 그림이 없어, 펼칠 때 같은 문제를 찾아 둔다 (2026-12-25: 번호 없이 보내 풀이가 늘 "분석 실패"였음)
+  const [found, setFound] = useState<{[key: string]: { id: number; image_url: string | null }}>({})
+  const [singleAi, setSingleAi] = useState<{[key: string]: string}>({})
+  const [singleAiLoading, setSingleAiLoading] = useState<string | null>(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
 
@@ -48,18 +52,37 @@ export default function PopularPage() {
     setLoading(false)
   }
 
-  const getSingleAi = async (index: number, question: any) => {
-    setSingleAiLoading(index)
+  // 과목을 바꾸면 차례가 다시 0부터라 과목까지 넣어 기억한다
+  const keyOf = (index: number) => `${selectedSubject}:${index}`
+
+  const findQuestion = async (key: string, question: Row) => {
+    if (found[key]) return found[key]
+    const { subject, answer, question_text, option_1, option_2, option_3, option_4 } = question
+    const { data } = await createClient().from("questions").select("id, image_url")
+      .match({ subject, answer, question_text, option_1, option_2, option_3, option_4 })
+      .order("is_deprecated").order("id").limit(1).maybeSingle()
+    if (data) setFound(prev => ({ ...prev, [key]: data }))
+    return data
+  }
+
+  const toggle = (index: number, question: Row) => {
+    setExpanded(expanded === index ? null : index)
+    if (expanded !== index) findQuestion(keyOf(index), question)
+  }
+
+  const getSingleAi = async (key: string, question: Row) => {
+    setSingleAiLoading(key)
     try {
+      const singleQuestion = await findQuestion(key, question)
       const res = await fetch("/api/ai-analysis", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "single", singleQuestion: question, questions: [], answers: {} })
+        body: JSON.stringify({ mode: "single", singleQuestion })
       })
       const data = await res.json()
-      setSingleAi(prev => ({ ...prev, [index]: data.result || "분석 실패" }))
+      setSingleAi(prev => ({ ...prev, [key]: data.result || "분석 실패" }))
     } catch {
-      setSingleAi(prev => ({ ...prev, [index]: "AI 분석 서비스가 일시적으로 중단되었습니다." }))
+      setSingleAi(prev => ({ ...prev, [key]: "AI 분석 서비스가 일시적으로 중단되었습니다." }))
     }
     setSingleAiLoading(null)
   }
@@ -98,7 +121,7 @@ export default function PopularPage() {
           <div className="flex flex-col gap-3">
             {questions.map((q, i) => (
               <div key={i} className="bg-white rounded-xl shadow overflow-hidden">
-                <button onClick={() => setExpanded(expanded === i ? null : i)}
+                <button onClick={() => toggle(i, q)}
                   className="w-full text-left p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1">
@@ -115,12 +138,13 @@ export default function PopularPage() {
                 </button>
                 {expanded === i && (
                   <div className="px-4 pb-4 border-t border-gray-100">
+                    <QuestionImage src={found[keyOf(i)]?.image_url} />
                     <div className="flex flex-col gap-2 mt-3">
                       {[1, 2, 3, 4].map(num => (
                         <div key={num} className={`px-4 py-3 rounded-xl border-2 text-sm
                           ${num === q.answer ? "border-green-500 bg-green-50 text-green-700 font-semibold" : "border-gray-200 text-gray-600"}`}>
                           {num === q.answer && <span className="mr-1 font-bold text-green-700">○</span>}
-                          {num}. <Bars text={q[`option_${num}`]} />
+                          {num}. <OptionText text={q[`option_${num}`]} />
                         </div>
                       ))}
                     </div>
@@ -130,13 +154,13 @@ export default function PopularPage() {
                         <p><Bars text={q.explanation} /></p>
                       </div>
                     )}
-                    <button onClick={() => getSingleAi(i, q)} disabled={singleAiLoading === i}
+                    <button onClick={() => getSingleAi(keyOf(i), q)} disabled={singleAiLoading === keyOf(i)}
                       className="mt-3 w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
-                      {singleAiLoading === i ? "생성 중..." : "AI 풀이법 & 답 보기"}
+                      {singleAiLoading === keyOf(i) ? "생성 중..." : "AI 풀이법 & 답 보기"}
                     </button>
-                    {singleAi[i] && (
+                    {singleAi[keyOf(i)] && (
                       <div className="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                        <Bars text={singleAi[i]} />
+                        <Bars text={singleAi[keyOf(i)]} />
                       </div>
                     )}
                   </div>

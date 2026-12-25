@@ -9,7 +9,7 @@ import WeakTopics from "@/app/components/WeakTopics"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
 import Bars from "@/app/components/Bars"
-import OrigImg from "@/app/components/OrigImg"
+import { OptionText, QuestionBody, QuestionImage } from "@/app/components/ExamText"
 
 
 // 신고 유형 정의
@@ -515,6 +515,7 @@ function CBTStartInner() {
                     </button>
                     {isOpen && (
                       <div className="px-6 pb-4">
+                        <QuestionBody text={q.question_text} image={q.image_url} />
                         <div className="flex flex-col gap-2 mb-3">
                           {[1, 2, 3, 4].map(num => (
                             <div key={num} className={`px-4 py-3 rounded-xl border-2 text-sm
@@ -523,7 +524,7 @@ function CBTStartInner() {
                               ${num !== q.answer && num !== myAnswer ? "border-gray-200 text-gray-600" : ""}`}>
                               {num === q.answer && <span className="mr-1 font-bold text-green-700">○</span>}
                               {num === myAnswer && num !== q.answer && <span className="mr-1 font-bold text-red-700">×</span>}
-                              {num}. <RenderOption text={q[`option_${num}`]} />
+                              {num}. <OptionText text={q[`option_${num}`]} />
                             </div>
                           ))}
                         </div>
@@ -645,11 +646,7 @@ function CBTStartInner() {
               </div>
             )}
 
-            {q.image_url && (
-              <div className="mt-3 mb-2 flex justify-center">
-                <OrigImg src={q.image_url} alt="문제 이미지" className="max-w-full rounded-lg border border-gray-200" style={{ maxHeight: "250px" }} />
-              </div>
-            )}
+            <QuestionImage src={q.image_url} />
           </div>
 
           {/* 정답 모드: 채점 결과 배너 */}
@@ -681,7 +678,7 @@ function CBTStartInner() {
                 <button key={num} onClick={() => selectAnswer(num)} className={cls}>
                   {mode === "instant" && answered && num === q.answer && <span className="mr-1 font-bold text-green-700">○</span>}
                   {mode === "instant" && answered && num === answers[current] && num !== q.answer && <span className="mr-1 font-bold text-red-700">×</span>}
-                  {num}. <RenderOption text={q[`option_${num}`]} />
+                  {num}. <OptionText text={q[`option_${num}`]} />
                 </button>
               )
             })}
@@ -803,15 +800,6 @@ function CBTStartInner() {
       {renderReportModal()}
     </div>
   )
-}
-
-function RenderOption({ text }: { text: string | null | undefined }) {
-  if (!text) return null;
-  const imgMatch = text.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-  if (imgMatch) {
-    return <img src={imgMatch[2]} alt={imgMatch[1] || "보기"} className="inline-block max-w-full h-auto my-1" />;
-  }
-  return <Bars text={text} />;
 }
 
 export default function 
