@@ -134,7 +134,7 @@ function CBTPastInner() {
               onClick={() => router.push("/cbt/popular")}
               className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
             >
-              최다출제 {isAdmin && <span className="text-xs opacity-70">(관리자)</span>}
+              최다출제
             </button>
         </div>
 

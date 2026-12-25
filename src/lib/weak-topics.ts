@@ -9,7 +9,8 @@ export type WeakTopic = { name: string; subject: string; wrong: number; concept:
 export type Weak = { items: WeakTopic[]; total: number; other: number }
 type Link = { topic_id: number; relevance: number | null }
 
-const PLACE = new Map(CONCEPTS.flatMap((s) => s.topics.flatMap((t, i) => {
+/** 주제(topic_tags 의 id) → 필수개념의 자리 */
+export const PLACE = new Map(CONCEPTS.flatMap((s) => s.topics.flatMap((t, i) => {
   const href = `/concepts/${s.slug}#${anchorOf(i)}`
   const place = { level: t.level, name: t.name, subject: s.name, concept: href, video: `${href}v`, quiz: `/quiz?topics=${t.tags.join(",")}` }
   return t.tags.map((id) => [id, place] as const)

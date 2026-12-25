@@ -8,9 +8,12 @@ import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody } from "@/app/components/ExamText"
 import MockCard from "./MockCard"
 import WeakTopics from "@/app/components/WeakTopics"
+import { OftenBadge } from "@/app/pildap/Often"
+import { OftenBox, TypeNote, useTypes } from "@/app/cbt/Often"
 
 export default function MyPage() {
   const [user, setUser] = useState<any>(null)
+  const types = useTypes("past")   // 빈출 표시
   const [wrongAnswers, setWrongAnswers] = useState<any[]>([])
   const [bookmarkedQs, setBookmarkedQs] = useState<any[]>([])
   // 문제가 비공개(2019년 이후, 관리자만)라 문제 글을 받지 못한 오답·북마크 수 (2026-12-18)
@@ -222,13 +225,15 @@ export default function MyPage() {
                 {wrongAnswers.map((w, i) => {
                   const q = w.questions
                   const isOpen = reviewIndex === i
+                  const type = types?.get(q?.id)
                   return (
                     <div key={w.id}>
                       <button onClick={() => setReviewIndex(isOpen ? null : i)} className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-gray-50">
                         <span className="text-red-400 text-lg">❌</span>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-gray-700 truncate"><Bars text={q?.question_text} /></p>
-                          <div className="flex gap-3 mt-1 text-xs">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs">
+                            {type && !isOpen && <OftenBadge small n={type.rounds.length} />}
                             <span className="text-gray-400">{q?.year}년 {q?.round}회</span>
                             <span className="text-red-500">내 답: {w.my_answer ? `${w.my_answer}번` : "미응답"}</span>
                             <span className="text-blue-600 font-semibold">정답: {q.answer}번</span>
@@ -241,6 +246,7 @@ export default function MyPage() {
                       </button>
                       {isOpen && q && (
                         <div className="px-5 pb-4">
+                          {type && <OftenBox type={type} now={q.round} />}
                           <QuestionBody text={q.question_text} image={q.image_url} />
                           <div className="flex flex-col gap-2 mb-3">
                             {[1, 2, 3, 4].map(num => (
@@ -260,6 +266,7 @@ export default function MyPage() {
                               <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
+                          {type && <TypeNote type={type} />}
                           <button onClick={() => getSingleAi(q)} disabled={singleAiLoading === q.id}
                             className="w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
                             {singleAiLoading === q.id ? "🤖 생성 중..." : "🤖 AI 암기법 & 풀이 보기"}
@@ -299,13 +306,14 @@ export default function MyPage() {
                 {bookmarkedQs.map((b, i) => {
                   const q = b.questions
                   const isOpen = reviewIndex === i + 1000
+                  const type = types?.get(q?.id)
                   return (
                     <div key={b.id}>
                       <button onClick={() => setReviewIndex(isOpen ? null : i + 1000)} className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-gray-50">
                         <span className="text-yellow-500 text-lg">🔖</span>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-gray-700 truncate"><Bars text={q?.question_text} /></p>
-                          <p className="text-xs text-gray-400 mt-1">{q?.subject} · {q?.year}년 {q?.round}회</p>
+                          <p className="text-xs text-gray-400 mt-1">{type && !isOpen && <><OftenBadge small n={type.rounds.length} /> </>}{q?.subject} · {q?.year}년 {q?.round}회</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-gray-400 text-xs">{isOpen ? "▲" : "▼"}</span>
@@ -314,6 +322,7 @@ export default function MyPage() {
                       </button>
                       {isOpen && q && (
                         <div className="px-5 pb-4">
+                          {type && <OftenBox type={type} now={q.round} />}
                           <QuestionBody text={q.question_text} image={q.image_url} />
                           <div className="flex flex-col gap-2 mb-3">
                             {[1, 2, 3, 4].map(num => (
@@ -330,6 +339,7 @@ export default function MyPage() {
                               <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
+                          {type && <TypeNote type={type} />}
                           <button onClick={() => getSingleAi(q)} disabled={singleAiLoading === q.id}
                             className="w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
                             {singleAiLoading === q.id ? "🤖 생성 중..." : "🤖 AI 암기법 & 풀이 보기"}

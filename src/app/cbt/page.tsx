@@ -1,7 +1,6 @@
 ﻿"use client"
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase"
-import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import Link from "next/link"
 import SilgiLinks from "@/app/components/SilgiLinks"
@@ -11,13 +10,9 @@ import { StudyVideoLink } from "@/app/components/SimVideoLink"
 export default function CBTPage() {
   const [examTypes, setExamTypes] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setIsAdmin(user?.email === ADMIN_EMAIL)
-    })
     // 종목마다 공개 문제(PUBLIC_MAX_YEAR 까지) 수를 세어 문제가 없는 종목은 "준비 중" (2026-12-18)
     supabase.from("exam_types").select("*").eq("is_active", true).then(async ({ data }) => {
       const types = data || []
@@ -62,14 +57,12 @@ export default function CBTPage() {
                   >
                     과년도 풀기
                   </Link>
-                  {isAdmin && (
-                    <Link
-                      href="/cbt/popular"
-                      className="flex-1 py-2 bg-white border border-green-600 text-green-600 rounded-lg text-sm font-semibold text-center hover:bg-green-50"
-                    >
-                      최다출제
-                    </Link>
-                  )}
+                  <Link
+                    href="/cbt/popular"
+                    className="flex-1 py-2 bg-white border border-blue-600 text-blue-600 rounded-lg text-sm font-semibold text-center hover:bg-blue-50"
+                  >
+                    최다출제
+                  </Link>
                 </div>
                 )}
               </div>

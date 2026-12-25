@@ -3,17 +3,20 @@ import React, { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { AiQuestion, AiRound } from "@/lib/ai-cbt"
+import type { CbtType } from "@/lib/cbt-types"
 import { withNext } from "@/lib/next-path"
 import { splitQuestion } from "@/lib/question-image"
 import Bars from "@/app/components/Bars"
 import WeakTopics from "@/app/components/WeakTopics"
 import { shortTag } from "@/lib/concept-tag"
+import { OftenBadge } from "@/app/pildap/Often"
+import { OftenBox, TypeNote, useTypes } from "@/app/cbt/Often"
 
 
 // "최신 AI 복원문제" 회차 목록(/ai-cbt)과 풀기(/ai-cbt?set=202578).
 // /cbt/start 를 같이 쓰지 않는 까닭: 그 화면의 북마크·오답·신고·풀이는 questions 의 id 로 저장하는데 여기 문제는 다른 표라 번호가 겹친다.
 // 그래서 여기서는 점수·오답을 저장하지 않는다(AI 모의고사는 자기 표에 따로 저장: note 로 결과 화면에 붙음).
-// 풀기 화면(Quiz)은 "AI 모의고사"(/ai-mock)도 같이 쓴다. home = 회차 고르기로 돌아갈 주소.
+// 풀기 화면(Quiz)은 "AI 모의고사"(/ai-mock)도 같이 쓴다. home = 회차 고르기로 돌아갈 주소, types = 빈출 표시(복원문제만).
 
 const SECONDS_PER_QUESTION = 60, PASS_SCORE = 60, LAST_MINUTES = 300
 const NUMS = [1, 2, 3, 4] as const
@@ -94,6 +97,7 @@ function RoundList() {
 
 function Round({ set }: { set: string }) {
   const { data, err, load } = useLoad<{ questions: AiQuestion[] }>(`/api/ai-cbt?set=${encodeURIComponent(set)}`, `/ai-cbt?set=${set}`)
+  const types = useTypes("ai")
   const [turn, setTurn] = useState(0)   // 다시 풀기 = 처음 상태로
   if (!data) return <Status err={err} onRetry={load} />
   if (data.questions.length === 0) return (
@@ -103,13 +107,14 @@ function Round({ set }: { set: string }) {
     </div>
   )
   const title = `${set.slice(0, 4)}년 제${Number(set.slice(4))}회 개념`
-  return <Quiz key={turn} title={title} questions={data.questions} onAgain={() => { setTurn((n) => n + 1); window.scrollTo({ top: 0 }) }} />
+  return <Quiz key={turn} title={title} questions={data.questions} types={types} onAgain={() => { setTurn((n) => n + 1); window.scrollTo({ top: 0 }) }} />
 }
 
 export type Answers = Record<number, Num>   // 자리(0부터) → 고른 번호
+type Types = Map<number, CbtType> | null
 
 /** note = 결과 점수 아래에 붙일 것(AI 모의고사의 저장 알림). */
-export function Quiz({ title, questions, onAgain, home = "/ai-cbt", note }: { title: string; questions: AiQuestion[]; onAgain: () => void; home?: string; note?: (a: Answers) => React.ReactNode }) {
+export function Quiz({ title, questions, types = null, onAgain, home = "/ai-cbt", note }: { title: string; questions: AiQuestion[]; types?: Types; onAgain: () => void; home?: string; note?: (a: Answers) => React.ReactNode }) {
   const [at, setAt] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === "instant" ? "instant" : "exam"))
@@ -125,9 +130,9 @@ export function Quiz({ title, questions, onAgain, home = "/ai-cbt", note }: { ti
     return () => clearInterval(t)
   }, [timed])
 
-  if (finished) return <Result title={title} questions={questions} answers={answers} timeOver={!submitted} onAgain={onAgain} home={home} note={note?.(answers)} />
+  if (finished) return <Result title={title} questions={questions} types={types} answers={answers} timeOver={!submitted} onAgain={onAgain} home={home} note={note?.(answers)} />
 
-  const q = questions[at], mine = answers[at], open = mode === "instant" && mine !== undefined
+  const q = questions[at], type = types?.get(q.id), mine = answers[at], open = mode === "instant" && mine !== undefined
   const blank = questions.length - Object.keys(answers).length
   const go = (i: number) => { setAt(i); setAsking(false) }
   const change = (m: Mode) => { setMode(m); localStorage.setItem(MODE_KEY, m) }
@@ -152,6 +157,7 @@ export function Quiz({ title, questions, onAgain, home = "/ai-cbt", note }: { ti
         <article className={CARD + " p-5"}>
           <p className="text-[13px] text-muted">{q.subject} · <span className="tabular">{at + 1} / {questions.length}</span></p>
           <p className="mt-2 text-[16px] font-medium leading-relaxed whitespace-pre-wrap break-words">{at + 1}. <Bars text={splitQuestion(q.question_text).text} /></p>
+          {type && <OftenBox type={type} className="mt-3" />}
           <Figure q={q} />
         </article>
 
@@ -168,7 +174,7 @@ export function Quiz({ title, questions, onAgain, home = "/ai-cbt", note }: { ti
           })}
         </div>
 
-        {open && <Explain q={q} right={mine === q.answer} />}
+        {open && <Explain q={q} type={type} right={mine === q.answer} />}
 
         <div className="flex gap-3">
           <button onClick={() => go(at - 1)} disabled={at === 0} className={BTN + " flex-1"}>이전</button>
@@ -203,18 +209,19 @@ function Figure({ q }: { q: AiQuestion }) {
   return image && <img src={image.src} alt={image.alt} className="mt-3 max-w-full max-h-80 bg-[#fff] border border-line rounded p-2" />
 }
 
-function Explain({ q, right }: { q: AiQuestion; right?: boolean }) {
+function Explain({ q, type, right }: { q: AiQuestion; type?: CbtType; right?: boolean }) {
   return (
     <div className={CARD + " p-4 text-[15px] leading-relaxed"}>
       {right !== undefined && <p className={"font-bold mb-1 " + (right ? "text-green-800" : "text-red-700")}>{right ? "맞았습니다" : `틀렸습니다. 정답은 ${q.answer}번입니다`}</p>}
       <p className="text-[13px] text-muted">풀이 · {shortTag(q.concept_tag)}</p>
       <p className="mt-1 whitespace-pre-wrap break-words"><Bars text={q.explanation} /></p>
+      {type && <TypeNote type={type} className="mt-3 border-t border-line pt-3" />}
     </div>
   )
 }
 
-function Result({ title, questions, answers, timeOver, onAgain, home, note }: {
-  title: string; questions: AiQuestion[]; answers: Answers; timeOver: boolean; onAgain: () => void; home: string; note?: React.ReactNode
+function Result({ title, questions, types, answers, timeOver, onAgain, home, note }: {
+  title: string; questions: AiQuestion[]; types: Types; answers: Answers; timeOver: boolean; onAgain: () => void; home: string; note?: React.ReactNode
 }) {
   const [onlyWrong, setOnlyWrong] = useState(false)
   const right = questions.filter((q, i) => answers[i] === q.answer).length
@@ -243,13 +250,15 @@ function Result({ title, questions, answers, timeOver, onAgain, home, note }: {
         </div>
         {rows.length === 0 && <p className="mt-3 text-muted">틀린 문제가 없습니다.</p>}
         <ul className="mt-3 space-y-2">
-          {rows.map(({ q, i, mine }) => (
-            <li key={q.id}>
-              <details className={CARD}>
+          {rows.map(({ q, i, mine }) => {
+            const type = types?.get(q.id)
+            return <li key={q.id}>
+              <details className={CARD + " group"}>
                 <summary className="px-4 py-3 cursor-pointer text-[15px] break-words">
-                  <b className={mine === q.answer ? "text-green-800" : "text-red-700"}>{mine === q.answer ? "맞음" : mine ? "틀림" : "안 풂"}</b> <span className="tabular">{i + 1}.</span> <Bars text={splitQuestion(q.question_text).text} />
+                  <b className={mine === q.answer ? "text-green-800" : "text-red-700"}>{mine === q.answer ? "맞음" : mine ? "틀림" : "안 풂"}</b> {type && <span className="group-open:hidden"><OftenBadge small n={type.rounds.length} /> </span>}<span className="tabular">{i + 1}.</span> <Bars text={splitQuestion(q.question_text).text} />
                 </summary>
                 <div className="px-4 pb-4 space-y-3">
+                  {type && <OftenBox type={type} className="" />}
                   <Figure q={q} />
                   <ul className="text-[15px] space-y-1">
                     {NUMS.map((n) => (
@@ -258,11 +267,11 @@ function Result({ title, questions, answers, timeOver, onAgain, home, note }: {
                       </li>
                     ))}
                   </ul>
-                  <Explain q={q} />
+                  <Explain q={q} type={type} />
                 </div>
               </details>
             </li>
-          ))}
+          })}
         </ul>
       </section>
     </main>

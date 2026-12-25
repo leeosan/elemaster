@@ -1,8 +1,8 @@
 import Link from "next/link"
 import type { Often, Q } from "@/lib/pildap"
 
-/** 빈출 표시: 같은 유형이 나온 횟수 */
-export const OftenBadge = ({ n }: { n: number }) => <b className="inline-block shrink-0 rounded bg-amp px-2 text-[15px] leading-[1.6] text-ink tabular whitespace-nowrap">빈출 {n}회</b>
+/** 빈출 표시: 같은 유형이 나온 횟수. small = 목록의 작은 글 줄 */
+export const OftenBadge = ({ n, small }: { n: number; small?: boolean }) => <b className={`inline-block shrink-0 rounded bg-amp leading-[1.6] text-ink tabular whitespace-nowrap ${small ? "px-1.5 text-[12px]" : "px-2 text-[15px]"}`}>빈출 {n}회</b>
 
 /** 문제 위에 붙는 빈출 칸: 유형마다 횟수와 나온 문제들(누르면 그 문제로 간다) */
 export default function OftenBox({ q, often }: { q: Q; often: Often[] }) {

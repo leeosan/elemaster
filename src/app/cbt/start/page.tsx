@@ -8,8 +8,10 @@ import { loadWrongReview } from "@/lib/wrong-review"
 import WeakTopics from "@/app/components/WeakTopics"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
+import { OftenBox, TypeNote, useTypes } from "../Often"
 import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody, QuestionImage } from "@/app/components/ExamText"
+import { OftenBadge } from "@/app/pildap/Often"
 
 
 // 신고 유형 정의
@@ -30,6 +32,7 @@ function CBTStartInner() {
   const wrongOnly = searchParams.get("wrongOnly") === "true"   // 나의 학습 [오답 다시 풀기]
 
   const [questions, setQuestions] = useState<any[]>([])
+  const types = useTypes("past")   // 빈출 표시
   const [current, setCurrent] = useState(0)
   const [answers, setAnswers] = useState<{[key: number]: number}>({})
   const [timeLeft, setTimeLeft] = useState(60 * 60)
@@ -500,13 +503,15 @@ function CBTStartInner() {
                 const myAnswer = answers[i]
                 const isCorrect = myAnswer === q.answer
                 const isOpen = reviewIndex === i
+                const type = types?.get(q.id)
                 return (
                   <div key={i} className={isCorrect ? "bg-white" : "bg-red-50"}>
                     <button onClick={() => setReviewIndex(isOpen ? null : i)} className="w-full text-left px-6 py-4 flex items-center gap-3">
                       <span className={`text-lg font-bold ${isCorrect ? "text-green-700" : "text-red-700"}`}>{isCorrect ? "○" : "×"}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-gray-700 truncate"><span className="text-gray-400 mr-1">{i + 1}.</span><Bars text={q.question_text} /></p>
-                        <div className="flex gap-3 mt-1 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs">
+                          {type && !isOpen && <OftenBadge small n={type.rounds.length} />}
                           <span className={myAnswer ? (isCorrect ? "text-green-600" : "text-red-500") : "text-gray-400"}>내 답: {myAnswer ? `${myAnswer}번` : "미응답"}</span>
                           {!isCorrect && <span className="text-blue-600 font-semibold">정답: {q.answer}번</span>}
                         </div>
@@ -515,6 +520,7 @@ function CBTStartInner() {
                     </button>
                     {isOpen && (
                       <div className="px-6 pb-4">
+                        {type && <OftenBox type={type} now={q.round} />}
                         <QuestionBody text={q.question_text} image={q.image_url} />
                         <div className="flex flex-col gap-2 mb-3">
                           {[1, 2, 3, 4].map(num => (
@@ -534,6 +540,7 @@ function CBTStartInner() {
                             <p><Bars text={q.explanation} /></p>
                           </div>
                         )}
+                        {type && <TypeNote type={type} />}
                         {/* 관련 영상 (필기 자료 연동 2차): 제출 뒤 정답 확인에서 펼친 문제만 */}
                         {q.id && <RelatedMedia questionId={q.id} />}
                         <div className="flex gap-2">
@@ -567,6 +574,7 @@ function CBTStartInner() {
   }
 
   const q = questions[current]
+  const type = types?.get(q.id)
   const answered = answers[current] !== undefined
   const isCorrectNow = answered && answers[current] === q.answer
 
@@ -637,14 +645,7 @@ function CBTStartInner() {
 
             <p className="text-base font-medium text-gray-800 leading-relaxed mb-3 whitespace-pre-wrap">{q.question_number}. <Bars text={q.question_text} /></p>
 
-            {q.duplicate_cnt >= 2 && (
-              <div className="mt-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 flex items-start gap-2">
-                <div>
-                  <p className="text-blue-700 text-xs font-semibold">{q.duplicate_cnt}회 동일 출제</p>
-                  <p className="text-blue-500 text-xs">{q.duplicate_appearances}</p>
-                </div>
-              </div>
-            )}
+            {type ? <OftenBox type={type} now={q.round} /> : types && q.exam_type_id === 1 && <p className="mb-2 text-[14px] text-muted">한 번 나온 유형입니다.</p>}
 
             <QuestionImage src={q.image_url} />
           </div>
@@ -695,6 +696,7 @@ function CBTStartInner() {
               <p><Bars text={q.explanation} /></p>
             </div>
           )}
+          {answered && showExplanation && type && <TypeNote type={type} />}
           {/* 관련 영상 (필기 자료 연동 2차): 답을 고르고 [해설 보기]를 연 뒤에만 그려짐 → 그때 한 번 불러옴 */}
           {answered && showExplanation && q.id && <RelatedMedia questionId={q.id} />}
 
