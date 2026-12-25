@@ -47,7 +47,7 @@ export default function PictureView({ pic, rows, now, tall, onPick }: Props) {
       <div className="absolute right-3 top-2 z-10 flex gap-1">
         <button type="button" className={small} onClick={() => scale(1 / 1.4)} disabled={whole} aria-label="그림 작게">－</button>
         <button type="button" className={small} onClick={() => scale(1.4)} aria-label="그림 크게">＋</button>
-        <button type="button" className={small} onClick={() => setZoom(1)} disabled={whole}>전체</button>
+        <button type="button" className={small} onClick={() => setZoom(1)} disabled={zoom === 1}>전체</button>
       </div>
     </div>
   )

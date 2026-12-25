@@ -61,7 +61,7 @@ export default function RungCard({ row, no, here, devices, problems, notes, othe
           }} />
       )}
       {open && <TextEditor row={row} onChange={onChange} onRemove={onRemove} />}
-      {[...problems, ...notes.map((n) => `AI 가 확신하지 못한 곳: ${n}`)].map((t) => <p key={t} className="mt-2 text-sm text-red-700">{t}</p>)}
+      {[...problems, ...notes.map((n) => `AI가 확신하지 못한 곳: ${n}`)].map((t) => <p key={t} className="mt-2 text-sm text-red-700">{t}</p>)}
       {other !== undefined && (
         <div className="mt-2 text-sm text-red-700 flex flex-wrap items-center gap-2">
           <span>{other === null ? "두 번째로 읽었을 때는 이 코일이 없었습니다." : <>두 번째로 읽은 것과 다릅니다: <b className="font-mono">{other || "접점 없음"}</b></>}</span>

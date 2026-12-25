@@ -55,7 +55,7 @@ export default function Play({ program, reading }: { program: Program; reading: 
         ))}
         <button type="button" className={BTN} onClick={() => { plc.current = new Plc(program.lines); setHeld(new Set()) }}>처음 상태로</button>
       </div>
-      <p className="text-sm text-gray-600 mb-3">PB 는 누르는 동안만 켜지고 나머지는 켜 두는 스위치입니다. 붉은 선이 전기가 흐르는 길입니다.</p>
+      <p className="text-sm text-gray-600 mb-3">PB는 누르는 동안만 켜지고 나머지는 켜 두는 스위치입니다. 붉은 선이 전기가 흐르는 길입니다.</p>
       <div className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
         {reading.rungs.map((r, i) => {
           const n = program.rungs.get(i)

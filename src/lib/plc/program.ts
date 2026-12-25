@@ -74,7 +74,7 @@ export function buildProgram(r: Reading, own: Record<string, string> = {}, mode:
     try {
       const n = parseLogic(x.logic)
       for (const c of contactsOf(n)) {
-        if (c.timed && !isTimer(c.name, r)) fail(`${c.name} 은(는) 타이머가 아니라 한시접점이 없습니다`)
+        if (c.timed && !isTimer(c.name, r)) fail(`${c.name}은(는) 타이머가 아니라 한시접점이 없습니다`)
         if (c.name[0] === "@" && !r.rungs.some((y) => y.coils[0] === c.name)) fail(`공통선 ${c.name} 줄이 없습니다`)
       }
       rungs.set(i, n)
@@ -87,12 +87,12 @@ export function buildProgram(r: Reading, own: Record<string, string> = {}, mode:
   }
   const commons = new Map(r.rungs.flatMap((x, i) => (x.coils[0]?.[0] === "@" && rungs.has(i) ? [[x.coils[0], rungs.get(i)!] as const] : [])))
   const loops = (name: string, trail: string[]): boolean => trail.includes(name) || contactsOf(commons.get(name) ?? { k: "s", kids: [] }).some((c) => c.name[0] === "@" && loops(c.name, [...trail, name]))
-  r.rungs.forEach((x, i) => { if (commons.has(x.coils[0]) && loops(x.coils[0], [])) errors.push({ rung: i, text: `공통선 ${x.coils[0]} 이(가) 돌고 돌아 자기 자신으로 이어집니다` }) })
+  r.rungs.forEach((x, i) => { if (commons.has(x.coils[0]) && loops(x.coils[0], [])) errors.push({ rung: i, text: `공통선 ${x.coils[0]}이(가) 돌고 돌아 자기 자신으로 이어집니다` }) })
   const devices = assign(r, rungs, own)
   const byAddr = new Map<string, string>()
   for (const d of devices.values()) {
     const same = byAddr.get(d.addr)
-    if (same) errors.push({ rung: -1, text: `${same} 와(과) ${d.name} 의 주소가 ${d.addr} 로 같습니다` })
+    if (same) errors.push({ rung: -1, text: `${same}와(과) ${d.name}의 주소가 ${d.addr}로 같습니다` })
     byAddr.set(d.addr, d.name)
   }
   const lines: Line[] = []
@@ -174,7 +174,7 @@ export function buildProgram(r: Reading, own: Record<string, string> = {}, mode:
   tail.forEach((t, i) => {
     lines.push({ op: "LOAD", addr: t.from, note: t.coils.join("·") + " 미리 계산" })
     for (const before of tail.slice(0, i)) if (before.blockers.some((b) => t.coils.includes(b)))
-      for (const c of before.coils) if (t.blockers.includes(c)) { const k = term({ k: "c", name: c, nc: true, timed: false }); lines.push({ op: "AND", not: true, addr: k.addr, note: `${c} 이(가) 먼저 켜졌으면 막음` }) }
+      for (const c of before.coils) if (t.blockers.includes(c)) { const k = term({ k: "c", name: c, nc: true, timed: false }); lines.push({ op: "AND", not: true, addr: k.addr, note: `${c}이(가) 먼저 켜졌으면 막음` }) }
     drive(t.coils)
   })
   lines.push({ op: "END" })

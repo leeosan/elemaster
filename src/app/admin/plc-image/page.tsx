@@ -117,7 +117,7 @@ export default function PlcImagePage() {
 
   const progress = run && (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg bg-blue-50 border border-blue-300 px-4 py-3 text-sm">
-      <b>AI 가 읽는 중 {run.at.s}초</b><span className="text-gray-600">{run.at.rungs ? `${run.at.rungs}줄 적음` : "그림을 살펴보는 중"}</span>
+      <b>AI가 읽는 중 {run.at.s}초</b><span className="text-gray-600">{run.at.rungs ? `${run.at.rungs}줄 적음` : "그림을 살펴보는 중"}</span>
       <span className="flex-1" /><button type="button" className={BTN} onClick={() => run.stop.abort()}>멈추기</button>
     </div>
   )
@@ -140,7 +140,7 @@ export default function PlcImagePage() {
             </div>
             {progress}
             <Workbench key={work.id} work={work} steps={info.steps} onChange={setWork}
-              again={work.pic && info.ready && <button type="button" className={BTN} disabled={busy} onClick={() => read(work.pic!, (second) => setWork((w) => (w && w.id === work.id ? { ...w, second } : w)))}>AI 로 한 번 더 읽어 견주기</button>} />
+              again={work.pic && info.ready && <button type="button" className={BTN} disabled={busy} onClick={() => read(work.pic!, (second) => setWork((w) => (w && w.id === work.id ? { ...w, second } : w)))}>AI로 한 번 더 읽어 견주기</button>} />
           </>
         ) : (
           <>
@@ -149,7 +149,7 @@ export default function PlcImagePage() {
                 <div className="space-y-3">
                   <PictureView pic={pic} rows={[]} now={null} onPick={() => {}} />
                   <label className="block text-sm"><span className="font-semibold text-gray-700">덧붙일 말 (없어도 됨)</span>
-                    <input value={hint} maxLength={500} onChange={(e) => setHint(e.target.value)} placeholder="예: T1 은 5초, 주회로는 빼고 읽기" className={INPUT + " mt-1 w-full"} /></label>
+                    <input value={hint} maxLength={500} onChange={(e) => setHint(e.target.value)} placeholder="예: T1은 5초, 주회로는 빼고 읽기" className={INPUT + " mt-1 w-full"} /></label>
                   {progress ?? (
                     <div className="flex flex-wrap items-center gap-3">
                       <button type="button" className={BTN_MAIN} disabled={!info.ready} onClick={() => read(pic, (r, i) => start(r, pic, i))}>AI로 읽기</button>
@@ -159,7 +159,7 @@ export default function PlcImagePage() {
                   <ByChat pic={pic} guide={info.chatGuide} hint={hint} onReading={(r) => start(r, pic, null)} />
                 </div>
               )}
-              <p className="mt-3 text-xs text-gray-500">그림은 Anthropic 의 AI 서버로 보내 읽습니다(그쪽에 30일까지 보관). 이 사이트에는 저장하지 않고, 작업 내용은 이 브라우저에만 남습니다.</p>
+              <p className="mt-3 text-xs text-gray-500">그림은 Anthropic의 AI 서버로 보내 읽습니다(그쪽에 30일까지 보관). 이 사이트에는 저장하지 않고, 작업 내용은 이 브라우저에만 남습니다.</p>
             </Card>
             {!pic && (
               <Card title="공개문제로 해 보기">
@@ -185,7 +185,7 @@ function Drop({ onFile }: { onFile: (f: Blob | undefined) => void }) {
     <label onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files[0]) }}
       className={"block rounded-xl border-2 border-dashed px-4 py-12 text-center cursor-pointer focus-within:border-blue-500 " + (over ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:bg-gray-50")}>
       <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = "" }} />
-      <span className="block text-lg font-bold text-gray-800">Ctrl+V 로 붙여 넣거나, 눌러서 그림을 고르세요</span>
+      <span className="block text-lg font-bold text-gray-800">Ctrl+V로 붙여 넣거나, 눌러서 그림을 고르세요</span>
       <span className="block mt-1 text-sm text-gray-600">시퀀스 회로도, PLC 래더, 동작 설명(타임차트·글)</span>
     </label>
   )
@@ -207,7 +207,7 @@ function ByChat({ pic, guide, hint, onReading }: { pic: Pic; guide: string; hint
           <button type="button" className={BTN} onClick={() => copy("안내 글을", () => navigator.clipboard.writeText(text))}>안내 글 복사</button>
           <span role="status" className="text-green-700">{said}</span></div></li>
         <li>받은 답을 복사해 여기에 붙여 넣습니다.
-          <textarea value={answer} rows={4} aria-label="Claude 의 답" onChange={(e) => { setAnswer(e.target.value); setBad("") }} className={INPUT + " mt-1 w-full font-mono"} />
+          <textarea value={answer} rows={4} aria-label="Claude의 답" onChange={(e) => { setAnswer(e.target.value); setBad("") }} className={INPUT + " mt-1 w-full font-mono"} />
           <button type="button" className={BTN + " mt-1"} disabled={!answer.trim()} onClick={() => { try { onReading(readAnswer(answer, pic)) } catch (e) { setBad(say(e)) } }}>표로 바꾸기</button>
           {bad && <span role="alert" className="ml-2 text-red-700">{bad}</span>}</li>
       </ol>

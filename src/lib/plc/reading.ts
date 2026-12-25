@@ -14,7 +14,7 @@ const formula = (v: unknown) => { const s = text(v); try { return formatLogic(pa
 
 export function readAnswer(answer: string, size: { width: number; height: number }): Reading {
   let raw: Record<string, unknown>
-  try { raw = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1)) } catch { throw new ReadError("답을 표로 풀지 못했습니다. { 로 시작해 } 로 끝나는 답 전체가 있어야 합니다") }
+  try { raw = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1)) } catch { throw new ReadError("답을 표로 풀지 못했습니다. 답 전체를 빠짐없이 복사했는지 확인하세요") }
   if (!Array.isArray(raw.rungs)) throw new ReadError("답에 회로 줄(rungs)이 없습니다. 안내 글을 그대로 붙였는지 확인하세요")
   const at = (v: unknown, max: number) => (typeof v === "number" && v >= 0 && v <= max ? Math.round(v) : null)
   const rungs = rows(raw.rungs).map((r) => ({

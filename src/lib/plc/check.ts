@@ -73,7 +73,7 @@ export function inspect(p: Program, r: Reading): { findings: Finding[]; moves: n
   for (const n of p.rungs.values()) for (const c of contactsOf(n)) contacts.set(c.name, [...(contacts.get(c.name) ?? []), c])
   const inputs = [...p.devices.values()].filter((d) => d.use === "input")
   for (const d of inputs) if (/^(K|MC|T|CR|MR|RY)\d*$/.test(d.name)) add("bad", [d.name], `${d.name} 접점은 있는데 ${d.name} 코일이 없습니다`)
-  for (const d of p.devices.values()) if ((d.use === "timer" || d.use === "inner") && !contacts.has(d.name)) add("look", [d.name], `${d.name} 의 접점이 한 번도 쓰이지 않습니다`)
+  for (const d of p.devices.values()) if ((d.use === "timer" || d.use === "inner") && !contacts.has(d.name)) add("look", [d.name], `${d.name}의 접점이 한 번도 쓰이지 않습니다`)
 
   // 서로 b접점으로 막은 짝(인터록)
   const coils = [...p.devices.values()].filter((d) => d.use !== "input" && d.use !== "common")
@@ -81,7 +81,7 @@ export function inspect(p: Program, r: Reading): { findings: Finding[]; moves: n
   // 번호를 잘못 읽으면 잘 나오는 모양: 접촉기끼리 한쪽만 막힘, 한 자리에 같은 접점이 두 번
   const contactors = coils.filter((d) => /^MC/.test(d.name))
   for (const a of contactors) for (const b of contactors)
-    if (a !== b && blocks(a.name, b.name) && !blocks(b.name, a.name)) add("look", [b.name, a.name], `${a.name} 줄에는 ${b.name} 의 b접점이 있는데 ${b.name} 줄에는 ${a.name} 의 b접점이 없습니다`)
+    if (a !== b && blocks(a.name, b.name) && !blocks(b.name, a.name)) add("look", [b.name, a.name], `${a.name} 줄에는 ${b.name}의 b접점이 있는데 ${b.name} 줄에는 ${a.name}의 b접점이 없습니다`)
   r.rungs.forEach((x, i) => { for (const c of new Set(twice(p.rungs.get(i)!).map((y) => y.name))) add("look", [x.coils[0]], `${x.coils.join("·").replace("@", "공통선 ")} 줄에 ${c} 접점이 같은 자리에 두 번 있습니다`) })
   const pairs = coils.flatMap((a, i) => coils.slice(i + 1).filter((b) => blocks(a.name, b.name) && blocks(b.name, a.name)).map((b) => [a, b] as const))
 
@@ -109,9 +109,9 @@ export function inspect(p: Program, r: Reading): { findings: Finding[]; moves: n
     if (/^PB/.test(d.name)) { plc.set(d.addr, true); look(); plc.set(d.addr, false) } else plc.set(d.addr, !plc.get(d.addr))
     look()
   }
-  for (const d of coils) if (!lit.has(d.name)) add("bad", [d.name], `${d.name} 이(가) 어떻게 눌러도 켜지지 않습니다`)
-  for (const x of both) add("bad", x.split("·"), `${x} 가 같이 켜집니다. 서로 막는 접점을 다시 보세요`)
-  for (const x of shaky) add("bad", [x], `${x} 이(가) 켜졌다 꺼졌다를 되풀이할 때가 있습니다`)
+  for (const d of coils) if (!lit.has(d.name)) add("bad", [d.name], `${d.name}이(가) 어떻게 눌러도 켜지지 않습니다`)
+  for (const x of both) add("bad", x.split("·"), `${x}가 같이 켜집니다. 서로 막는 접점을 다시 보세요`)
+  for (const x of shaky) add("bad", [x], `${x}이(가) 켜졌다 꺼졌다를 되풀이할 때가 있습니다`)
   return { findings, moves }
 }
 

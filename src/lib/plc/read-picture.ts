@@ -59,11 +59,11 @@ export async function readPicture(pic: Picture, hint: string, signal: AbortSigna
     input += message.usage.input_tokens; output += message.usage.output_tokens
     const why = message.stop_reason as string | null
     if (why === "schema_enforcement_failed" && attempt === 0) continue   // 형식이 어긋난 답은 버리고 한 번만 다시
-    if (why === "refusal") throw new ReadError("AI 가 이 그림 읽기를 거절했습니다. 회로 부분만 잘라 다시 붙여 보세요")
+    if (why === "refusal") throw new ReadError("AI가 이 그림 읽기를 거절했습니다. 회로 부분만 잘라 다시 붙여 보세요")
     if (why === "max_tokens") throw new ReadError("회로가 너무 커서 답이 중간에 끊겼습니다. 그림을 나눠 붙여 보세요")
     const last = message.content.filter((b) => b.type === "text").at(-1)
     let reading: Reading
-    try { reading = readAnswer(last?.type === "text" ? last.text : "", pic) } catch { throw new ReadError("AI 의 답을 표로 풀지 못했습니다. 다시 눌러 주세요") }
+    try { reading = readAnswer(last?.type === "text" ? last.text : "", pic) } catch { throw new ReadError("AI의 답을 표로 풀지 못했습니다. 다시 눌러 주세요") }
     return {
       reading,
       info: { model: message.model, seconds: Math.round((Date.now() - started) / 1000), input, output, dollars: (input * PRICE.input + output * PRICE.output) / 1e6 },
@@ -77,7 +77,7 @@ function explain(e: unknown, signal: AbortSignal): Error {
   if (e instanceof Anthropic.AuthenticationError) return new ReadError("사이트의 AI 열쇠(ANTHROPIC_API_KEY)가 맞지 않습니다")
   if (e instanceof Anthropic.RateLimitError) return new ReadError("AI 요청이 몰려 있습니다. 1분 뒤 다시 눌러 주세요")
   if (e instanceof Anthropic.APIConnectionError) return new ReadError("AI 서버에 연결하지 못했습니다. 다시 눌러 주세요")
-  if (e instanceof Anthropic.APIError && /credit balance/i.test(e.message)) return new ReadError("AI 사용 잔액이 없습니다. Claude Console 의 Billing 에서 충전하면 바로 됩니다. 그때까지는 아래 [Claude 채팅으로 읽기] 를 쓰세요")
+  if (e instanceof Anthropic.APIError && /credit balance/i.test(e.message)) return new ReadError("AI 사용 잔액이 없습니다. Claude Console의 Billing에서 충전하면 바로 됩니다. 그때까지는 아래 [Claude 채팅으로 읽기]를 쓰세요")
   if (e instanceof Anthropic.APIError) return new ReadError(e.status && e.status >= 500 ? "AI 서버가 붐빕니다. 1분 뒤 다시 눌러 주세요" : `AI 서버가 요청을 받지 않았습니다 (${e.status ?? "?"}): ${e.message.slice(0, 200)}`)
   return e instanceof Error ? e : new Error(String(e))
 }

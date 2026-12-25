@@ -35,15 +35,15 @@ export default function Workbench({ work, steps, onChange, again }: Props) {
 
   return (
     <div className="space-y-4">
-      <Card title={work.kind === "condition" ? "AI 가 만든 회로" : "그림과 견주기"} side={<span className={"text-sm font-semibold " + (left ? "text-gray-600" : "text-green-700")}>{left ? `${rows.length}줄 가운데 ${rows.length - left}줄 확인` : `${rows.length}줄 모두 확인`}</span>}>
-        {work.kind === "condition" && <p className="text-sm text-gray-700 mb-3">회로가 아니라 동작을 설명한 그림이라, AI 가 설명대로 움직이는 회로를 만들었습니다. 아래 동작 시험과 눌러 보기로 확인하세요.</p>}
+      <Card title={work.kind === "condition" ? "AI가 만든 회로" : "그림과 견주기"} side={<span className={"text-sm font-semibold " + (left ? "text-gray-600" : "text-green-700")}>{left ? `${rows.length}줄 가운데 ${rows.length - left}줄 확인` : `${rows.length}줄 모두 확인`}</span>}>
+        {work.kind === "condition" && <p className="text-sm text-gray-700 mb-3">회로가 아니라 동작을 설명한 그림이라, AI가 설명대로 움직이는 회로를 만들었습니다. 아래 동작 시험과 눌러 보기로 확인하세요.</p>}
         {work.pic && (
           <div className="sticky top-14 z-20 bg-white pb-3 -mx-1 px-1">
             <PictureView pic={work.pic} rows={rows.filter((r) => !isCommon(r)).map((row) => ({ row, no: noOf.get(row.id)! }))} now={now} tall={work.kind === "sequence"} onPick={go} />
           </div>
         )}
-        <p className="text-sm text-gray-600 my-3">줄을 누르면 그림에서 그 자리가 크게 보입니다. 다른 접점은 눌러서 고치고, 맞으면 [그림과 같음] 에 표시하세요.</p>
-        {loose.map((u) => <p key={u.note} className="text-sm text-red-700 mb-2">AI 가 확신하지 못한 곳: {u.coil && <b>{u.coil} </b>}{u.note}</p>)}
+        <p className="text-sm text-gray-600 my-3">줄을 누르면 그림에서 그 자리가 크게 보입니다. 다른 접점은 눌러서 고치고, 맞으면 [그림과 같음]에 표시하세요.</p>
+        {loose.map((u) => <p key={u.note} className="text-sm text-red-700 mb-2">AI가 확신하지 못한 곳: {u.coil && <b>{u.coil} </b>}{u.note}</p>)}
         {second && diff.length === 0 && <p className="text-sm text-green-700 mb-2">두 번 읽은 결과가 모두 같습니다.</p>}
         {second && diff.length > 0 && <p className="text-sm text-red-700 mb-2">두 번 읽은 결과가 다른 코일: {diff.map((d) => <button key={d.coil} type="button" className="font-bold underline mx-1" onClick={() => goCoil(d.coil)}>{d.coil}</button>)}</p>}
         <div className="space-y-3">
@@ -115,7 +115,7 @@ function Addresses({ program, reading, work, put }: { program: Program; reading:
         ))}
       </div>
       {work.timers.some((t) => t.guess && program.devices.has(t.name)) && <p className="mt-3 text-sm text-red-700">그림에 시간이 적혀 있지 않은 타이머는 3초로 두었습니다. 맞는 시간으로 고치세요.</p>}
-      {(count("input") > 12 || count("output") > 8) && <p className="mt-3 text-sm text-red-700">XBC-DR20S 는 입력 12점(P0000~P000B), 출력 8점(P0040~P0047)입니다. 이 회로는 {[count("input") > 12 && `입력 ${count("input")}점`, count("output") > 8 && `출력 ${count("output")}점`].filter(Boolean).join(", ")}이라 증설 모듈이 있거나 줄여야 합니다.</p>}
+      {(count("input") > 12 || count("output") > 8) && <p className="mt-3 text-sm text-red-700">XBC-DR20S는 입력 12점(P0000~P000B), 출력 8점(P0040~P0047)입니다. 이 회로는 {[count("input") > 12 && `입력 ${count("input")}점`, count("output") > 8 && `출력 ${count("output")}점`].filter(Boolean).join(", ")}이라 증설 모듈이 있거나 줄여야 합니다.</p>}
     </Card>
   )
 }
@@ -168,16 +168,16 @@ function ProgramText({ program, reading, work, left, put }: { program: Program; 
     <Card title="PLC 프로그램" side={<Choice label="만드는 방식" value={work.mode} options={[["short", "간단히"], ["relay", "릴레이처럼"]]} onChange={(mode) => put({ mode })} />}>
       <p className="text-sm text-gray-600 mb-2">
         {work.mode === "short" ? "윗줄부터 차례로 계산하는 보통 방식입니다." : "모든 코일을 먼저 계산한 뒤 한꺼번에 켜고 끕니다. 줄은 늘지만 릴레이 회로와 같은 순서로 움직입니다."}
-        {differ && (work.mode === "short" ? <b className="text-red-700"> 이 회로는 이 방식으로 만들면 릴레이 회로와 다르게 움직이는 때가 있습니다. [릴레이처럼] 을 고르세요.</b> : " 이 회로에는 이 방식이 필요합니다.")}
+        {differ && (work.mode === "short" ? <b className="text-red-700"> 이 회로는 이 방식으로 만들면 릴레이 회로와 다르게 움직이는 때가 있습니다. [릴레이처럼]을 고르세요.</b> : " 이 회로에는 이 방식이 필요합니다.")}
       </p>
-      {left > 0 && <p className="text-sm text-red-700 mb-2">그림과 견주지 않은 줄이 {left}개 있습니다. PLC 에 넣기 전에 모두 확인하세요.</p>}
+      {left > 0 && <p className="text-sm text-red-700 mb-2">그림과 견주지 않은 줄이 {left}개 있습니다. PLC에 넣기 전에 모두 확인하세요.</p>}
       <pre className="max-h-96 overflow-auto rounded-lg bg-gray-100 border border-gray-200 p-3 text-sm leading-6 font-mono">{text(true)}</pre>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className={BTN} onClick={() => copy(false)}>명령만 복사</button>
         <button type="button" className={BTN} onClick={() => copy(true)}>설명까지 복사</button>
         <span className="text-sm text-gray-600" role="status">{copied?.of !== program ? `명령 ${program.lines.length}줄` : copied.ok ? "복사했습니다" : "복사하지 못했습니다. 글을 끌어서 복사하세요"}</span>
       </div>
-      <p className="mt-2 text-xs text-gray-500">타이머 값은 0.1초 단위입니다(30 = 3초). XG5000 에 그대로 붙여 넣을 수 있는지는 확인하지 못했으니, 지금은 보고 옮겨 적으세요.</p>
+      <p className="mt-2 text-xs text-gray-500">타이머 값은 0.1초 단위입니다(30 = 3초). XG5000에 그대로 붙여 넣을 수 있는지는 확인하지 못했으니, 지금은 보고 옮겨 적으세요.</p>
     </Card>
   )
 }
