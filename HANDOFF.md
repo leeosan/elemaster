@@ -5,7 +5,12 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-25)
-- **운영(main) = `d11e079` = 안내 글에 "PLC 연결 가능"(XG5000 시뮬레이터) 넣음**(2026-12-25 05:43 운영 배포, 사용자 "안내문구에 plc연결가능이라는 내용이 없다" → "진행", Claude 가 `git push origin d11e079…:main`, 빨리감기 `ea718b9..d11e079`). 글만 다섯 파일(`7644bb2`), 시뮬레이터는 build130 그대로.
+- **운영(main) = `49ffcc6` = 실기 안내 글에 유튜브 소개 영상 링크**(2026-12-25 10:39 운영 배포, 사용자 "실기 안내문구에 유투브링크 걸자" → 미리보기 → "좋다", Claude 가 `git push origin 49ffcc6…:main`, 빨리감기 `44d17a8..49ffcc6`). 글만 네 파일, 시뮬레이터는 build130 그대로.
+  넣은 곳(새 탭): 첫 화면 실기 칸 아래 안내 글, `/silgi-guide` 첫 문단·"시뮬레이션으로 먼저 연습하기", `/simulator` "휴대폰·태블릿은 지원하지 않습니다" 뒤. **영상 주소는 `src/app/components/SimVideoLink.tsx` 한 곳**(영상을 새로 올리면 거기만 바꿈).
+  확인: tsc 0·eslint 0·`next build` 통과, 10:40:15 Vercel Production 성공(elemaster-nkflfddwe-leeosans-projects.vercel.app), 로그인 없이 앞뒤 50개 항목 비교 = 링크만 다름, 네 링크를 눌러 영상이 열림, [로그인] 이 여덟 창 크기 첫 화면 안, 콘솔 오류 0.
+  되돌리기 = Vercel Instant Rollback 으로 `44d17a8` 배포(대시보드, 사용자) 또는 `git revert 49ffcc6` 후 푸시. 가지 `youtube-link` 는 main 에 다 들어 있음(마무리 때 지움).
+- 그 전 운영: `44d17a8` = 다른 세션이 올린 것(빈출 퀴즈에 주제 연습 묶음).
+- 그 전 운영: `d11e079` = 안내 글에 "PLC 연결 가능"(XG5000 시뮬레이터) 넣음(2026-12-25 05:43 운영 배포, 사용자 "안내문구에 plc연결가능이라는 내용이 없다" → "진행", Claude 가 `git push origin d11e079…:main`, 빨리감기 `ea718b9..d11e079`). 글만 다섯 파일(`7644bb2`), 시뮬레이터는 build130 그대로.
   넣은 곳: `/simulator` 첫 문단·XG5000 칸 제목("PLC 연결 가능 · XG5000 시뮬레이터 (선택)")·아래 글(실물 PLC 에는 연결하지 않음), 첫 화면 실기 카드, `/silgi-guide`(그 칸으로 가는 링크), `SilgiLinks`(시험정보·필기).
   `/simulator` 첫 문단은 PC 창에서 두 줄까지: 한 줄 늘면 1280x593 창에서 [시뮬레이터 열기] 가 17px 밖으로 나감(잰 값).
   확인: tsc 0·eslint 0·`next build` 통과, 05:44:18 Vercel Production 성공(elemaster-nmzcv6ayw-leeosans-projects.vercel.app), 로그인 없이 앞뒤 49개 항목 비교 = 글만 다름, [로그인] 이 여덟 창 크기 첫 화면 안, 콘솔 오류 0.
