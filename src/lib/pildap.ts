@@ -1001,3 +1001,6 @@ export const timesOf = (q: Q) => oftenOf(q)[0]?.qs.length ?? 1
 /** 두 번 이상 나온 유형에 드는 문제 수(두 묶음에 든 것은 한 번만) */
 export const REPEATED = new Set(OFTEN.flatMap((x) => x.qs.map((q) => `${q.r}-${q.n}`))).size
 export const TOTAL = ROUNDS.length * 10 - LOST.length
+/** 계산하거나 식을 쓰는 문제: "계산 문제" 묶음에서 말로만 답하는 것을 빼고 다른 묶음의 것을 더했다 */
+export const CALC = new Set([...partQs(PARTS.find((p) => p.slug === "calc")!)]
+  .filter((k) => !["66-8", "68-1", "68-7", "75-4", "76-6", "77-10"].includes(k)).concat("65-2", "71-5", "75-3", "75-9", "75-10"))

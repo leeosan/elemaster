@@ -7,7 +7,7 @@ import { StudyVideoLink } from "@/app/components/SimVideoLink"
 import { FIRST, LAST, OFTEN, PARTS, REPEATED, ROUNDS, SITE, TOTAL, partQs, qsOf, type Often } from "@/lib/pildap"
 import { OftenBadge } from "./Often"
 
-// 상단 메뉴 "필답" (2026-12-25 사용자). 전기기능장 실기 필답형: 회차별 문제(/pildap/round/80) → 빈출 문제(/pildap/often) → 필수 암기 개념(/pildap/묶음) → 풀이 영상.
+// 상단 메뉴 "필답" (2026-12-25 사용자). 전기기능장 실기 필답형: 회차별 문제(/pildap/round/80), 섞어 풀기(/pildap/mix) → 빈출 문제(/pildap/often) → 필수 암기 개념(/pildap/묶음) → 풀이 영상.
 //  - 빈출 묶음과 암기 개념은 lib/pildap.ts 에서, 회차별 문제의 글은 DB pildap_questions 에서 나온다. 원문 사이트는 새 탭 링크로 함께 둔다.
 //  - 영상은 관리자 "자료 관리" 에서 과목 "필답" 으로 붙인 공개 자료(media_links)만 나온다. 공개를 켜면 늦어도 5분 뒤 보인다.
 //  - 영상 차례 = 제목의 회차("81회")가 큰 것부터, 같은 회차는 관리자가 정한 순서. 회차가 없는 제목은 맨 뒤.
@@ -48,16 +48,18 @@ export default async function PildapPage() {
         <h2 id="pildap-q" className={H2}>회차별 문제</h2>
         <p className="mt-4 text-[15px] leading-relaxed max-w-2xl">
           {FIRST}회(2018년)부터 {LAST}회까지 기출복원 {TOTAL}문제입니다. 회차를 누르면 문제와 풀이, 영상을 한 화면에서 봅니다.
+          섞어 풀기에서는 시험에 나온 비율대로 10문제를 뽑아 풉니다. 계산문제만 풀거나 틀린 문제만 다시 풀 수도 있습니다.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href={`/pildap/round/${LAST}`} className="bg-amp text-ink font-bold text-[16px] px-5 py-3 rounded hover:brightness-105">최근 회차 풀기</Link>
           <Link href="/pildap/often" className="border border-wood font-bold text-[16px] px-5 py-3 rounded hover:bg-paper">빈출순으로 풀기</Link>
+          <Link href="/pildap/mix" prefetch={false} className="border border-wood font-bold text-[16px] px-5 py-3 rounded hover:bg-paper">섞어 풀기</Link>
         </div>
         <ul className="mt-5 flex flex-wrap gap-2" aria-label="회차 고르기">
           {[...ROUNDS].reverse().map((n) => <li key={n}><Link href={`/pildap/round/${n}`} prefetch={false} className={`${CHIP} flex min-h-11 items-center bg-paper tabular`}>{n}회</Link></li>)}
         </ul>
         <p className="mt-4 text-[14px] leading-relaxed text-muted max-w-2xl">
-          원문은 램프를켜라 님이 만든 <a href={SITE} {...NEW_TAB} className={A}>electriciankorea.com</a> 에 있습니다. 그곳에서 <a href={`${SITE}?sel_th=math`} {...NEW_TAB} className={A}>계산문제만</a> 또는 <a href={`${SITE}?sel_th=all_random`} {...NEW_TAB} className={A}>모든 회차를 섞어서</a> 풀 수도 있습니다.
+          원문은 램프를켜라 님이 만든 <a href={SITE} {...NEW_TAB} className={A}>electriciankorea.com</a> 에 있습니다.
         </p>
       </section>
 
