@@ -13,6 +13,35 @@ const Wave = ({ x, y, name, f, avg, label }: { x: number; y: number; name: strin
 /** 여러 상 가운데 가장 큰 값 */
 const top = (t: number, n: number) => Math.max(...Array.from({ length: n }, (_, i) => Math.sin(t - (2 * PI * i) / n)))
 
+/** 물을 퍼 올리는 그림: 높이와 물의 양에 적을 글 */
+export const pumpBody = (H: string, Q: string) => <><rect x={20} y={176} width={100} height={36} fill="#BFD7E8" /><L p={[20, 160, 20, 212, 120, 212, 120, 160]} w={2.5} /><rect x={268} y={52} width={76} height={40} fill="#BFD7E8" /><L p={[268, 36, 268, 92, 344, 92, 344, 36]} w={2.5} />
+        <L p={[92, 202, 92, 146, 246, 146, 246, 30, 290, 30, 290, 42]} c={BLUE} w={6} /><A p={[92, 172, 92, 156]} c={PAPER} w={1.5} /><A p={[246, 100, 246, 76]} c={PAPER} w={1.5} /><Ring x={160} y={146} r={18} s={15}>P</Ring><L p={[160, 164, 160, 176]} w={4} /><Ring x={160} y={192} r={17} s={15} c={RUST}>M</Ring>
+        <T x={184} y={197} a="start" s={13} c={RUST}>전동기 P[kW]</T><T x={136} y={122} a="start" s={13}>펌프</T><T x={258} y={124} a="start" c={BLUE} b>{Q}</T>
+        <L p={[124, 176, 216, 176]} d w={1.2} c={SOFT} /><L p={[196, 52, 266, 52]} d w={1.2} c={SOFT} /><A p={[206, 52, 206, 176]} both /><T x={196} y={98} a="end" b>{H}</T></>
+/** 전력 삼각형: 유효전력, 처음 무효전력, 개선한 뒤 무효전력 */
+export const powerTriangle = (P: number, Q: number, Q2: number, pf: string) => {
+  const k = 210 / P, y1 = 236 - Q * k, y2 = 236 - Q2 * k, n = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 })
+  return <><polygon points={`34,236 244,236 244,${y2}`} fill="#D5E3EE" /><L p={[34, 236, 244, y1]} c={SOFT} d /><A p={[34, 236, 244, 236]} w={3} /><L p={[34, 236, 244, y2]} c={BLUE} w={3} /><L p={[244, 236, 244, y2]} c={BLUE} w={4} /><A p={[244, y1, 244, y2]} c={RUST} w={5} />
+    <T x={140} y={258} b>유효전력 {n(P)}[kW]</T><T x={254} y={70} a="start" c={RUST} b>콘덴서</T><T x={254} y={90} a="start" c={RUST} b>{n(Q - Q2)}</T><T x={254} y={182} a="start" c={BLUE} b>개선 뒤</T><T x={254} y={202} a="start" c={BLUE} b>{n(Q2)}[kvar]</T><T x={112} y={108} a="end" c={SOFT} s={13}>처음 {n(Q)}[kvar]</T><T x={180} y={220} c={BLUE} b>{pf}</T></>
+}
+/** 세 상의 전류를 이어 그린 벡터. 남은 만큼이 중성선 전류 */
+export const phasors = (a: number, b: number, c: number) => {
+  const k = 144 / a, h = Math.sqrt(3) / 2, bx = 184 - (b * k) / 2, by = 112 + b * k * h, cx = bx - (c * k) / 2, cy = by - c * k * h, left = Math.sqrt(a * a + b * b + c * c - a * b - b * c - c * a)
+  return <><A p={[40, 112, 184, 112]} w={3} c={RUST} /><A p={[184, 112, bx, by]} w={3} c={BLUE} /><A p={[bx, by, cx, cy]} w={3} c={GREEN} /><A p={[40, 112, cx, cy]} w={4.5} c={RED} /><Dot x={40} y={112} r={5} /><T x={122} y={100} c={RUST} b>a상 {a}[A]</T><T x={170} y={172} a="start" c={BLUE} b>b상 {b}[A]</T><T x={88} y={172} a="end" c={GREEN} b>c상 {c}[A]</T><T x={14} y={82} a="start" c={RED} b>중성선 {left.toFixed(2)}[A]</T><T x={32} y={132} s={13}>시작</T></>
+}
+
+/** Y결선 잔류회로. names = 계전기를 A₁·A₂·A₃·A 로만 적는다(문제용) */
+export const residual = (names?: boolean) => <>{["a", "b", "c"].map((t, i) => { const x = 34 + i * 44, y = 42 + i * 42; return <g key={t}><L p={[x, 26, x, 232]} w={3} /><T x={x} y={18} b>{t}</T><L p={[x + 11, 172, x + 18, 172, x + 18, y, 216, y]} c={RUST} /><L p={[x + 11, 178, x + 18, 178, x + 18, 210]} c={RUST} /><Ct x={x} y={175} /><L p={[236, y, 276, y]} c={RUST} /><Ring x={222} y={y} r={18} s={13} c={RUST}>{names ? <>A{"₁₂₃"[i]}</> : "OCR"}</Ring>{i > 0 && <Dot x={276} y={y} c={RUST} />}</g> })}
+        <L p={[276, 42, 276, 154]} c={RUST} /><L p={[276, 154, 276, 210]} c={RED} w={3} /><L p={[52, 210, 276, 210]} c={RUST} /><Dot x={96} y={210} c={RUST} /><Dot x={140} y={210} c={RUST} /><Ring x={276} y={176} r={17} c={RED}>{names ? "A" : "지락"}</Ring><Dot x={276} y={210} /><Earth x={276} y={212} />{!names && <><T x={300} y={104} a="start" s={13} c={RUST} b>모은 선</T><T x={300} y={122} a="start" s={13} c={SOFT}>(잔류회로)</T><T x={300} y={174} a="start" s={13} c={RED} b>지락전류</T><T x={300} y={192} a="start" s={13} c={RED} b>검출</T></>}</>
+/** 처진 전선: 경간, 이도, 아래에 적을 글 */
+export const sag = (S: string, D: string, L0: string) => <><Soil y={160} h={30} />{[40, 320].map((x) => <g key={x}><L p={[x - 14, 160, x, 26, x + 14, 160]} /><L p={[x - 10, 124, x + 10, 124]} w={1.5} /><L p={[x - 7, 90, x + 7, 90]} w={1.5} /><L p={[x - 14, 40, x + 14, 40]} /></g>)}<C a={-1} b={1} at={(t) => [180 + 140 * t, 40 + 62 * (1 - t * t)]} w={3} /><L p={[40, 40, 320, 40]} d w={1.2} c={SOFT} /><A p={[180, 40, 180, 102]} both c={RED} /><T x={192} y={76} a="start" c={RED} b>D = {D}</T><A p={[40, 24, 320, 24]} both w={1.5} /><rect x={134} y={12} width={92} height={22} fill={PAPER} /><T x={180} y={29} b>S = {S}</T><T x={180} y={130} c={RUST} b>{L0}</T></>
+/** 나란히 운전하는 변압기 두 대: [용량, %Z, 분담] */
+export const pair = (p: [string, string, number], q: [string, string, number], load: string) => <><L p={[40, 34, 320, 34]} w={4} /><L p={[40, 162, 320, 162]} w={4} /><T x={44} y={24} a="start" s={13} c={SOFT}>1차 모선</T>
+        <L p={[110, 34, 110, 74]} /><L p={[110, 116, 110, 162]} /><Trafo x={110} y={86} r={15} /><L p={[250, 34, 250, 74]} /><L p={[250, 116, 250, 162]} /><Trafo x={250} y={86} r={15} />
+        <T x={88} y={92} a="end" b s={13}>{p[0]}</T><T x={88} y={110} a="end" s={13}>{p[1]}</T><T x={272} y={92} a="start" b s={13}>{q[0]}</T><T x={272} y={110} a="start" s={13}>{q[1]}</T><A p={[110, 126, 110, 160]} c={RUST} w={7} /><A p={[250, 126, 250, 160]} c={RUST} w={p[2] ? (7 * q[2]) / p[2] : 7} /><T x={124} y={150} a="start" c={RUST} b>{p[2] || ""}</T><T x={236} y={150} a="end" c={RUST} b>{q[2] || ""}</T><L p={[180, 162, 180, 186]} /><Box x={120} y={186} w={120} h={30} f="#FBF1E6">{load}</Box></>
+/** 같은 부하를 Δ결선 세 대와 V결선 두 대로 */
+export const deltaV = (a1: string, a2: string, b1: string, b2: string) => <>{[[90, "Δ결선", a1, a2], [270, "V결선", b1, b2]].map(([X, n, a, b], k) => { const x = Number(X); return <g key={x}><T x={x - 72} y={20} a="start" b>{n}</T><g transform={`rotate(-60 ${x - 40} 104)`}><L p={[x - 40, 104, x - 24, 104]} /><Coil x={x - 24} y={104} n={4} c={RUST} w={2.5} /><L p={[x + 24, 104, x + 40, 104]} /></g><g transform={`rotate(60 ${x} 34.7)`}><L p={[x, 34.7, x + 16, 34.7]} /><Coil x={x + 16} y={34.7} n={4} c={RUST} w={2.5} /><L p={[x + 64, 34.7, x + 80, 34.7]} /></g>{k === 0 ? <><L p={[x - 40, 104, x - 24, 104]} /><Coil x={x - 24} y={104} n={4} c={RUST} w={2.5} /><L p={[x + 24, 104, x + 40, 104]} /></> : <L p={[x - 40, 104, x + 40, 104]} d c={LINE} />}<Dot x={x} y={34.7} /><Dot x={x - 40} y={104} /><Dot x={x + 40} y={104} /><T x={x} y={134} s={13}>{a}</T><T x={x} y={156} c={RUST} b>{b}</T></g> })}</>
+
 export const CALC: Record<string, Figure[]> = {
   short: [
     {
@@ -54,18 +83,14 @@ export const CALC: Record<string, Figure[]> = {
     {
       h: 222, alt: "아래 수조의 물을 펌프와 전동기로 높이 H만큼 위 수조로 퍼 올리는 그림",
       caption: "높이(H)가 높고 물의 양(Q)이 많을수록, 효율(η)이 낮을수록 큰 전동기가 필요합니다.",
-      body: <><rect x={20} y={176} width={100} height={36} fill="#BFD7E8" /><L p={[20, 160, 20, 212, 120, 212, 120, 160]} w={2.5} /><rect x={268} y={52} width={76} height={40} fill="#BFD7E8" /><L p={[268, 36, 268, 92, 344, 92, 344, 36]} w={2.5} />
-        <L p={[92, 202, 92, 146, 246, 146, 246, 30, 290, 30, 290, 42]} c={BLUE} w={6} /><A p={[92, 172, 92, 156]} c={PAPER} w={1.5} /><A p={[246, 100, 246, 76]} c={PAPER} w={1.5} /><Ring x={160} y={146} r={18} s={15}>P</Ring><L p={[160, 164, 160, 176]} w={4} /><Ring x={160} y={192} r={17} s={15} c={RUST}>M</Ring>
-        <T x={184} y={197} a="start" s={13} c={RUST}>전동기 P[kW]</T><T x={136} y={122} a="start" s={13}>펌프</T><T x={258} y={124} a="start" c={BLUE} b>Q [㎥/min]</T>
-        <L p={[124, 176, 216, 176]} d w={1.2} c={SOFT} /><L p={[196, 52, 266, 52]} d w={1.2} c={SOFT} /><A p={[206, 52, 206, 176]} both /><T x={196} y={98} a="end" b>H [m]</T></>,
+      body: pumpBody("H [m]", "Q [㎥/min]"),
     },
   ],
   capacitor: [
     {
       h: 268, alt: "밑변 유효전력 420킬로와트, 무효전력을 420에서 203.42로 줄이면 줄인 216.58이 콘덴서 용량",
       caption: "유효전력(밑변)은 그대로이고 무효전력(높이)만 줄어듭니다. 줄인 높이가 콘덴서 용량입니다.",
-      body: <><polygon points="34,236 244,236 244,134.3" fill="#D5E3EE" /><L p={[34, 236, 244, 26]} c={SOFT} d /><A p={[34, 236, 244, 236]} w={3} /><L p={[34, 236, 244, 134.3]} c={BLUE} w={3} /><L p={[244, 236, 244, 134.3]} c={BLUE} w={4} /><A p={[244, 26, 244, 134.3]} c={RUST} w={5} />
-        <T x={140} y={258} b>유효전력 420[kW]</T><T x={254} y={70} a="start" c={RUST} b>콘덴서</T><T x={254} y={90} a="start" c={RUST} b>216.58</T><T x={254} y={182} a="start" c={BLUE} b>개선 뒤</T><T x={254} y={202} a="start" c={BLUE} b>203.42[kvar]</T><T x={112} y={108} a="end" c={SOFT} s={13}>처음 420[kvar]</T><T x={180} y={220} c={BLUE} b>역률 90[%]</T></>,
+      body: powerTriangle(420, 420, 203.42, "역률 90[%]"),
     },
     {
       h: 136, alt: "전류가 전압보다 늦으면 지상, 앞서면 진상",
@@ -103,7 +128,7 @@ export const CALC: Record<string, Figure[]> = {
     {
       h: 236, alt: "a상 120, b상 90, c상 100암페어 벡터를 이어 그리면 처음 자리로 돌아오지 못하고 26.46암페어가 남는다",
       caption: "세 전류를 차례로 이어 그렸습니다. 제자리로 돌아오지 못하고 남은 만큼이 중성선 전류입니다.",
-      body: <><A p={[40, 112, 184, 112]} w={3} c={RUST} /><A p={[184, 112, 130, 205.5]} w={3} c={BLUE} /><A p={[130, 205.5, 70, 101.6]} w={3} c={GREEN} /><A p={[40, 112, 70, 101.6]} w={4.5} c={RED} /><Dot x={40} y={112} r={5} /><T x={122} y={100} c={RUST} b>a상 120[A]</T><T x={170} y={172} a="start" c={BLUE} b>b상 90[A]</T><T x={88} y={172} a="end" c={GREEN} b>c상 100[A]</T><T x={14} y={82} a="start" c={RED} b>중성선 26.46[A]</T><T x={32} y={132} s={13}>시작</T>
+      body: <>{phasors(120, 90, 100)}
         <L p={[256, 16, 256, 224]} c={LINE} w={1.5} />{[[0, RUST, "a"], [120, BLUE, "b"], [240, GREEN, "c"]].map(([d, c, t]) => { const g = (Number(d) * PI) / 180, X = 308, Y = 84; return <g key={t}><A p={[X, Y, X + 36 * Math.cos(g), Y + 36 * Math.sin(g)]} c={String(c)} w={2.5} /><T x={X + 46 * Math.cos(g)} y={Y + 46 * Math.sin(g) + 5} c={String(c)} b s={13}>{t}</T></g> })}<T x={308} y={160} s={13} c={SOFT}>세 상은</T><T x={308} y={178} s={13} c={SOFT}>120°씩</T><T x={308} y={196} s={13} c={SOFT}>어긋남</T></>,
     },
     {
@@ -128,8 +153,7 @@ export const CALC: Record<string, Figure[]> = {
     {
       h: 246, alt: "세 상의 변류기 2차가 각각 과전류계전기를 지나 하나로 모이고, 모인 선에 지락을 검출하는 계전기가 달린 잔류회로",
       caption: "평소에는 세 전류의 합이 0이라 모은 선에 전류가 없습니다. 지락이 나면 여기로 흐릅니다.",
-      body: <>{["a", "b", "c"].map((t, i) => { const x = 34 + i * 44, y = 42 + i * 42; return <g key={t}><L p={[x, 26, x, 232]} w={3} /><T x={x} y={18} b>{t}</T><L p={[x + 11, 172, x + 18, 172, x + 18, y, 216, y]} c={RUST} /><L p={[x + 11, 178, x + 18, 178, x + 18, 210]} c={RUST} /><Ct x={x} y={175} /><L p={[236, y, 276, y]} c={RUST} /><Ring x={222} y={y} r={18} s={13} c={RUST}>OCR</Ring>{i > 0 && <Dot x={276} y={y} c={RUST} />}</g> })}
-        <L p={[276, 42, 276, 154]} c={RUST} /><L p={[276, 154, 276, 210]} c={RED} w={3} /><L p={[52, 210, 276, 210]} c={RUST} /><Dot x={96} y={210} c={RUST} /><Dot x={140} y={210} c={RUST} /><Ring x={276} y={176} r={17} c={RED}>지락</Ring><Dot x={276} y={210} /><Earth x={276} y={212} /><T x={300} y={104} a="start" s={13} c={RUST} b>모은 선</T><T x={300} y={122} a="start" s={13} c={SOFT}>(잔류회로)</T><T x={300} y={174} a="start" s={13} c={RED} b>지락전류</T><T x={300} y={192} a="start" s={13} c={RED} b>검출</T></>,
+      body: residual(),
     },
     {
       h: 150, alt: "CT 2차는 먼저 단락하고 계기를 떼며, PT 2차는 단락하면 안 된다",
@@ -143,14 +167,12 @@ export const CALC: Record<string, Figure[]> = {
     {
       h: 232, alt: "100킬로볼트암페어 4퍼센트 변압기가 66.67, 60킬로볼트암페어 3퍼센트 변압기가 53.33을 맡아 부하 120에 공급",
       caption: "용량이 크고 %Z가 작은 쪽이 더 맡습니다. 분담비 = (100/60) × (3/4) = 1.25",
-      body: <><L p={[40, 34, 320, 34]} w={4} /><L p={[40, 162, 320, 162]} w={4} /><T x={44} y={24} a="start" s={13} c={SOFT}>1차 모선</T>
-        <L p={[110, 34, 110, 74]} /><L p={[110, 116, 110, 162]} /><Trafo x={110} y={86} r={15} /><L p={[250, 34, 250, 74]} /><L p={[250, 116, 250, 162]} /><Trafo x={250} y={86} r={15} />
-        <T x={88} y={92} a="end" b s={13}>100[kVA]</T><T x={88} y={110} a="end" s={13}>4[%]</T><T x={272} y={92} a="start" b s={13}>60[kVA]</T><T x={272} y={110} a="start" s={13}>3[%]</T><A p={[110, 126, 110, 160]} c={RUST} w={7} /><A p={[250, 126, 250, 160]} c={RUST} w={5.6} /><T x={124} y={150} a="start" c={RUST} b>66.67</T><T x={236} y={150} a="end" c={RUST} b>53.33</T><L p={[180, 162, 180, 186]} /><Box x={120} y={186} w={120} h={30} f="#FBF1E6">부하 120[kVA]</Box></>,
+      body: pair(["100[kVA]", "4[%]", 66.67], ["60[kVA]", "3[%]", 53.33], "부하 120[kVA]"),
     },
     {
       h: 168, alt: "같은 120킬로볼트암페어를 델타 결선은 40짜리 세 대, V 결선은 69.28짜리 두 대로 공급",
       caption: "Δ에서 한 대를 빼면 V입니다. 두 대인데 2배가 아니라 √3배만 낼 수 있습니다.",
-      body: <>{[[90, "Δ결선", "40[kVA] 세 대", "3 × 40 = 120"], [270, "V결선", "69.28[kVA] 두 대", "√3 × 69.28 = 120"]].map(([X, n, a, b], k) => { const x = Number(X); return <g key={x}><T x={x - 72} y={20} a="start" b>{n}</T><g transform={`rotate(-60 ${x - 40} 104)`}><L p={[x - 40, 104, x - 24, 104]} /><Coil x={x - 24} y={104} n={4} c={RUST} w={2.5} /><L p={[x + 24, 104, x + 40, 104]} /></g><g transform={`rotate(60 ${x} 34.7)`}><L p={[x, 34.7, x + 16, 34.7]} /><Coil x={x + 16} y={34.7} n={4} c={RUST} w={2.5} /><L p={[x + 64, 34.7, x + 80, 34.7]} /></g>{k === 0 ? <><L p={[x - 40, 104, x - 24, 104]} /><Coil x={x - 24} y={104} n={4} c={RUST} w={2.5} /><L p={[x + 24, 104, x + 40, 104]} /></> : <L p={[x - 40, 104, x + 40, 104]} d c={LINE} />}<Dot x={x} y={34.7} /><Dot x={x - 40} y={104} /><Dot x={x + 40} y={104} /><T x={x} y={134} s={13}>{a}</T><T x={x} y={156} c={RUST} b>{b}</T></g> })}</>,
+      body: deltaV("40[kVA] 세 대", "3 × 40 = 120", "69.28[kVA] 두 대", "√3 × 69.28 = 120"),
     },
   ],
   pe: [
@@ -170,7 +192,7 @@ export const CALC: Record<string, Figure[]> = {
     {
       h: 190, alt: "두 철탑 사이 160미터에 전선이 8미터 처진 그림. 전선의 실제 길이는 161.07미터",
       caption: "가운데가 처진 깊이가 이도 D입니다. 전선은 경간 S보다 조금 더 깁니다.",
-      body: <><Soil y={160} h={30} />{[40, 320].map((x) => <g key={x}><L p={[x - 14, 160, x, 26, x + 14, 160]} /><L p={[x - 10, 124, x + 10, 124]} w={1.5} /><L p={[x - 7, 90, x + 7, 90]} w={1.5} /><L p={[x - 14, 40, x + 14, 40]} /></g>)}<C a={-1} b={1} at={(t) => [180 + 140 * t, 40 + 62 * (1 - t * t)]} w={3} /><L p={[40, 40, 320, 40]} d w={1.2} c={SOFT} /><A p={[180, 40, 180, 102]} both c={RED} /><T x={192} y={76} a="start" c={RED} b>D = 8[m]</T><A p={[40, 24, 320, 24]} both w={1.5} /><rect x={134} y={12} width={92} height={22} fill={PAPER} /><T x={180} y={29} b>S = 160[m]</T><T x={180} y={130} c={RUST} b>전선 길이 161.07[m]</T></>,
+      body: sag("160[m]", "8[m]", "전선 길이 161.07[m]"),
     },
     {
       h: 176, alt: "공급점에서 20미터에 60암페어, 50미터에 40암페어 부하가 있을 때 중심은 32미터",
