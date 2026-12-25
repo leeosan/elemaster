@@ -1,17 +1,16 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { pageMeta } from "@/lib/seo"
-import { anonClient } from "@/lib/supabase-server"
-import { MEDIA_COLS, PILDAP, type Media } from "@/lib/media-url"
-import { PARTS, TOTAL, cutOf, partQs, qOf, qsOf, sourceUrl, type Ask, type Topic } from "@/lib/pildap"
+import { PARTS, TOTAL, partQs, qOf, qsOf, type Topic } from "@/lib/pildap"
 import { FigureView } from "@/app/components/draw"
 import { FIGURES } from "../figures"
 import Rich from "../Rich"
 import Memo from "../Memo"
-import Asked, { type AskedQ, type AskedRow } from "../Asked"
+import Asked, { type AskedRow } from "../Asked"
+import { loadItems } from "../load"
 
-// 필답 필수 암기 개념 한 묶음. 주제마다 쉬운 설명 → 그림 → 외울 것(가리고 외우기) → 예 → 틀리기 쉬운 곳 → 나온 회차(원문·풀이 영상).
-// 풀이 영상은 관리자 "자료 관리" 에서 공개해 둔 것만 단추가 나온다(5분마다 새로 읽음).
+// 필답 필수 암기 개념 한 묶음. 주제마다 쉬운 설명 → 그림 → 외울 것(가리고 외우기) → 예 → 틀리기 쉬운 곳 → 나온 회차(누르면 문제·풀이·영상).
+// 문제 글과 풀이 영상은 DB 에서 5분마다 새로 읽는다. 영상은 관리자 "자료 관리" 에서 공개해 둔 것만 단추가 나온다.
 export const revalidate = 300
 export const dynamicParams = false
 export const generateStaticParams = () => PARTS.map((p) => ({ part: p.slug }))
@@ -29,28 +28,12 @@ export async function generateMetadata({ params }: Props) {
   })
 }
 
-async function loadVideos() {
-  const { data } = await anonClient().from("media_links").select(MEDIA_COLS).eq("target", "subject").eq("subject", PILDAP).eq("provider", "youtube")
-  return new Map(((data ?? []) as unknown as Media[]).map((m) => [m.external_id, m]))
-}
-
-function rowsOf(asks: Ask[], videos: Map<string, Media>): AskedRow[] {
-  return asks.map(([what, qs]) => ({
-    what,
-    qs: qs.split(" ").map((s): AskedQ => {
-      const q = qOf(s), cut = cutOf(q), m = cut && videos.get(cut.id)
-      const video = m ? { ...m, start_seconds: cut.start, url: cut.start ? `${m.url}&t=${cut.start}s` : m.url } : undefined
-      return { ...q, href: sourceUrl(q), video }
-    }),
-  }))
-}
-
 export default async function PildapPartPage({ params }: Props) {
   const { part } = await params
   const at = PARTS.findIndex((x) => x.slug === part)
   if (at < 0) notFound()
   const p = PARTS[at], next = PARTS[at + 1]
-  const videos = await loadVideos()
+  const item = await loadItems()
   return (
     <main className="max-w-3xl mx-auto px-4 py-8">
       <Link href="/pildap" className="text-[14px] text-rust underline">필답 전체</Link>
@@ -60,7 +43,7 @@ export default async function PildapPartPage({ params }: Props) {
         {p.topics.map((t) => <a key={t.id} href={`#${t.id}`} className="border border-line bg-paper rounded px-3 py-1.5 text-[14px] hover:border-wood">{t.name}</a>)}
       </nav>
       <div className="mt-6 space-y-5">
-        {p.topics.map((t) => <TopicCard key={t.id} t={t} rows={rowsOf(t.asks, videos)} />)}
+        {p.topics.map((t) => <TopicCard key={t.id} t={t} rows={t.asks.map(([what, qs]) => ({ what, items: qs.split(" ").map((q) => item(qOf(q))) }))} />)}
       </div>
       <p className="mt-5 text-[14px] leading-relaxed text-muted">
         규정의 숫자는 한국전기설비규정(KEC) 2026년 1월 개정판과 맞춰 보았습니다. 규정은 바뀔 수 있으니 시험 전에 현행 규정을 확인하고, 영상의 숫자가 글과 다르면 글을 따르세요.

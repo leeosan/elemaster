@@ -1,6 +1,7 @@
 // 실기 필답 정리 (2026-12-25 사용자: "필답전회차 검토후 반복출제되는 문제와 필수암기개념 추가하자", "그림도 넣고해라").
 //  - 63~80회 180문제를 모두 읽고 같은 것끼리 묶었다. 글·예제 숫자·그림(app/pildap/figures)은 새로 쓴 것이다.
-//    문제 글은 옮기지 않는다: 원문은 회차 단추로 그 사이트에서 연다.
+//  - 문제 글(2026-12-25 사용자: "텍스트 문제도 연동")은 원문을 옮기지 않고 새로 써서 DB pildap_questions 에 둔다. 저장소에는 넣지 않는다.
+//    글을 그리는 틀은 app/pildap/Text.tsx, 화면은 회차별 쪽(/pildap/round/63~80)과 주제마다 "이렇게 나왔습니다". 원문 링크도 함께 둔다.
 //  - asks 의 "63-3" = 63회 3번. 새 회차가 나오면 LAST·ROUND_BASE·CUTS 를 고치고, 맞는 주제의 asks 에 번호를 더한다.
 //  - {{ }} = "가리고 외우기" 에서 가려지는 말. I_n = 아래 첨자. Ā 같은 윗줄은 Bars 가 긋는다.
 //  - 규정 숫자는 한국전기설비규정(KEC) 2026년 1월 개정판과 맞춰 보았다. 소방은 화재안전기준, 절연저항은 전기설비기술기준 제52조.
@@ -9,8 +10,8 @@
 export const SITE = "https://www.electriciankorea.com/index.php"
 export const FIRST = 63, LAST = 80
 export const ROUNDS = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i)
-/** 답이 지워져 있어 어느 주제에도 넣지 않은 문제 수(65-10, 67-9, 67-10, 68-10) */
-export const LOST = 4
+/** 규정이 바뀌어 답이 지워진 문제: 어느 주제에도 넣지 않았고 글도 없다 */
+export const LOST = ["65-10", "67-9", "67-10", "68-10"]
 
 /** 한 회차의 문제 번호 = 이 값 + 문제 순서. 그 사이트의 답안 단추 id 에 쓰인다(2026-12-25 확인). */
 const ROUND_BASE: Record<number, number> = {
@@ -937,6 +938,11 @@ export const PARTS: Part[] = [
 /** 주제에 걸친 문제들(중복 없이) */
 export const qsOf = (t: Topic) => [...new Set(t.asks.flatMap(([, qs]) => qs.split(" ")))]
 export const partQs = (p: Part) => new Set(p.topics.flatMap(qsOf))
+/** 문제 하나("63-3")의 외울 것이 있는 주제들 */
+export const topicsOf = (q: string) => PARTS.flatMap((p) => p.topics.filter((t) => qsOf(t).includes(q)).map((t) => ({ name: t.name, href: `/pildap/${p.slug}#${t.id}` })))
+/** 같은 꼴로 나온 다른 문제들 */
+export const sameAs = (q: string) => [...new Set(PARTS.flatMap((p) => p.topics.flatMap((t) => t.asks))
+  .flatMap(([, qs, also]) => (!also && qs.split(" ").includes(q) ? qs.split(" ") : [])))].filter((x) => x !== q).map(qOf)
 
 /** 두 번 이상 나온 문제: 많이 나온 차례, 같으면 최근에 나온 것 먼저 */
 export type Repeat = { what: string; qs: string[]; rounds: number[]; href: string }
@@ -947,4 +953,4 @@ export const REPEATS: Repeat[] = PARTS.flatMap((p) => p.topics.flatMap((t) => t.
   .sort((a, b) => b.rounds.length - a.rounds.length || Math.max(...b.rounds) - Math.max(...a.rounds))
 /** 되풀이된 문제가 모두 몇 문제인지(두 주제에 걸친 것은 한 번만) */
 export const REPEATED = new Set(REPEATS.flatMap((x) => x.qs)).size
-export const TOTAL = ROUNDS.length * 10 - LOST
+export const TOTAL = ROUNDS.length * 10 - LOST.length
