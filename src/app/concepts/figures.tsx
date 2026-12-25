@@ -1,40 +1,8 @@
-import type { ReactNode } from "react"
+import { A, AMP, Axes, BLUE, Box, C, Cap, Dot, Earth, FigureView, INK, L, LINE, path, RUST, SOFT, T, type Figure } from "@/app/components/draw"
 
 // 필수개념 그림 (2026-12-25 사용자: "그림이 있으면 이해하기 쉽지 않을까"). 열쇠 = src/lib/concepts.ts 의 주제 이름.
 //  - 곡선은 공식으로 계산해 그린다(최댓값·교점이 본문과 맞게). 화면에 바로 들어가는 SVG 라 그림 파일이 없다.
 //  - 폭은 모두 360. 휴대폰에서 읽히게 글자는 13 이상으로 둔다. alt = 화면을 읽어 주는 도구용 설명.
-const INK = "#2B1D10", RUST = "#9A4A0C", BLUE = "#1F5C8B", SOFT = "#6B5843", LINE = "#CFBFA3", AMP = "#F0A04B"
-export type Figure = { h: number; alt: string; caption: string; body: ReactNode }
-type P = { x: number; y: number }
-
-const T = ({ x, y, c = INK, a = "middle", s = 14, b, children }: P & { c?: string; a?: "start" | "middle" | "end"; s?: number; b?: boolean; children: ReactNode }) =>
-  <text x={x} y={y} fill={c} textAnchor={a} fontSize={s} fontWeight={b ? 700 : 500}>{children}</text>
-const L = ({ p, c = INK, w = 2, d }: { p: number[]; c?: string; w?: number; d?: boolean }) => {
-  const pts: string[] = []
-  for (let i = 0; i < p.length; i += 2) pts.push(`${p[i]},${p[i + 1]}`)
-  return <polyline points={pts.join(" ")} fill="none" stroke={c} strokeWidth={w} strokeDasharray={d ? "5 4" : undefined} strokeLinejoin="round" strokeLinecap="round" />
-}
-/** 화살표: (x1,y1) → (x2,y2). both = 양쪽 */
-const A = ({ p: [x1, y1, x2, y2], c = INK, w = 2, both }: { p: [number, number, number, number]; c?: string; w?: number; both?: boolean }) => {
-  const g = Math.atan2(y2 - y1, x2 - x1), k = 6 + w * 1.5
-  const head = (x: number, y: number, t: number) => <polygon fill={c} points={[[x, y], [x - k * Math.cos(t - 0.42), y - k * Math.sin(t - 0.42)], [x - k * Math.cos(t + 0.42), y - k * Math.sin(t + 0.42)]].map((q) => q.map((n) => n.toFixed(1)).join(",")).join(" ")} />
-  const cut = k * 0.8, ex = x2 - cut * Math.cos(g), ey = y2 - cut * Math.sin(g), sx = both ? x1 + cut * Math.cos(g) : x1, sy = both ? y1 + cut * Math.sin(g) : y1
-  return <g><line x1={sx.toFixed(1)} y1={sy.toFixed(1)} x2={ex.toFixed(1)} y2={ey.toFixed(1)} stroke={c} strokeWidth={w} />{head(x2, y2, g)}{both && head(x1, y1, g + Math.PI)}</g>
-}
-/** 곡선: t 를 a~b 로 바꾸며 at(t) 를 잇는다 */
-const path = (at: (t: number) => [number, number], a: number, b: number, n = 80) =>
-  Array.from({ length: n + 1 }, (_, i) => at(a + ((b - a) * i) / n)).map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("")
-const C = ({ at, a, b, n, c = RUST, w = 2.5, d }: { at: (t: number) => [number, number]; a: number; b: number; n?: number; c?: string; w?: number; d?: boolean }) =>
-  <path d={path(at, a, b, n)} fill="none" stroke={c} strokeWidth={w} strokeDasharray={d ? "5 4" : undefined} strokeLinejoin="round" />
-const Dot = ({ x, y, c = INK, r = 4 }: P & { c?: string; r?: number }) => <circle cx={x} cy={y} r={r} fill={c} />
-/** 저항 네모·콘덴서·접지 */
-const Box = ({ x, y, w, h, c = INK, f = "#FBF7EF", children }: P & { w: number; h: number; c?: string; f?: string; children?: ReactNode }) =>
-  <g><rect x={x} y={y} width={w} height={h} rx={3} fill={f} stroke={c} strokeWidth={2} />{children && <T x={x + w / 2} y={y + h / 2 + 5} c={c}>{children}</T>}</g>
-const Cap = ({ x, y }: P) => <g><rect x={x - 4} y={y - 14} width={8} height={28} fill="#FBF7EF" /><L p={[x - 4, y - 14, x - 4, y + 14]} w={3} /><L p={[x + 4, y - 14, x + 4, y + 14]} w={3} /></g>
-const Earth = ({ x, y, c = INK }: P & { c?: string }) => <g><L p={[x, y, x, y + 10]} c={c} /><L p={[x - 11, y + 10, x + 11, y + 10]} c={c} /><L p={[x - 7, y + 15, x + 7, y + 15]} c={c} /><L p={[x - 3, y + 20, x + 3, y + 20]} c={c} /></g>
-const Axes = ({ x, y, w, h, xl, yl }: P & { w: number; h: number; xl?: string; yl?: string }) =>
-  <g><A p={[x, y, x, y - h]} c={SOFT} w={1.5} /><A p={[x, y, x + w, y]} c={SOFT} w={1.5} />{yl && <T x={x + 8} y={y - h + 8} a="start" c={SOFT} s={13}>{yl}</T>}{xl && <T x={x + w} y={y + 18} a="end" c={SOFT} s={13}>{xl}</T>}</g>
-
 const PI = Math.PI
 /** 유도전동기 토크(최대 1): 최대토크 슬립 m */
 const torque = (s: number, m: number) => (s <= 0 ? 0 : 2 / (s / m + m / s))
@@ -224,11 +192,5 @@ export const FIGURES: Record<string, Figure> = {
 /** 주제에 그림이 있으면 그린다. 없으면 아무것도 없음. */
 export default function ConceptFigure({ name }: { name: string }) {
   const f = FIGURES[name]
-  if (!f) return null
-  return (
-    <figure className="mt-4">
-      <svg viewBox={`0 0 360 ${f.h}`} role="img" aria-label={f.alt} className="block w-full max-w-[480px] mx-auto h-auto">{f.body}</svg>
-      <figcaption className="mt-2 text-[14px] leading-relaxed text-muted text-center text-balance">{f.caption}</figcaption>
-    </figure>
-  )
+  return f ? <FigureView f={f} /> : null
 }
