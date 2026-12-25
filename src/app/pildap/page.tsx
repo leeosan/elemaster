@@ -3,6 +3,7 @@ import { pageMeta } from "@/lib/seo"
 import { anonClient } from "@/lib/supabase-server"
 import { MEDIA_COLS, PILDAP, type Media } from "@/lib/media-url"
 import { MediaGrid } from "@/app/cbt/RelatedMedia"
+import { StudyVideoLink } from "@/app/components/SimVideoLink"
 import { FIRST, LAST, OFTEN, PARTS, REPEATED, ROUNDS, SITE, TOTAL, partQs, qsOf, type Often } from "@/lib/pildap"
 import { OftenBadge } from "./Often"
 
@@ -37,7 +38,7 @@ export default async function PildapPage() {
       <p className="text-[13px] font-semibold tracking-wide text-muted">전기기능장 실기</p>
       <h1 className="mt-1 text-[26px] sm:text-[28px] font-bold">필답</h1>
       <p className="mt-2 text-[15px] leading-relaxed max-w-2xl">
-        회차별 문제를 풀이와 함께 보고, 자주 나오는 문제와 외울 것을 정리하세요.
+        회차별 문제를 풀이와 함께 보고, 자주 나오는 문제와 외울 것을 정리하세요. 이 사이트로 공부하는 모습은 <StudyVideoLink />에서 볼 수 있습니다.
       </p>
       <nav aria-label="바로가기" className="mt-4 flex flex-wrap gap-2">
         {[["pildap-q", "회차별 문제"], ["pildap-r", "빈출 문제"], ["pildap-m", "필수 암기 개념"], ["pildap-v", "풀이 영상"]].map(([id, t]) => <a key={id} href={`#${id}`} className={`${CHIP} bg-paper`}>{t}</a>)}

@@ -1,9 +1,22 @@
-/** 시뮬레이터 소개 영상(유튜브, 새 탭)으로 가는 글자 링크. 영상을 새로 올리면 이 주소만 바꾼다. */
-const SIM_VIDEO = "https://www.youtube.com/watch?v=F9mj2GzDoZo"
+/** 소개 영상(유튜브, 새 탭)으로 가는 글자 링크. 영상을 새로 올리면 여기 주소만 바꾼다. */
+const SIM_VIDEO = "https://www.youtube.com/watch?v=F9mj2GzDoZo"     // 실기 3D 배선 시뮬레이터
+const STUDY_VIDEO = "https://www.youtube.com/watch?v=OjVp5xYwSJQ"   // 필기·필답
 
-export default function SimVideoLink({ children = "유튜브 1분 영상" }: { children?: React.ReactNode }) {
+type Props = { children?: React.ReactNode }
+
+function VideoLink({ href, children = "유튜브 1분 영상" }: Props & { href: string }) {
   return (
-    <a href={SIM_VIDEO} target="_blank" rel="noopener noreferrer" title="유튜브가 새 탭에서 열립니다"
+    <a href={href} target="_blank" rel="noopener noreferrer" title="유튜브가 새 탭에서 열립니다"
       className="whitespace-nowrap text-rust font-semibold underline underline-offset-2">{children}</a>
   )
+}
+
+/** 시뮬레이터 소개 영상 */
+export default function SimVideoLink({ children }: Props) {
+  return <VideoLink href={SIM_VIDEO}>{children}</VideoLink>
+}
+
+/** 필기·필답을 공부하는 모습 */
+export function StudyVideoLink({ children }: Props) {
+  return <VideoLink href={STUDY_VIDEO}>{children}</VideoLink>
 }

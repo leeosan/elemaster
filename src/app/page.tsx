@@ -3,7 +3,7 @@ import { anonClient } from "@/lib/supabase-server"
 import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import { pageMeta } from "@/lib/seo"
-import SimVideoLink from "@/app/components/SimVideoLink"
+import SimVideoLink, { StudyVideoLink } from "@/app/components/SimVideoLink"
 
 export const metadata = pageMeta({
   path: "/",
@@ -122,6 +122,7 @@ export default async function Home() {
           </table>
         </div>
         <p className="mt-2 text-[13px] text-muted">랜덤 모의고사는 과년도 기출에서, AI 모의고사는 새로 만든 예상문제에서 나옵니다. 모의고사·오답 저장·AI 풀이는 로그인 후 쓸 수 있습니다.</p>
+        <p className="mt-4 text-[15px] leading-relaxed">이 사이트로 필기와 필답을 공부하는 모습은 <StudyVideoLink />에서 볼 수 있습니다.</p>
       </Section>
 
       <Section no="02" title="실기">

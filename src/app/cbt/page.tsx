@@ -5,6 +5,7 @@ import { ADMIN_EMAIL } from "@/lib/admin"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import Link from "next/link"
 import SilgiLinks from "@/app/components/SilgiLinks"
+import { StudyVideoLink } from "@/app/components/SimVideoLink"
 
 
 export default function CBTPage() {
@@ -31,7 +32,7 @@ export default function CBTPage() {
     <div className="min-h-screen bg-gray-50 px-4 py-10">
       <div className="max-w-2xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-800 mb-2">필기 CBT</h1>
-        <p className="text-gray-500 text-sm mb-8">시험 종목을 선택하세요</p>
+        <p className="text-gray-500 text-sm mb-8">시험 종목을 선택하세요. 이 사이트로 공부하는 모습은 <StudyVideoLink />에서 볼 수 있습니다.</p>
         {loading ? (
           <p className="text-gray-400 text-center py-20">불러오는 중...</p>
         ) : (
