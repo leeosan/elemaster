@@ -16,7 +16,11 @@ const brotli = (pattern: string, type: string) => ({
 const nextConfig: NextConfig = {
   // 기존 2D 실기 시뮬레이터(/silgi)는 2026-12-18 지움(사용자). 예전 주소·즐겨찾기는 3D 시뮬레이터 데모로 보낸다.
   async redirects() {
-    return [{ source: "/silgi", destination: "/simulator", permanent: true }];
+    // 소방기사(/sobang, 준비 중 안내뿐)는 2026-12-25 지움(사용자). 나중에 다시 만들 수 있어 임시(307)로 첫 화면에 보낸다.
+    return [
+      { source: "/silgi", destination: "/simulator", permanent: true },
+      { source: "/sobang/:path*", destination: "/", permanent: false },
+    ];
   },
   async headers() {
     return [

@@ -150,6 +150,7 @@ export default async function Home() {
           처음 준비한다면 <Link href="/silgi-guide" className="text-rust font-semibold underline underline-offset-2">전기기능장 실기 안내</Link>에서
           시험 구성·준비물·단계별 연습법을 먼저 보고, <Link href="/simulator" className="text-rust font-semibold underline underline-offset-2">전기기능장 실기 시뮬레이터</Link>로 넘어가세요.
           시뮬레이터로 연습하는 모습은 <SimVideoLink />에서 볼 수 있습니다.
+          필답형은 <Link href="/pildap" className="text-rust font-semibold underline underline-offset-2">필답</Link>에서 기출문제와 풀이 영상으로 준비합니다.
         </p>
       </Section>
 
@@ -161,7 +162,7 @@ export default async function Home() {
             { href: "/tools/karnaugh", t: "카르노맵", d: "논리식 간략화 도구" },
             { href: "/community", t: "커뮤니티", d: "자유게시판·질문답변·합격후기" },
             { href: "/electrician", t: "전기기능사", d: "전기기능사 필기·실기 안내" },
-            { href: "/sobang", t: "소방기사", d: "소방기사 필기·실기 안내" },
+            { href: "/pildap", t: "필답", d: "전기기능장 실기 필답 기출·풀이 영상" },
           ].map(x => (
             <li key={x.href} className="border-b border-line">
               <Link href={x.href} className="flex items-baseline justify-between gap-3 py-3 group">

@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { adminOp, adminUploadMediaThumb, errText } from "./adminApi"
 import { CheckPanel, FindPanel, type FindTopic } from "./MediaFind"
-import { BULK_MAX_LINES, parseMediaUrl, TARGET_LABEL, type MediaProvider, type MediaTarget, type ParsedMedia } from "@/lib/media-url"
+import { BULK_MAX_LINES, parseMediaUrl, PILDAP, TARGET_LABEL, type MediaProvider, type MediaTarget, type ParsedMedia } from "@/lib/media-url"
 
 // 🎬 자료 관리 (필기 자료 연동 media_links, 2026-12-21). 서버 작업은 /api/admin/op 의 media.* (src/app/api/admin/op/media.ts).
 //  - 주소를 붙여 넣으면 화면에서 바로 해석하고, 잠시 뒤 서버 미리보기(유튜브 제목·채널·퍼가기 막힘)를 부른다.
@@ -304,7 +304,7 @@ export default function MediaTab() {
         <select value={fSubject} onChange={(e) => setFSubject(e.target.value)} className={INPUT} aria-label="과목으로 거르기">
           <option value="">모든 과목</option>
           <option value="__all">기능장 전체에 붙인 것</option>
-          {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
+          {[...subjects, PILDAP].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <select value={fTarget} onChange={(e) => setFTarget(e.target.value)} className={INPUT} aria-label="대상으로 거르기">
           <option value="">모든 대상</option>
@@ -403,7 +403,7 @@ export default function MediaTab() {
               <div className="flex gap-2 flex-wrap">
                 <select value={form.subject} onChange={(e) => set({ subject: e.target.value, chapter: "", topicId: "" })} className={INPUT} aria-label="과목">
                   <option value="">과목 고르기</option>
-                  {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
+                  {(form.target === "subject" ? [...subjects, PILDAP] : subjects).map((s) => <option key={s} value={s}>{s === PILDAP ? "필답 (실기, 필답 메뉴에 나옴)" : s}</option>)}
                 </select>
                 {form.target !== "subject" && (
                   <select value={form.chapter} disabled={!form.subject} onChange={(e) => set({ chapter: e.target.value, topicId: "" })} className={INPUT} aria-label="단원">
@@ -473,7 +473,7 @@ export default function MediaTab() {
             <button onClick={() => setMode("none")} className="text-sm text-gray-400 hover:text-gray-600">닫기 ✕</button>
           </div>
           <p className="text-xs text-gray-500">
-            한 줄에 <b>주소 ⇥ 대상 ⇥ 설명</b> (탭으로 나눔, 엑셀에서 세 칸을 복사해 붙여도 됨). 대상 = 주제 id 숫자 · 과목 이름 · 과목/단원 · 전체.
+            한 줄에 <b>주소 ⇥ 대상 ⇥ 설명</b> (탭으로 나눔, 엑셀에서 세 칸을 복사해 붙여도 됨). 대상 = 주제 id 숫자 · 과목 이름 · 과목/단원 · 전체 · 필답(필답 메뉴).
             <b> 대상을 비우면</b> 제목·설명을 보고 맞는 주제를 자동으로 고릅니다(인스타는 제목을 못 받아 오니 설명을 적어 주세요).
           </p>
           <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} rows={8} spellCheck={false}

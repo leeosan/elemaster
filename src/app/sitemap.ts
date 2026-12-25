@@ -9,6 +9,7 @@ const PAGES: [path: string, priority: number, changeFrequency: Freq][] = [
   ['', 1.0, 'weekly'],
   ['/simulator', 0.9, 'weekly'],
   ['/silgi-guide', 0.9, 'monthly'],
+  ['/pildap', 0.9, 'weekly'],
   ['/cbt', 0.9, 'weekly'],
   ['/quiz', 0.8, 'weekly'],
   ['/concepts', 0.9, 'monthly'],

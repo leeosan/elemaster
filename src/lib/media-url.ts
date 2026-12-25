@@ -111,6 +111,9 @@ export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefa
 // ── 연결 대상 ───────────────────────────────────────────────────────
 export type MediaTarget = "exam" | "subject" | "chapter" | "topic" | "question"
 
+/** 실기 필답 영상 묶음(/pildap, 2026-12-25): 과목 자리에 이 이름으로 붙인다. 필기 과목 목록(topic_tags)에 없는 이름이라 필기 문제 화면과 영상 강의에는 나오지 않는다. */
+export const PILDAP = "필답"
+
 export const TARGET_LABEL: Record<MediaTarget, string> = {
   exam: "기능장 전체", subject: "과목", chapter: "단원", topic: "주제", question: "문제",
 }

@@ -1,6 +1,6 @@
 import { BadInput, dbFail, posInt, type Db, type Op, type Row } from "./shared"
 import {
-  BULK_MAX_LINES, parseMediaUrl, parseTargetSpec, splitBulkLine, youtubeThumb,
+  BULK_MAX_LINES, parseMediaUrl, parseTargetSpec, PILDAP, splitBulkLine, youtubeThumb,
   type MediaTarget, type ParsedMedia, type TargetSpec,
 } from "@/lib/media-url"
 import { TOPIC_ENGLISH } from "@/lib/topic-english"
@@ -72,13 +72,15 @@ export function targetLabel(t: Target, topics: Topic[], q?: Row): string {
   }
 }
 
+const isSubject = (topics: Topic[], s: string) => s === PILDAP || topics.some((x) => x.subject === s)
+
 /** 화면에서 고른 대상 → 칸 값 (있는지 확인). */
 async function resolveTarget(db: Db, topics: Topic[], a: Row): Promise<Target> {
   switch (a.target) {
     case "exam": return { target: "exam", ...NO_TARGET }
     case "subject": {
       const subject = str(a.subject, 40)
-      if (!subject || !topics.some((x) => x.subject === subject)) throw new BadInput("없는 과목입니다")
+      if (!subject || !isSubject(topics, subject)) throw new BadInput("없는 과목입니다")
       return { target: "subject", ...NO_TARGET, subject }
     }
     case "chapter": {
@@ -107,7 +109,7 @@ function specToTarget(topics: Topic[], spec: TargetSpec): Target | string {
   switch (spec.target) {
     case "exam": return { target: "exam", ...NO_TARGET }
     case "subject":
-      return topics.some((x) => x.subject === spec.subject) ? { target: "subject", ...NO_TARGET, subject: spec.subject } : `없는 과목: ${spec.subject}`
+      return isSubject(topics, spec.subject) ? { target: "subject", ...NO_TARGET, subject: spec.subject } : `없는 과목: ${spec.subject}`
     case "chapter":
       return topics.some((x) => x.subject === spec.subject && x.chapter === spec.chapter)
         ? { target: "chapter", ...NO_TARGET, subject: spec.subject, chapter: spec.chapter }
