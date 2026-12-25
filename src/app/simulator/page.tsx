@@ -12,8 +12,8 @@ import Xg5000Guide from "./Xg5000Guide"
 // 틀(index.html)은 저장 주소를 지키려고 처음 올린 build124 폴더에 그대로 둔다(PAGE_DIR): Unity WebGL 은 브라우저 저장을
 // 페이지 폴더 주소마다 따로 두기 때문(2026-12-23 시험, 그 index.html 머리 주석). 새 빌드는 Build 폴더를 더하고
 // BUILD·BUILD_DATE 와 틀의 buildUrl·글 번호를 바꾼다. PAGE_DIR 은 바꾸지 않는다(바꾸면 회원들의 연습 저장·실전 기록이 안 보임).
-const BUILD = "build130"
-const BUILD_DATE = "2026-12-25"
+const BUILD = "build131"
+const BUILD_DATE = "2026-12-26"
 const BUILD_MB = 13
 const PAGE_DIR = "build124"
 const SRC = `/simulator/${PAGE_DIR}/index.html`

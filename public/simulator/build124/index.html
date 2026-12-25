@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ElecMasterSim 데모 · build130</title>
+<title>ElecMasterSim 데모 · build131</title>
 <link rel="icon" href="favicon.ico">
 <!-- elemaster.kr/simulator 에 끼워 넣는 틀 (Unity 기본 틀 대신: 화면 가득, 알림창 대신 글).
      저장 주소 고정 (2026-12-23): Unity WebGL 은 브라우저 저장(PlayerPrefs = 연습 저장·실전 기록·설정)을
      "이 페이지의 폴더 주소"(https://elemaster.kr/simulator/build124) 마다 따로 둔다(IndexedDB /idbfs/<그 주소의 md5>).
      그래서 이 틀은 처음 올린 build124 폴더에 그대로 두고 주소를 바꾸지 않는다. 새 빌드는 Unity 파일만 새 번호 폴더(../buildNNN/Build)에 넣고
      아래 buildUrl·글의 번호만 바꾼다(파일 주소가 빌드마다 달라 1년 캐시와 섞이지 않음). 도면은 이 폴더의 problems/.
-     빌드 설정(dataUrl 등)은 build130 의 index.html 과 같다. 파일 헤더(.br)는 next.config.ts headers. -->
+     빌드 설정(dataUrl 등)은 build131 의 index.html 과 같다. 파일 헤더(.br)는 next.config.ts headers. -->
 <style>
   html, body { margin: 0; height: 100%; background: #2B1D10; overflow: hidden; }
   #unity-canvas { display: block; width: 100%; height: 100%; background: #2B1D10; outline: none; }
@@ -45,7 +45,7 @@
     msg.className = "error";
     msg.textContent = "시뮬레이터를 열지 못했습니다: " + text;
     pct.textContent = "PC 의 크롬·엣지 최신판에서 다시 열어 보세요. 계속되면 [의견 보내기]로 알려 주세요.";
-    try { parent.postMessage({ type: "ELEMASTER_SIM_ERROR", build: "build130", message: String(text).slice(0, 300) }, location.origin); } catch (e) {}
+    try { parent.postMessage({ type: "ELEMASTER_SIM_ERROR", build: "build131", message: String(text).slice(0, 300) }, location.origin); } catch (e) {}
   }
 
   function unityShowBanner(text, type) {
@@ -56,7 +56,7 @@
     bannerTimer = setTimeout(function () { banner.style.display = "none"; }, 5000);
   }
 
-  var buildUrl = "../build130/Build";
+  var buildUrl = "../build131/Build";
   var config = {
     dataUrl: buildUrl + "/webgl.data.br",
     frameworkUrl: buildUrl + "/webgl.framework.js.br",
@@ -78,7 +78,7 @@
     }).then(function () {
       loading.style.display = "none";
       canvas.focus();
-      try { parent.postMessage({ type: "ELEMASTER_SIM_READY", build: "build130" }, location.origin); } catch (e) {}
+      try { parent.postMessage({ type: "ELEMASTER_SIM_READY", build: "build131" }, location.origin); } catch (e) {}
     }).catch(function (message) {
       showError(message);
     });

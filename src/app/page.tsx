@@ -133,7 +133,7 @@ export default async function Home() {
             <div className="p-4">
               <div className="flex items-center gap-2">
                 <h3 className="text-[17px] font-bold group-hover:text-rust">3D 배선 시뮬레이터</h3>
-                <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded border border-rust text-rust">데모 build130</span>
+                <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded border border-rust text-rust">데모 build131</span>
                 <span className="text-[12px] font-semibold px-1.5 py-0.5 rounded bg-wood text-onwood">회원 전용</span>
               </div>
               <p className="mt-1.5 text-[14px] leading-relaxed">공개문제 1~10번을 ① 제어판 스케치부터 ⑦ 시운전·채점까지 단계별로 연습합니다. <b className="whitespace-nowrap">PLC 연결 가능</b>: XG5000 시뮬레이터와 이어 직접 짠 래더로 돌려 볼 수 있습니다.</p>
