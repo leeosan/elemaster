@@ -5,12 +5,15 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-25)
-- **미리보기(운영 아님): 가지 `plc-image` = `51164b8` = 관리자 전용 "이미지 → PLC" 페이지 `/admin/plc-image`**(2026-12-25, main `6138569` 위, 다른 세션 파일과 겹침 없음). 승인하면 새 main 을 받은 뒤 `git push origin <코드 커밋>:main`.
-  미리보기 https://elemaster-git-plc-image-leeosans-projects.vercel.app/admin/plc-image (Vercel·관리자 로그인 필요). DB 에 쓰지 않고 그림도 저장하지 않음(작업은 그 브라우저의 IndexedDB 에만).
+- **운영(main) = `51164b8` = 관리자 전용 "이미지 → PLC" 페이지 `/admin/plc-image`**(2026-12-25 16:06 운영 배포, 미리보기 → 사용자 "배포", Claude 가 `git push origin 51164b8:main`, 빨리감기 `6138569..51164b8`, 코드 커밋 넷). 시뮬레이터는 build130 그대로, DB 구조·데이터 안 바꿈.
+  확인: 16:06:10 Vercel Production 성공(elemaster-n49il7a30-leeosans-projects.vercel.app), 로그인 없이 `/api/admin/plc-image` 401·POST 405, 페이지를 열면 `/admin` 처럼 첫 화면으로 돌아감(PC·휴대폰 크기), 다른 주소 그대로, 내려받는 스크립트에 AI 주소·회로 자료 없음. 관리자로 로그인한 운영 화면은 사용자가 볼 것.
+  되돌리기 = Vercel Instant Rollback 으로 `6138569` 배포(대시보드, 사용자) 또는 `git revert 51164b8 bcb4037 b287a54 d78941a` 후 푸시. 가지 `plc-image` 는 main 에 다 들어 있음(마무리 때 지움).
+  DB 에 쓰지 않고 그림도 저장하지 않음(작업은 그 브라우저의 IndexedDB 에만).
   파일: 계산 `src/lib/plc/`, 화면 `src/app/admin/plc-image/`, 서버 `src/app/api/admin/plc-image/route.ts`(GET 하나, `checkAdmin`, 그림은 받지 않음), 관리자 화면에 링크 한 줄(`src/app/admin/page.tsx`). 고친 뒤 `npx tsx scripts/plc-image-test.ts`(AI·DB 안 씀, 1초).
   **비용 드는 AI(API) 호출 없음**(2026-12-25 사용자: 사이트에 AI 비용이 드는 기능은 넣지 않는다). 읽기는 그림·안내 글을 복사해 쓰고 있는 Claude 채팅에 붙이고, 답을 가져와 붙이는 방식.
   `exam-steps.json`·`exam-circuits.json` 은 `D:\Unity\ElecMasterSim` 의 공개문제 자료에서 뽑은 것(그쪽 기록 190절). 문제별 AI 풀이(`src/app/api/ai-analysis`)는 건드리지 않음(다른 세션 몫).
-- **운영(main) = `49ffcc6` = 실기 안내 글에 유튜브 소개 영상 링크**(2026-12-25 10:39 운영 배포, 사용자 "실기 안내문구에 유투브링크 걸자" → 미리보기 → "좋다", Claude 가 `git push origin 49ffcc6…:main`, 빨리감기 `44d17a8..49ffcc6`). 글만 네 파일, 시뮬레이터는 build130 그대로.
+- 그 전 운영: `6138569`·`d13ac69`·`675d011` = 다른 세션이 올린 것(필답 `/pildap`, 메뉴에서 소방기사 뺌, 오답 다시 채점).
+- 그 전 운영: **`49ffcc6` = 실기 안내 글에 유튜브 소개 영상 링크**(2026-12-25 10:39 운영 배포, 사용자 "실기 안내문구에 유투브링크 걸자" → 미리보기 → "좋다", Claude 가 `git push origin 49ffcc6…:main`, 빨리감기 `44d17a8..49ffcc6`). 글만 네 파일, 시뮬레이터는 build130 그대로.
   넣은 곳(새 탭): 첫 화면 실기 칸 아래 안내 글, `/silgi-guide` 첫 문단·"시뮬레이션으로 먼저 연습하기", `/simulator` "휴대폰·태블릿은 지원하지 않습니다" 뒤. **영상 주소는 `src/app/components/SimVideoLink.tsx` 한 곳**(영상을 새로 올리면 거기만 바꿈).
   확인: tsc 0·eslint 0·`next build` 통과, 10:40:15 Vercel Production 성공(elemaster-nkflfddwe-leeosans-projects.vercel.app), 로그인 없이 앞뒤 50개 항목 비교 = 링크만 다름, 네 링크를 눌러 영상이 열림, [로그인] 이 여덟 창 크기 첫 화면 안, 콘솔 오류 0.
   되돌리기 = Vercel Instant Rollback 으로 `44d17a8` 배포(대시보드, 사용자) 또는 `git revert 49ffcc6` 후 푸시. 가지 `youtube-link` 는 main 에 다 들어 있음(마무리 때 지움).
