@@ -3,6 +3,7 @@ import { anonClient } from "@/lib/supabase-server"
 import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import { pageMeta } from "@/lib/seo"
+import SimVideoLink from "@/app/components/SimVideoLink"
 
 export const metadata = pageMeta({
   path: "/",
@@ -148,6 +149,7 @@ export default async function Home() {
         <p className="mt-4 text-[15px] leading-relaxed">
           처음 준비한다면 <Link href="/silgi-guide" className="text-rust font-semibold underline underline-offset-2">전기기능장 실기 안내</Link>에서
           시험 구성·준비물·단계별 연습법을 먼저 보고, <Link href="/simulator" className="text-rust font-semibold underline underline-offset-2">전기기능장 실기 시뮬레이터</Link>로 넘어가세요.
+          시뮬레이터로 연습하는 모습은 <SimVideoLink />에서 볼 수 있습니다.
         </p>
       </Section>
 
