@@ -1,6 +1,7 @@
 "use client"
 import React, { useState, useEffect } from "react"
 import { adminOp, adminUsers, adminDeleteUser, adminUpload, AdminApiError, errText } from "./adminApi"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import MediaTab from "./MediaTab"
 import RewriteTab from "./RewriteTab"
@@ -670,6 +671,7 @@ export default function AdminPage() {
                 {t.label}
               </button>
             ))}
+            <Link href="/admin/plc-image" className="px-4 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap bg-gray-100 text-gray-600 hover:bg-gray-200">🧩 이미지 → PLC</Link>
           </div>
 
           {tab === "questions" && (
