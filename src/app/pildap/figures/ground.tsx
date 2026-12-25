@@ -8,8 +8,9 @@ const Bolt = ({ x, y }: { x: number; y: number }) => <polygon points={[[5, -16],
 /** 전선으로 치는 번개 */
 const Flash = ({ x, y }: { x: number; y: number }) => <polygon points={[[8, -30], [-8, -8], [0, -8], [-6, 12], [12, -14], [4, -14]].map(([a, b]) => `${x + a},${y + b}`).join(" ")} fill={AMP} stroke={RUST} strokeWidth={1.2} />
 
-/** 접지계통 한 칸 */
-const Sys = ({ y, k, why }: { y: number; k: "TN-S" | "TN-C" | "TN-C-S" | "TT" | "IT"; why: string }) => {
+export type Kind = "TN-S" | "TN-C" | "TN-C-S" | "TT" | "IT"
+/** 접지계통 한 칸. name = 이름 대신 적을 글(문제의 ①②) */
+export const Sys = ({ y, k, why, name }: { y: number; k: Kind; why?: string; name?: string }) => {
   const N = y + 42, E = y + 58, mid = k === "TN-C" || k === "TN-C-S", c = mid ? y + 50 : N, tn = k.startsWith("TN")
   return <g>
     {[0, 1, 2].map((i) => <g key={i}><L p={[22, y + 8 + i * 9, 28, y + 8 + i * 9]} /><Coil x={28} y={y + 8 + i * 9} n={3} r={3.6} w={1.8} /><L p={[49.6, y + 8 + i * 9, 324, y + 8 + i * 9]} c={RUST} /><L p={[206 + i * 9, y + 8 + i * 9, 206 + i * 9, y + 86]} c={RUST} w={1.8} /><Dot x={206 + i * 9} y={y + 8 + i * 9} c={RUST} r={3} /></g>)}
@@ -26,8 +27,26 @@ const Sys = ({ y, k, why }: { y: number; k: "TN-S" | "TN-C" | "TN-C-S" | "TT" | 
     {k !== "IT" && <><L p={[238, k === "TN-C" ? c : N, 238, y + 84]} c={BLUE} /><Dot x={238} y={k === "TN-C" ? c : N} c={BLUE} r={3} /></>}
     {tn ? <><Pe p={[256, k === "TN-C" ? c : E, 256, y + 74]} /><Dot x={256} y={k === "TN-C" ? c : E} c={GREEN} /><Dot x={256} y={y + 74} c={GREEN} /></> : <><Pe p={[256, y + 102, 256, y + 110]} /><Dot x={256} y={y + 102} c={GREEN} /><Earth x={256} y={y + 108} c={GREEN} /></>}
     <T x={233} y={y + 98} s={13}>기기</T>
-    <T x={48} y={y + 85} a="start" c={RUST} b s={17}>{k}</T><T x={48} y={y + 104} a="start" s={13} c={SOFT}>{why}</T></g>
+    <T x={48} y={y + 85} a="start" c={RUST} b s={17}>{name ?? k}</T>{why && <T x={48} y={y + 104} a="start" s={13} c={SOFT}>{why}</T>}{name && k === "IT" && <T x={36} y={y + 61} a="start" s={13}>임피던스</T>}</g>
 }
+
+/** 전선에서 SPD까지 A, SPD에서 접지단자까지 B. limit = A + B 아래에 적을 글 */
+export const spd = (limit: string) => <><L p={[24, 26, 336, 26]} c={RUST} w={4} /><T x={30} y={48} a="start" s={13} c={RUST} b>전선</T><Dot x={130} y={26} /><Dot x={262} y={26} /><L p={[130, 26, 130, 82]} c={RUST} /><L p={[262, 26, 262, 82]} c={RUST} /><Pe p={[130, 116, 130, 172]} /><Pe p={[262, 116, 262, 172]} /><Box x={102} y={82} w={56} h={34} c={RED}>SPD</Box><Box x={232} y={82} w={60} h={34}>기기</Box>
+        <rect x={96} y={168} width={200} height={14} rx={3} fill="#EADCC2" stroke={INK} strokeWidth={2} /><Earth x={196} y={182} /><T x={304} y={180} a="start" s={13}>접지단자</T><A p={[114, 28, 114, 82]} both c={RED} w={1.5} /><A p={[114, 116, 114, 168]} both c={RED} w={1.5} /><T x={102} y={61} a="end" c={RED} b s={16}>A</T><T x={102} y={147} a="end" c={RED} b s={16}>B</T><T x={196} y={141} c={RED} b>A + B</T><T x={196} y={160} c={RED} b s={13}>{limit}</T></>
+/** 접지시스템의 도체 네 가지. q = 이름 대신 적을 기호: 보호, 주 본딩, 접지, 보조 본딩(문제용) */
+export const bonding = (q?: string[]) => <><Soil y={208} h={60} /><rect x={318} y={14} width={20} height={214} fill="#C9BBA6" stroke={INK} strokeWidth={2} /><T x={328} y={246} s={13}>철골</T>
+        <Pe p={[52, 66, 52, 128, 104, 128, 104, 156]} /><Pe p={[152, 58, 152, 156]} /><Box x={20} y={36} w={64} h={30}>기기</Box><Box x={120} y={28} w={64} h={30}>기기</Box><Pe p={[184, 43, 318, 43]} />{q ? <T x={252} y={34} c={RED} b s={17}>{q[3]}</T> : <><T x={252} y={34} c={RUST} b s={13}>보조 등전위본딩용</T><T x={252} y={61} c={RUST} b s={13}>도체</T></>}
+        {q ? <><T x={66} y={104} c={RED} b s={17}>{q[0]}</T><T x={138} y={104} c={RED} b s={17}>{q[0]}</T></> : <T x={98} y={104} c={RUST} b>보호도체</T>}<rect x={262} y={92} width={16} height={136} rx={7} fill="#9DB7C9" stroke={INK} strokeWidth={2} /><T x={270} y={246} s={13}>수도관</T><Pe p={[204, 156, 204, 112, 262, 112]} />{q ? <T x={234} y={102} c={RED} b s={17}>{q[1]}</T> : <><T x={230} y={84} c={RUST} b s={13}>주 등전위본딩용</T><T x={234} y={130} c={RUST} b s={13}>도체</T></>}
+        <rect x={84} y={154} width={144} height={16} rx={3} fill="#EADCC2" stroke={INK} strokeWidth={2} />{[104, 128, 152, 178, 204].map((x) => <circle key={x} cx={x} cy={162} r={3.5} fill={PAPER} stroke={INK} strokeWidth={1.5} />)}<T x={76} y={167} a="end" s={13} b>접지단자</T><Pe p={[128, 170, 128, 232]} w={5} />{q ? <T x={138} y={196} a="start" c={RED} b s={17}>{q[2]}</T> : <T x={138} y={196} a="start" c={RUST} b>접지도체</T>}<rect x={64} y={232} width={160} height={12} rx={3} fill={AMP} stroke={INK} strokeWidth={2} /><T x={52} y={243} a="end" s={13}>접지극</T></>
+/** 지락이 난 기기와 사람: 전원 전압, 전원 접지저항, 외함 접지저항, 인체저항(비우면 사람 없음), 전체 전류, 인체 전류 */
+export const touch = (E: string, R2: string, R3: string, R = "", I = "", Im = "") => <><Soil y={196} h={48} /><Ring x={40} y={84} r={18} s={20}>~</Ring><T x={66} y={89} a="start" b s={13}>{E}</T><L p={[40, 66, 40, 34, 206, 34, 206, 74]} c={RUST} w={2.5} /><L p={[40, 102, 40, 128]} /><Res x={40} y={128} w={42} v /><L p={[40, 170, 40, 204]} /><Earth x={40} y={202} /><T x={54} y={146} a="start" b>R<Sub>2</Sub></T><T x={54} y={166} a="start" s={13}>{R2}</T>
+        <rect x={172} y={62} width={68} height={62} rx={3} fill="#FBF1E6" stroke={INK} strokeWidth={2.5} /><Ring x={192} y={94} r={12}>M</Ring><Bolt x={212} y={86} /><T x={222} y={116} s={13}>외함</T><L p={[190, 124, 190, 128]} /><Res x={190} y={128} w={42} v /><L p={[190, 170, 190, 204]} /><Earth x={190} y={202} /><T x={176} y={146} a="end" b>R<Sub>3</Sub></T><T x={176} y={166} a="end" s={13}>{R3}</T>
+        {R && <><Man x={286} y={104} hand={[242, 100]} /><L p={[286, 176, 286, 204]} d c={RED} /><Earth x={286} y={202} c={RED} /><T x={304} y={128} a="start" b c={RED}>R</T><T x={304} y={146} a="start" s={13} c={RED}>{R}</T><T x={276} y={86} a="start" c={RED} b s={13}>{Im}</T></>}{I && <><A p={[110, 34, 142, 34]} c={RUST} /><T x={126} y={22} c={RUST} b s={13}>{I}</T></>}</>
+/** 비접지 계통의 지락 검출: GPT, CLR, SGR, ZCT. q = SGR 대신 적을 글(문제용) */
+export const gpt = (q?: string) => <>{[0, 1, 2].map((i) => <L key={i} p={[14, 18 + i * 12, 346, 18 + i * 12]} c={RUST} w={2.5} />)}<ellipse cx={292} cy={30} rx={9} ry={22} fill="none" stroke={BLUE} strokeWidth={3.5} /><T x={292} y={72} c={BLUE} b>ZCT</T>
+        {[0, 1, 2].map((i) => { const x = 44 + i * 62; return <g key={i}><L p={[x, 18 + i * 12, x, 82]} /><Dot x={x} y={18 + i * 12} /><Coil x={x} y={82} n={4} r={5} /><L p={[x + 40, 82, x + 40, 66, 216, 66]} /><Coil x={x} y={102} n={4} r={5} flip c={RED} />{i > 0 && <Dot x={x + 40} y={66} />}{i < 2 && <L p={[x + 40, 102, x + 40, 118, x + 62, 118, x + 62, 102]} c={RED} />}</g> })}<L p={[216, 66, 226, 66, 226, 82]} /><Earth x={226} y={80} /><T x={8} y={92} a="start" b s={13}>GPT</T>
+        <L p={[44, 102, 32, 102, 32, 214, 76, 214]} c={RED} /><L p={[32, 164, 76, 164]} c={RED} /><Dot x={32} y={164} c={RED} /><L p={[208, 102, 218, 102, 218, 214, 160, 214]} c={RED} /><L p={[218, 164, 160, 164]} c={RED} /><Dot x={218} y={164} c={RED} /><Box x={76} y={149} w={84} h={30} c={RED}>CLR</Box><Box x={76} y={199} w={84} h={30} f="#FBE3CC">{q ?? "SGR"}</Box>
+        <L p={[301, 30, 326, 30, 326, 246, 118, 246, 118, 229]} c={BLUE} d /><T x={232} y={150} a="start" s={13} c={RED} b>오픈델타</T><T x={232} y={168} a="start" s={13} c={SOFT}>(3차)</T>{!q && <><T x={232} y={210} a="start" s={13}>지락이 난</T><T x={232} y={228} a="start" s={13}>선로만 끊음</T></>}</>
 
 export const GROUND: Record<string, Figure[]> = {
   system: [
@@ -53,8 +72,7 @@ export const GROUND: Record<string, Figure[]> = {
     {
       h: 226, alt: "전선에서 SPD까지 A, SPD에서 접지단자까지 B. 둘을 더해 0.5미터 이하",
       caption: "SPD에 이은 두 선(A와 B)을 더해 0.5[m] 이하로 짧게 합니다. 길면 기기를 지키지 못합니다.",
-      body: <><L p={[24, 26, 336, 26]} c={RUST} w={4} /><T x={30} y={48} a="start" s={13} c={RUST} b>전선</T><Dot x={130} y={26} /><Dot x={262} y={26} /><L p={[130, 26, 130, 82]} c={RUST} /><L p={[262, 26, 262, 82]} c={RUST} /><Pe p={[130, 116, 130, 172]} /><Pe p={[262, 116, 262, 172]} /><Box x={102} y={82} w={56} h={34} c={RED}>SPD</Box><Box x={232} y={82} w={60} h={34}>기기</Box>
-        <rect x={96} y={168} width={200} height={14} rx={3} fill="#EADCC2" stroke={INK} strokeWidth={2} /><Earth x={196} y={182} /><T x={304} y={180} a="start" s={13}>접지단자</T><A p={[114, 28, 114, 82]} both c={RED} w={1.5} /><A p={[114, 116, 114, 168]} both c={RED} w={1.5} /><T x={102} y={61} a="end" c={RED} b s={16}>A</T><T x={102} y={147} a="end" c={RED} b s={16}>B</T><T x={196} y={141} c={RED} b>A + B</T><T x={196} y={160} c={RED} b s={13}>0.5[m] 이하</T></>,
+      body: spd("0.5[m] 이하"),
     },
   ],
   electrode: [
@@ -72,10 +90,7 @@ export const GROUND: Record<string, Figure[]> = {
     {
       h: 268, alt: "메인 접지단자에 보호도체, 주 등전위본딩용 도체, 접지도체가 모이고 기기와 철골 사이는 보조 등전위본딩용 도체로 잇는 그림",
       caption: "접지단자에서 기기로 가면 보호도체, 수도관으로 가면 주 등전위본딩, 땅으로 가면 접지도체입니다.",
-      body: <><Soil y={208} h={60} /><rect x={318} y={14} width={20} height={214} fill="#C9BBA6" stroke={INK} strokeWidth={2} /><T x={328} y={246} s={13}>철골</T>
-        <Pe p={[52, 66, 52, 128, 104, 128, 104, 156]} /><Pe p={[152, 58, 152, 156]} /><Box x={20} y={36} w={64} h={30}>기기</Box><Box x={120} y={28} w={64} h={30}>기기</Box><Pe p={[184, 43, 318, 43]} /><T x={252} y={34} c={RUST} b s={13}>보조 등전위본딩용</T><T x={252} y={61} c={RUST} b s={13}>도체</T>
-        <T x={98} y={104} c={RUST} b>보호도체</T><rect x={262} y={92} width={16} height={136} rx={7} fill="#9DB7C9" stroke={INK} strokeWidth={2} /><T x={270} y={246} s={13}>수도관</T><Pe p={[204, 156, 204, 112, 262, 112]} /><T x={230} y={84} c={RUST} b s={13}>주 등전위본딩용</T><T x={234} y={130} c={RUST} b s={13}>도체</T>
-        <rect x={84} y={154} width={144} height={16} rx={3} fill="#EADCC2" stroke={INK} strokeWidth={2} />{[104, 128, 152, 178, 204].map((x) => <circle key={x} cx={x} cy={162} r={3.5} fill={PAPER} stroke={INK} strokeWidth={1.5} />)}<T x={76} y={167} a="end" s={13} b>접지단자</T><Pe p={[128, 170, 128, 232]} w={5} /><T x={138} y={196} a="start" c={RUST} b>접지도체</T><rect x={64} y={232} width={160} height={12} rx={3} fill={AMP} stroke={INK} strokeWidth={2} /><T x={52} y={243} a="end" s={13}>접지극</T></>,
+      body: bonding(),
     },
   ],
   lps: [
@@ -112,19 +127,14 @@ export const GROUND: Record<string, Figure[]> = {
     {
       h: 244, alt: "220볼트 전원, 전원 접지저항 5옴, 외함 접지저항 50옴과 인체저항 1000옴이 병렬인 회로",
       caption: "외함의 접지(R₃)와 사람(R)이 나란히 붙은 회로입니다. 대부분은 R₃로 흐르고 사람에게는 0.199[A]가 흐릅니다.",
-      body: <><Soil y={196} h={48} /><Ring x={40} y={84} r={18} s={20}>~</Ring><T x={66} y={89} a="start" b s={13}>220[V]</T><L p={[40, 66, 40, 34, 206, 34, 206, 74]} c={RUST} w={2.5} /><L p={[40, 102, 40, 128]} /><Res x={40} y={128} w={42} v /><L p={[40, 170, 40, 204]} /><Earth x={40} y={202} /><T x={54} y={146} a="start" b>R<Sub>2</Sub></T><T x={54} y={166} a="start" s={13}>5[Ω]</T>
-        <rect x={172} y={62} width={68} height={62} rx={3} fill="#FBF1E6" stroke={INK} strokeWidth={2.5} /><Ring x={192} y={94} r={12}>M</Ring><Bolt x={212} y={86} /><T x={222} y={116} s={13}>외함</T><L p={[190, 124, 190, 128]} /><Res x={190} y={128} w={42} v /><L p={[190, 170, 190, 204]} /><Earth x={190} y={202} /><T x={176} y={146} a="end" b>R<Sub>3</Sub></T><T x={176} y={166} a="end" s={13}>50[Ω]</T>
-        <Man x={286} y={104} hand={[242, 100]} /><L p={[286, 176, 286, 204]} d c={RED} /><Earth x={286} y={202} c={RED} /><T x={304} y={128} a="start" b c={RED}>R</T><T x={304} y={146} a="start" s={13} c={RED}>1,000[Ω]</T><A p={[110, 34, 142, 34]} c={RUST} /><T x={126} y={22} c={RUST} b s={13}>4.181[A]</T><T x={276} y={86} a="start" c={RED} b s={13}>0.199[A]</T></>,
+      body: touch("220[V]", "5[Ω]", "50[Ω]", "1,000[Ω]", "4.181[A]", "0.199[A]"),
     },
   ],
   ungrounded: [
     {
       h: 268, alt: "GPT 3차 오픈델타 양 끝에 CLR과 SGR이 병렬로, 선로에는 ZCT를 달아 SGR로 보낸다",
       caption: "GPT는 전압을, ZCT는 전류를 SGR에 알려 줍니다. CLR은 오픈델타에 SGR과 나란히 답니다.",
-      body: <>{[0, 1, 2].map((i) => <L key={i} p={[14, 18 + i * 12, 346, 18 + i * 12]} c={RUST} w={2.5} />)}<ellipse cx={292} cy={30} rx={9} ry={22} fill="none" stroke={BLUE} strokeWidth={3.5} /><T x={292} y={72} c={BLUE} b>ZCT</T>
-        {[0, 1, 2].map((i) => { const x = 44 + i * 62; return <g key={i}><L p={[x, 18 + i * 12, x, 82]} /><Dot x={x} y={18 + i * 12} /><Coil x={x} y={82} n={4} r={5} /><L p={[x + 40, 82, x + 40, 66, 216, 66]} /><Coil x={x} y={102} n={4} r={5} flip c={RED} />{i > 0 && <Dot x={x + 40} y={66} />}{i < 2 && <L p={[x + 40, 102, x + 40, 118, x + 62, 118, x + 62, 102]} c={RED} />}</g> })}<L p={[216, 66, 226, 66, 226, 82]} /><Earth x={226} y={80} /><T x={8} y={92} a="start" b s={13}>GPT</T>
-        <L p={[44, 102, 32, 102, 32, 214, 76, 214]} c={RED} /><L p={[32, 164, 76, 164]} c={RED} /><Dot x={32} y={164} c={RED} /><L p={[208, 102, 218, 102, 218, 214, 160, 214]} c={RED} /><L p={[218, 164, 160, 164]} c={RED} /><Dot x={218} y={164} c={RED} /><Box x={76} y={149} w={84} h={30} c={RED}>CLR</Box><Box x={76} y={199} w={84} h={30} f="#FBE3CC">SGR</Box>
-        <L p={[301, 30, 326, 30, 326, 246, 118, 246, 118, 229]} c={BLUE} d /><T x={232} y={150} a="start" s={13} c={RED} b>오픈델타</T><T x={232} y={168} a="start" s={13} c={SOFT}>(3차)</T><T x={232} y={210} a="start" s={13}>지락이 난</T><T x={232} y={228} a="start" s={13}>선로만 끊음</T></>,
+      body: gpt(),
     },
   ],
   arrester: [
