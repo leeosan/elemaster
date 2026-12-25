@@ -2,7 +2,7 @@
 //  - 63~80회 180문제를 모두 읽고 같은 것끼리 묶었다. 글·예제 숫자·그림(app/pildap/figures)은 새로 쓴 것이다.
 //  - 문제 글(2026-12-25 사용자: "텍스트 문제도 연동")은 원문을 옮기지 않고 새로 써서 DB pildap_questions 에 둔다. 저장소에는 넣지 않는다.
 //    글을 그리는 틀은 app/pildap/Text.tsx, 화면은 회차별 쪽(/pildap/round/63~80)과 주제마다 "이렇게 나왔습니다". 원문 링크도 함께 둔다.
-//  - asks 의 "63-3" = 63회 3번. 새 회차가 나오면 LAST·ROUND_BASE·CUTS 를 고치고, 맞는 주제의 asks 에 번호를 더한다.
+//  - asks 의 "63-3" = 63회 3번. 새 회차가 나오면 LAST·ROUND_BASE·CUTS 를 고치고, 맞는 주제의 asks 와 빈출 묶음(OFTEN_QS)에 번호를 더한다.
 //  - {{ }} = "가리고 외우기" 에서 가려지는 말. I_n = 아래 첨자. Ā 같은 윗줄은 Bars 가 긋는다.
 //  - 규정 숫자는 한국전기설비규정(KEC) 2026년 1월 개정판과 맞춰 보았다. 소방은 화재안전기준, 절연저항은 전기설비기술기준 제52조.
 
@@ -51,8 +51,8 @@ export function cutOf({ r, n }: Q): { id: string; start: number | null } | null 
   return null
 }
 
-/** 묻는 꼴 하나: 무엇을, 어느 문제들. also = 이 주제에도 걸치지만 자리는 다른 주제(첫 화면 목록에는 한 번만). */
-export type Ask = [what: string, qs: string, also?: "also"]
+/** 묻는 꼴 하나: 무엇을, 어느 문제들. 두 주제에 걸치면 양쪽에 적는다. */
+export type Ask = [what: string, qs: string]
 export type Table = { cap?: string; head: string[]; rows: string[][] }
 export type Topic = {
   id: string
@@ -78,9 +78,10 @@ export const PARTS: Part[] = [
         id: "gates", name: "논리식을 접점과 게이트로 그리기",
         asks: [
           ["게이트 회로의 식을 줄여 유접점 회로로 그리기", "67-3 70-4 71-3"],
-          ["진리표의 식을 줄여 유접점 회로 완성하기", "69-10 72-3 73-2 80-5", "also"],
-          ["진리표의 식을 AND·NOT 게이트로 그리기", "79-6", "also"],
-          ["반감산기의 식을 쓰고 게이트와 유접점으로 그리기", "66-5 74-8", "also"],
+          ["진리표의 식을 줄여 유접점 회로 완성하기", "69-10 72-3 73-2 80-5"],
+          ["진리표의 식을 AND·NOT 게이트로 그리기", "79-6"],
+          ["반감산기의 식을 쓰고 게이트와 유접점으로 그리기", "66-5 74-8"],
+          ["회로의 식을 줄이고 2입력 NOR 게이트만으로 그리기", "78-7"],
         ],
         lead: "논리식, 접점 회로(유접점), 게이트 회로(무접점)는 같은 내용을 세 가지로 적은 것입니다. 곱하기는 직렬, 더하기는 병렬, 윗줄은 b접점입니다. 이 셋만 알면 서로 바꿀 수 있습니다.",
         memo: [
@@ -112,7 +113,7 @@ export const PARTS: Part[] = [
       {
         id: "boole", name: "불대수와 NOR로 바꾸기",
         asks: [
-          ["게이트 회로의 식을 줄여 유접점 회로로 그리기", "67-3 70-4 71-3", "also"],
+          ["게이트 회로의 식을 줄여 유접점 회로로 그리기", "67-3 70-4 71-3"],
           ["불대수 기본 식 6개 줄이기", "75-3"],
           ["회로의 식을 줄이고 2입력 NOR 게이트만으로 그리기", "78-7"],
         ],
@@ -324,7 +325,7 @@ export const PARTS: Part[] = [
           ["Y결선 잔류회로의 계전기 이름과 탭전류", "64-8 75-5"],
           ["비오차와 정격과전류정수의 정의", "79-2"],
           ["MOF의 CT비와 PT비 정하기", "66-7"],
-          ["절연내력 시험전압과 시험방법", "74-10", "also"],
+          ["절연내력 시험전압과 시험방법", "74-10"],
         ],
         lead: "큰 전류와 높은 전압을 계기가 잴 수 있는 크기로 줄이는 것이 CT와 PT입니다. CT 세 대의 선을 하나로 모은 곳(잔류회로)에는 평소 전류가 없다가, 지락이 나면 전류가 흘러 지락을 알 수 있습니다.",
         formulas: [
@@ -940,17 +941,63 @@ export const qsOf = (t: Topic) => [...new Set(t.asks.flatMap(([, qs]) => qs.spli
 export const partQs = (p: Part) => new Set(p.topics.flatMap(qsOf))
 /** 문제 하나("63-3")의 외울 것이 있는 주제들 */
 export const topicsOf = (q: string) => PARTS.flatMap((p) => p.topics.filter((t) => qsOf(t).includes(q)).map((t) => ({ name: t.name, href: `/pildap/${p.slug}#${t.id}` })))
-/** 같은 꼴로 나온 다른 문제들 */
-export const sameAs = (q: string) => [...new Set(PARTS.flatMap((p) => p.topics.flatMap((t) => t.asks))
-  .flatMap(([, qs, also]) => (!also && qs.split(" ").includes(q) ? qs.split(" ") : [])))].filter((x) => x !== q).map(qOf)
 
-/** 두 번 이상 나온 문제: 많이 나온 차례, 같으면 최근에 나온 것 먼저 */
-export type Repeat = { what: string; qs: string[]; rounds: number[]; href: string }
-export const REPEATS: Repeat[] = PARTS.flatMap((p) => p.topics.flatMap((t) => t.asks
-  .filter(([, , also]) => !also)
-  .map(([what, qs]) => ({ what, qs: qs.split(" "), rounds: qs.split(" ").map((q) => qOf(q).r), href: `/pildap/${p.slug}#${t.id}` }))))
-  .filter((x) => x.rounds.length > 1)
-  .sort((a, b) => b.rounds.length - a.rounds.length || Math.max(...b.rounds) - Math.max(...a.rounds))
-/** 되풀이된 문제가 모두 몇 문제인지(두 주제에 걸친 것은 한 번만) */
-export const REPEATED = new Set(REPEATS.flatMap((x) => x.qs)).size
+/** 빈출: 두 번 이상 나온 유형. [유형 이름, 나온 문제들, 외울 것이 있는 주제]. 여기 없는 문제는 한 번 나온 것이다.
+ *  원문 사이트의 "빈출" 표시 29묶음(2026-12-25)을 모두 담고, 거기 없는 77~80회와 빠진 문제를 더했다.
+ *  문제를 풀기 전에 보이므로 이름에 답을 적지 않는다. */
+const OFTEN_QS: [what: string, qs: string, topic: string][] = [
+  ["논리식을 줄여 접점·게이트 회로로 그리기", "66-5 67-3 69-10 70-4 71-3 72-3 73-2 74-8 78-7 79-6 80-5", "logic#gates"],
+  ["%Z로 단락전류와 차단기 용량 구하기", "63-3 64-6 67-4 68-6 69-7 70-1 71-4 72-10 77-4 80-8", "calc#short"],
+  ["정류회로 완성, 직류전압, L과 C의 역할", "68-7 70-6 71-7 72-7 75-4 80-6", "calc#rectifier"],
+  ["계통접지 방식의 이름 쓰기", "63-1 64-2 69-9 70-3 76-5 79-4", "ground#system"],
+  ["접지극을 따로 쓰거나 묶어 쓰는 방식", "64-2 66-6 69-9 72-1 77-8 79-4", "ground#bonded"],
+  ["펌프용 전동기의 용량 구하기", "64-5 69-8 71-2 72-5", "calc#pump"],
+  ["역률을 올릴 콘덴서 용량 구하기", "68-8 70-7 73-7 79-10", "calc#capacitor"],
+  ["수용률·부등률·부하율과 변압기 용량", "64-7 70-8 71-1 73-10", "calc#demand"],
+  ["저압 배선 공사방법의 기준", "64-10 66-2 76-2 80-4", "rules#wiring"],
+  ["수전설비 결선도의 이름과 심벌", "64-1 70-5 77-6 80-9", "equipment#intake"],
+  ["피뢰기를 설치해야 하는 장소", "65-5 71-6 74-3", "ground#arrester"],
+  ["전력퓨즈의 장점, 종류, 설치 목적", "63-6 67-7 68-2", "equipment#fuse"],
+  ["비상콘센트의 전원회로와 설치 위치", "68-9 71-8 73-8", "rules#outlet"],
+  ["유도등·비상조명등의 전원과 작동 시간", "69-3 72-8 76-3", "rules#exitlight"],
+  ["제3고조파가 있을 때 중성선 전류와 전선 굵기", "63-4 68-5 79-7", "calc#third"],
+  ["전기저장장치를 자동으로 차단하는 경우", "69-5 74-9 79-5", "equipment#ess"],
+  ["UPS의 기능, 구성, 동작방식", "67-5 74-6 75-10", "equipment#ups"],
+  ["접지 용어의 이름과 정의", "71-10 73-5 78-3", "ground#terms"],
+  ["변류기의 비오차", "65-6 77-2 79-2", "calc#ctpt"],
+  ["분산형전원을 계통에 이을 때의 동기화 조건", "63-5 68-4", "equipment#solar"],
+  ["피뢰 등급별 회전구체 반경과 메시 치수", "63-8 73-1", "ground#lps"],
+  ["동기발전기의 병렬운전 조건", "64-3 69-1", "equipment#generator"],
+  ["Y결선 잔류회로의 계전기와 탭전류", "64-8 75-5", "calc#ctpt"],
+  ["축전지실의 시설기준", "65-1 73-4", "equipment#ups"],
+  ["세 상의 전류가 다를 때 중성선 전류", "66-10 73-6", "calc#neutral"],
+  ["SPD 연결도체의 최대 길이", "67-1 70-2", "ground#bonded"],
+  ["3상 변압기의 병렬운전 조건", "68-1 76-6", "calc#parallel"],
+  ["변압기의 보호장치", "69-2 76-4", "equipment#trprotect"],
+  ["주택용 배선차단기의 종류와 동작 배수", "70-9 78-1", "equipment#breaker"],
+  ["승압했을 때 공급전력의 변화", "70-10 76-9", "calc#drop"],
+  ["접지극을 묻는 깊이와 거리", "64-9 79-8", "ground#electrode"],
+  ["건축물 피뢰설비 규칙의 숫자", "67-6 77-9", "ground#building"],
+  ["기본보호와 고장보호의 내용", "76-7 80-10", "ground#shock"],
+  ["비접지 계통의 CLR과 계전기", "65-7 66-9", "ground#ungrounded"],
+  ["고압퓨즈 T·M·C의 반복 과전류 특성", "74-1 79-9", "equipment#fuse"],
+  ["리액터 네 가지의 설치 목적", "63-2 80-1", "equipment#reactor"],
+  ["고조파를 막는 대책", "63-7 72-4", "equipment#reactor"],
+  ["절연내력 시험전압", "71-5 74-10", "rules#voltage"],
+  ["전선을 병렬로 쓸 때의 기준", "72-6 77-3", "rules#wires"],
+  ["직류 접지를 하지 않아도 되는 경우", "75-7 80-2", "rules#dcground"],
+  ["안전장구와 계측장비의 교정·시험 주기", "69-6 75-1", "rules#duty"],
+  ["설비불평형률의 공식과 계산", "63-9 77-7", "calc#neutral"],
+]
+export type Often = { what: string; qs: Q[]; topic: string }
+/** 많이 나온 차례, 같으면 최근에 나온 것 먼저. 묶음 안의 문제도 최근 회차부터 */
+export const OFTEN: Often[] = OFTEN_QS
+  .map(([what, qs, topic]) => ({ what, topic, qs: qs.split(" ").map(qOf).sort((a, b) => b.r - a.r) }))
+  .sort((a, b) => b.qs.length - a.qs.length || b.qs[0].r - a.qs[0].r)
+/** 이 문제가 든 빈출 묶음(한 문제에 두 유형이 들면 둘) */
+export const oftenOf = ({ r, n }: Q) => OFTEN.filter((x) => x.qs.some((q) => q.r === r && q.n === n))
+/** 이 문제의 유형이 나온 횟수 */
+export const timesOf = (q: Q) => oftenOf(q)[0]?.qs.length ?? 1
+/** 두 번 이상 나온 유형에 드는 문제 수(두 묶음에 든 것은 한 번만) */
+export const REPEATED = new Set(OFTEN.flatMap((x) => x.qs.map((q) => `${q.r}-${q.n}`))).size
 export const TOTAL = ROUNDS.length * 10 - LOST.length

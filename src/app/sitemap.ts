@@ -11,6 +11,7 @@ const PAGES: [path: string, priority: number, changeFrequency: Freq][] = [
   ['/simulator', 0.9, 'weekly'],
   ['/silgi-guide', 0.9, 'monthly'],
   ['/pildap', 0.9, 'weekly'],
+  ['/pildap/often', 0.9, 'monthly'],
   ...PARTS.map((p): [string, number, Freq] => [`/pildap/${p.slug}`, 0.8, 'monthly']),
   ...ROUNDS.map((r): [string, number, Freq] => [`/pildap/round/${r}`, 0.8, 'monthly']),
   ['/cbt', 0.9, 'weekly'],

@@ -1,18 +1,22 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { pageMeta } from "@/lib/seo"
-import { LOST, ROUNDS, SITE, sameAs, topicsOf } from "@/lib/pildap"
+import { FIRST, LAST, LOST, ROUNDS, SITE, timesOf, topicsOf } from "@/lib/pildap"
 import Problem from "../../Problem"
+import Sorted from "../../Sorted"
 import { loadItems } from "../../load"
 
 // 회차별 필답 문제(2026-12-25 사용자: "텍스트 문제도 연동"). 문제 10개의 글과 그림이 처음부터 화면에 있고, 답과 풀이는 눌러서 연다.
-// 글은 DB pildap_questions 에서 5분마다 새로 읽는다. 풀이 끝에는 외울 것(주제)과 같은 꼴로 나온 다른 회차를 이어 준다.
+// 글은 DB pildap_questions 에서 5분마다 새로 읽는다. 풀이 끝에는 외울 것(주제)을 이어 준다.
+// 번호 칸과 문제 위에 빈출 횟수를 적고, 빈출순으로도 놓을 수 있다(2026-12-25 사용자: "중요한 빈출빈도가 빠졌다").
 export const revalidate = 300
 export const dynamicParams = false
 export const generateStaticParams = () => ROUNDS.map((r) => ({ r: String(r) }))
 type Props = { params: Promise<{ r: string }> }
 
 const NOS = Array.from({ length: 10 }, (_, i) => i + 1)
+/** 많이 나온 문제일수록 진한 번호 칸 */
+const SHADE = (n: number) => (n >= 5 ? "border-amp bg-amp" : n >= 3 ? "border-amp bg-amp/50" : n === 2 ? "border-amp bg-amp/15" : "border-line bg-paper")
 const A = "font-semibold text-rust underline underline-offset-2"
 
 export async function generateMetadata({ params }: Props) {
@@ -32,29 +36,29 @@ export default async function PildapRoundPage({ params }: Props) {
   if (!ROUNDS.includes(r)) notFound()
   const item = await loadItems(r)
   const [prev, next] = [r - 1, r + 1].map((x) => (ROUNDS.includes(x) ? x : null))
+  const times = NOS.map((n) => (LOST.includes(`${r}-${n}`) ? 0 : timesOf({ r, n })))
   return (
     <main className="max-w-3xl mx-auto px-4 py-8">
       <Link href="/pildap" className="text-[14px] text-rust underline">필답 전체</Link>
       <h1 className="mt-2 text-[26px] sm:text-[30px] font-bold">{r}회 필답 문제</h1>
       <p className="mt-2 text-[16px] leading-relaxed">먼저 종이에 풀어 보고 답과 풀이를 여세요.</p>
       <nav aria-label="문제 번호" className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
-        {NOS.map((n) => <a key={n} href={`#q${n}`} className="flex min-h-11 items-center justify-center rounded border border-line bg-paper text-[15px] tabular hover:border-wood">{n}번</a>)}
+        {NOS.map((n, i) => <a key={n} href={`#q${n}`} className={`flex min-h-13 flex-col items-center justify-center rounded border leading-tight tabular hover:border-wood ${SHADE(times[i])}`}><b className="text-[15px]">{n}번</b>{times[i] > 0 && <span className="text-[13px]">{times[i]}회</span>}</a>)}
       </nav>
-      <div className="mt-6 space-y-5">
-        {NOS.map((n) => {
-          const key = `${r}-${n}`, same = sameAs(key)
+      <p className="mt-2 text-[14px] leading-relaxed text-muted">번호 아래는 같은 유형이 {FIRST}~{LAST}회에 나온 횟수입니다. 진할수록 많이 나왔습니다.</p>
+      <Sorted often={NOS.map((_, i) => i).sort((a, b) => times[b] - times[a] || a - b)} cards={
+        NOS.map((n) => {
+          const key = `${r}-${n}`
           return (
             <article key={n} id={`q${n}`} className="scroll-mt-20 rounded border border-line bg-paper p-4 text-[16px] leading-[1.75] break-words sm:p-5">
               <h2 className="mb-2 text-[20px] font-bold leading-snug">{n}번</h2>
               {LOST.includes(key) && <p>규정이 바뀌어 지금은 정해진 답이 없는 문제입니다.</p>}
               <Problem item={item({ r, n })}>
                 <p className="mt-4 text-[15px]">외울 것: {topicsOf(key).map((t, i) => <span key={t.href}>{i > 0 && ", "}<Link href={t.href} className={A}>{t.name}</Link></span>)}</p>
-                {same.length > 0 && <p className="text-[15px]">같은 유형: {same.map((q, i) => <span key={`${q.r}-${q.n}`}>{i > 0 && ", "}<Link href={`/pildap/round/${q.r}#q${q.n}`} className={`${A} tabular whitespace-nowrap`}>{q.r}회 {q.n}번</Link></span>)}</p>}
               </Problem>
             </article>
           )
-        })}
-      </div>
+        })} />
       <p className="mt-5 text-[14px] leading-relaxed text-muted">
         시험을 본 분들이 되살린 문제를 바탕으로 글과 그림을 새로 썼습니다. 실제 시험지와 표현이 다를 수 있습니다. 원문은 램프를켜라 님이 만든 <a href={`${SITE}?sel_th=${r}`} target="_blank" rel="noopener noreferrer" className={A}>electriciankorea.com</a> 에 있습니다.
         규정의 숫자는 한국전기설비규정(KEC) 2026년 1월 개정판과 맞춰 보았습니다.
@@ -62,6 +66,7 @@ export default async function PildapRoundPage({ params }: Props) {
       <div className="mt-8 flex flex-wrap gap-3">
         {prev && <Link href={`/pildap/round/${prev}`} className="px-4 py-2.5 rounded bg-wood text-onwood font-semibold hover:brightness-125">{prev}회 문제</Link>}
         {next && <Link href={`/pildap/round/${next}`} className="px-4 py-2.5 rounded border border-wood font-semibold hover:bg-board">{next}회 문제</Link>}
+        <Link href="/pildap/often" className="px-4 py-2.5 rounded border border-wood font-semibold hover:bg-board">빈출순 문제</Link>
         <Link href="/pildap" className="px-4 py-2.5 rounded border border-wood font-semibold hover:bg-board">필답 전체</Link>
       </div>
     </main>
