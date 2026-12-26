@@ -26,7 +26,9 @@ export default async function VideosPage() {
       .eq("exam_type_id", EXAM_TYPE).neq("target", "question").order("sort_order").order("id").limit(2000),
   ])
   const topics = (t.data ?? []) as TopicRow[]
-  const videos = (((m.data ?? []) as unknown as (Media & Omit<VideoRow, keyof Media>)[]) as VideoRow[]).filter((v) => v.provider !== "image" || v.thumbnail_url)
+  // 과목이 필기에 없는 것(필답·PLC 메뉴의 영상)은 이 화면에 나오지 않으니 브라우저로 보내지 않는다
+  const known = new Set(topics.map((x) => x.subject))
+  const videos = (((m.data ?? []) as unknown as (Media & Omit<VideoRow, keyof Media>)[]) as VideoRow[]).filter((v) => (!v.subject || known.has(v.subject)) && (v.provider !== "image" || v.thumbnail_url))
   const failed = !!(t.error || m.error)
 
   return (

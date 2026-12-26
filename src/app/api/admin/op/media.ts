@@ -1,8 +1,9 @@
 import { BadInput, dbFail, posInt, type Db, type Op, type Row } from "./shared"
 import {
-  BULK_MAX_LINES, parseMediaUrl, parseTargetSpec, PILDAP, splitBulkLine, youtubeThumb,
+  BULK_MAX_LINES, parseMediaUrl, parseTargetSpec, PILDAP, PLC, splitBulkLine, youtubeThumb,
   type MediaTarget, type ParsedMedia, type TargetSpec,
 } from "@/lib/media-url"
+import { isPlcChapter } from "@/lib/plc-exam"
 import { TOPIC_ENGLISH } from "@/lib/topic-english"
 import { guessTopic, makeMatcher } from "@/lib/topic-match"
 
@@ -73,6 +74,8 @@ export function targetLabel(t: Target, topics: Topic[], q?: Row): string {
 }
 
 const isSubject = (topics: Topic[], s: string) => s === PILDAP || topics.some((x) => x.subject === s)
+/** 필기 단원이거나, PLC 메뉴의 단원(기본개념 주제 이름, "80회 1일차") */
+const isChapter = (topics: Topic[], s: string, c: string) => (s === PLC ? isPlcChapter(c) : topics.some((x) => x.subject === s && x.chapter === c))
 
 /** 화면에서 고른 대상 → 칸 값 (있는지 확인). */
 async function resolveTarget(db: Db, topics: Topic[], a: Row): Promise<Target> {
@@ -85,7 +88,7 @@ async function resolveTarget(db: Db, topics: Topic[], a: Row): Promise<Target> {
     }
     case "chapter": {
       const subject = str(a.subject, 40), chapter = str(a.chapter, 60)
-      if (!subject || !chapter || !topics.some((x) => x.subject === subject && x.chapter === chapter)) throw new BadInput("없는 단원입니다")
+      if (!subject || !chapter || !isChapter(topics, subject, chapter)) throw new BadInput("없는 단원입니다")
       return { target: "chapter", ...NO_TARGET, subject, chapter }
     }
     case "topic": {
@@ -111,7 +114,7 @@ function specToTarget(topics: Topic[], spec: TargetSpec): Target | string {
     case "subject":
       return isSubject(topics, spec.subject) ? { target: "subject", ...NO_TARGET, subject: spec.subject } : `없는 과목: ${spec.subject}`
     case "chapter":
-      return topics.some((x) => x.subject === spec.subject && x.chapter === spec.chapter)
+      return isChapter(topics, spec.subject, spec.chapter)
         ? { target: "chapter", ...NO_TARGET, subject: spec.subject, chapter: spec.chapter }
         : `없는 단원: ${spec.subject}/${spec.chapter}`
     case "topic":

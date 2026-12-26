@@ -34,11 +34,13 @@ export default function Header() {
   // 2026-12-21: 첫 두 메뉴 글을 "기능장 필기 CBT"·"실기 시뮬레이터" 로 (PC 1280~1920·모바일 375 에서 한 줄 확인)
   // 2026-12-21: "최신 AI 복원문제"(/ai-cbt) 더함. 메뉴가 11개라 머리 띠만 폭을 넓힘(6xl→7xl, 관리자 로그인 1280px 에서 한 줄)
   // 2026-12-25: "소방기사"(/sobang, 준비 중 안내뿐)를 빼고 "필답"(/pildap) 더함(사용자). 기능장 실기라 실기 시뮬레이터 옆에 둠
+  // 2026-12-26: "PLC"(/plc) 더함(사용자). 같은 실기라 필답 옆에 둠. 메뉴 12개도 관리자 로그인 1280px 에서 한 줄
   const NAV: { href: string; label: string; match: string }[] = [
     { href: "/cbt/past?exam=1", label: "기능장 필기 CBT", match: "/cbt" },
     { href: "/ai-cbt", label: "최신 AI 복원문제", match: "/ai-cbt" },
     { href: "/simulator", label: "실기 시뮬레이터", match: "/simulator" },
     { href: "/pildap", label: "필답", match: "/pildap" },
+    { href: "/plc", label: "PLC", match: "/plc" },
     { href: "/videos", label: "영상 강의", match: "/videos" },
     { href: "/electrician", label: "전기기능사", match: "/electrician" },
     { href: "/mypage", label: "나의 학습", match: "/mypage" },
