@@ -5,7 +5,12 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-26)
-- **운영(main) = `06ec310` = 시뮬레이터 build131**(2026-12-26 06:47 운영 배포, 사용자 "사이트에 올려", Claude 가 `git push origin 06ec310…:main`, 빨리감기 `502ef50..06ec310`, 코드 커밋 하나).
+- **운영(main) = `565af6d` = 실기 안내 "자주 하는 결선 실수" 두 줄에 도움 영상 링크**(2026-12-26 14:06 운영 배포, "실기 안내의 그 두 줄에 영상 링크를 넣고 elemaster.kr 운영에 배포할까요?" → 사용자 "배포운영(다른세션 작업확인)", Claude 가 `git push origin 565af6d…:main`, 빨리감기 `6e97f7f..565af6d`, 커밋 하나). 글만 두 파일, 시뮬레이터는 build131 그대로, DB 안 바꿈.
+  `/silgi-guide`: "a접점과 b접점을 바꿔 이음" → 유튜브 영상 0:51, "공통선 한 가닥이 빠짐" → 1:29(새 탭, 그 장면부터). **영상 주소는 다른 영상처럼 `src/app/components/SimVideoLink.tsx` 한 곳**(`SWITCH_VIDEO`), 장면 시각은 `silgi-guide/page.tsx` `MISTAKES` 의 `see.at`.
+  확인: tsc·eslint 0·`next build` 통과, 14:07:08 Vercel Production 성공(elemaster-3sd072nbx-leeosans-projects.vercel.app), 로그인 없이 앞뒤 66개 항목 비교 = 새 링크 둘만 다름, PC·휴대폰 크기에서 소개·도움 영상 링크 아홉 개를 눌러 제 영상이 열림, 콘솔 오류 0, 가로 넘침 0.
+  되돌리기 = Vercel Instant Rollback 으로 `6e97f7f` 배포(대시보드, 사용자) 또는 `git revert 565af6d` 후 푸시. 가지 `help-video-link` 는 main 에 다 들어 있음(마무리 때 지움).
+- 그 전 운영: `6e97f7f`·`61629df`·`6475e68`·`3e1d68e` = 다른 세션이 올린 것(AI 모의고사 풀이에 빈출·필수개념 바로가기, 필수개념 그림 22개, 기출 유형 34개, 비밀번호 찾기 페이지).
+- 그 전 운영: **`06ec310` = 시뮬레이터 build131**(2026-12-26 06:47 운영 배포, 사용자 "사이트에 올려", Claude 가 `git push origin 06ec310…:main`, 빨리감기 `502ef50..06ec310`, 코드 커밋 하나).
   앱의 작은 수정 네 가지: ⑦ 안내 줄 "PLC 연결 가능", 단자 말풍선에 기기 이름, [자동 동작 시험] [다음 ▶] 자리 고정, 채점 글 겹침(`D:\Unity\ElecMasterSim` 196·197절).
   바꾼 것: Unity 파일 넷을 새 `public/simulator/build131/Build/` 에(build130 폴더는 뺌), 틀 `build124/index.html` 의 번호 다섯 곳(**틀 주소·`PAGE_DIR` 그대로**), `BUILD`·`BUILD_DATE`, 첫 화면 번호. 도면 40장·글·DB 는 그대로.
   확인: tsc·eslint·`next build` 오류 0, 이 PC 에서 틀로 열어 "build131 · 8831766"·콘솔 오류 0, 미리보기 성공 → 06:48:56 Vercel Production 성공(elemaster-l7llquxla-leeosans-projects.vercel.app), 로그인 없이 앞뒤 60개 항목 비교 = 번호·날짜만 다름, [로그인] 이 여덟 창 크기 첫 화면 안. 로그인한 화면은 사용자가 볼 것.
