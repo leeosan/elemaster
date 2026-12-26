@@ -5,7 +5,8 @@ import { AMP, BLUE, INK, L, LINE, PAPER, RUST, SOFT, T } from "@/app/components/
 
 // 눌러 보는 래더(2026-12-26): 래더 그림 + 버튼·램프 + 타임차트. 계산은 lib/ladder.ts, 내용은 plc/topics.ts.
 //  - 처음에는 정해 둔 누름(lab.demo)대로 미리 계산한 차트와, 그 가운데 한 순간(at)의 래더를 보인다(서버에서 그려져 글처럼 바로 보임).
-//  - "예시 보기" = 그 차트를 시간대로 따라간다. 차트를 누르거나 아래 막대를 끌면 그 순간으로 간다. 버튼을 직접 누르면 처음 상태에서 새로 돈다.
+//  - "예시 보기" = 그 차트를 시간대로 따라간다. 차트를 누르거나 아래 막대를 끌면 그 순간으로 간다.
+//  - 버튼을 직접 누르면 보이는 순간에서 이어서 돈다(스위치는 그대로, 예시가 누르고 있던 버튼에서는 손을 뗀 것으로 친다).
 //  - 이어진 길은 색과 굵기로 함께 나타낸다. 아무 일도 없으면 저절로 멈춘다(다시 누르면 이어서).
 const HOT = "#CFE0EE"
 const LX = 22, RX = 354, CW = 60, RH = 64
@@ -70,10 +71,20 @@ export default function LadderLab({ lab }: { lab: Lab }) {
 
   const start = () => { now.current = { live: false, p: new Plc(rungs), held: new Set(), tracks: chart }; setRun(true) }
   const seek = (ms: number) => { setRun(false); now.current = null; setView(still(Math.max(0, Math.min(lab.sec * 1000, ms)))) }
+  const direct = (p: Plc, tracks: Track[], keep: ReadonlySet<string>) => {
+    const at = p.t
+    p.scan(keep)
+    note(tracks, lab.watch, p, at)
+    now.current = { live: true, p, held: keep, tracks }
+    setRun(true)
+    return now.current
+  }
   const hold = (d: string, on: boolean) => {
+    const sw = (x: string) => name(x).startsWith("SS")
     if (!now.current?.live) {
-      if (!on) return
-      now.current = { live: true, p: new Plc(rungs), held: new Set(), tracks: lab.watch.map(() => []) }
+      if (!on && !sw(d)) return
+      const was = play(rungs, lab.demo, lab.watch, snap.t - DT)
+      now.current = direct(was.p, was.tracks, new Set([...held].filter(sw)))
     }
     const next = new Set(now.current.held)
     if (on) next.add(d); else next.delete(d)
@@ -112,12 +123,14 @@ export default function LadderLab({ lab }: { lab: Lab }) {
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-2 px-2.5 sm:px-0">
         {!live && <button type="button" onClick={() => (run ? setRun(false) : start())} className="min-h-11 rounded bg-wood px-4 text-[15px] font-semibold text-onwood hover:brightness-125">{run ? "멈춤" : "예시 보기"}</button>}
-        {live && <button type="button" onClick={() => { setRun(false); now.current = null; setView(still(lab.at * 1000)) }} className="min-h-11 rounded border border-wood px-4 text-[15px] font-semibold hover:bg-board">예시로 돌아가기</button>}
+        {live && <button type="button" onClick={() => direct(new Plc(rungs), lab.watch.map(() => []), new Set())} className={PLAIN}>처음부터</button>}
+        {live && <button type="button" onClick={() => { setRun(false); now.current = null; setView(still(lab.at * 1000)) }} className={PLAIN}>예시로 돌아가기</button>}
         <p className="text-[14px] leading-snug text-muted">{live ? <>직접 누르는 중 <span className="tabular">{seconds}초</span></> : "버튼을 직접 눌러 볼 수도 있습니다."}</p>
       </div>
     </div>
   )
 }
+const PLAIN = "min-h-11 rounded border border-wood px-4 text-[15px] font-semibold hover:bg-board"
 type View = { live: boolean; snap: Snap; tracks: Track[]; held: ReadonlySet<string> }
 
 /** 누름 버튼(누르는 동안만)과 셀렉터 스위치(SS_, 켜 두는 것) */
@@ -273,5 +286,5 @@ function Row({ w, track, top, X, from, to, name }: { w: string; track: Track; to
     body = <>{seg.map(([a, b, v]) => { if (!v) return null; const x1 = X(Math.max(a, from)); return <rect key={a} x={x1} y={high} width={Math.max(1.6, X(b) - x1)} height={17} fill={/^P4/.test(dev) ? AMP : HOT} /> })}
       <L p={seg.flatMap(([a, b, v]) => { const y = v ? high : base; return [X(Math.max(a, from)), y, X(b), y] })} c={c} w={1.8} /></>
   }
-  return <g><T x={4} y={top + 20} a="start" s={13} b>{dev}</T><T x={4 + dev.length * 8 + 5} y={top + 20} a="start" s={12.5} c={SOFT}>{label}</T>{body}</g>
+  return <g><T x={4} y={top + 20} a="start" s={13} b>{dev}</T><T x={4 + dev.length * 8 + (dev[0] === "M" ? 9 : 5)} y={top + 20} a="start" s={12.5} c={SOFT}>{label}</T>{body}</g>
 }

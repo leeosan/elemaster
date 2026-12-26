@@ -81,7 +81,7 @@ export default async function PlcExamPage() {
           ))}
         </ul>
         <p className="mt-3 text-[14px] leading-relaxed text-muted max-w-2xl">
-          풀이 영상에 나온 복원 문제로 셌습니다. 큐넷이 공개한 것이 아니라 실제 시험과 다를 수 있습니다. 누른 횟수를 세는 카운터는 거의 날마다 나와 뺐습니다.
+          풀이 영상에 나온 복원 문제로 셌습니다. 큐넷이 공개한 것이 아니라 실제 시험과 다를 수 있습니다. 펄스 접점과 카운터는 거의 날마다 나와 뺐습니다.
         </p>
       </section>
 

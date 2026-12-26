@@ -59,34 +59,36 @@ const TASK2: [day: string, type: string, slugs: string][] = [
   ["71-2", "절반 구하기", "math"], ["71-2", "늦게 켜기", "timer"], ["71-2", TIMES, "blink"], ["71-2", LOGIC, "contact"],
   ["71-3", "누른 시간 재기", "timer"], ["71-3", "번갈아 점멸", "blink"], ["71-3", LOGIC, "contact"],
 ]
-export type Seen = { r: number; d: Day; task: 1 | 2; type: string; slugs: string[] }
+type Seen = { r: number; d: Day; task: 1 | 2; type: string; slugs: string[] }
 const row = (task: 1 | 2, day: string, type: string, slugs: string): Seen => { const [r, d] = day.split("-").map(Number); return { r, d: d as Day, task, type, slugs: slugs.split(" ") } }
 const KNOWN = [...new Set(TASK2.map(([day]) => day))]
 const SEEN: Seen[] = KNOWN.flatMap((day) => [
   ...(NO_TASK1.has(day) ? [] : TASK1.map(([type, slugs]) => row(1, day, type, slugs))),
+  row(2, day, "누르는 순간과 떼는 순간 가리기", "pulse"),
   ...(day === NO_COUNT ? [] : [row(2, day, "누른 횟수 세기", "counter")]),
   ...TASK2.filter(([d]) => d === day).map(([d, type, slugs]) => row(2, d, type, slugs)),
 ])
+/** 거의 날마다 나와 "많이 나온 유형" 에서는 빼는 것 */
+const ALWAYS = new Set(["pulse", "counter"])
 /** 유형을 확인한 시험일 수: 2과제, 1과제, 2과제 가운데 횟수를 세는 날 */
 export const DAYS2 = KNOWN.length, DAYS1 = KNOWN.filter((d) => !NO_TASK1.has(d)).length, COUNTED = KNOWN.length - 1
 
-/** 그날 2과제의 유형("누른 횟수 세기" 는 늘 있어 뺀다) */
-export const typesOf = (r: number, d: Day) => SEEN.filter((x) => x.task === 2 && x.r === r && x.d === d && x.slugs[0] !== "counter")
+/** 그날 2과제의 유형 */
+export const typesOf = (r: number, d: Day) => SEEN.filter((x) => x.task === 2 && x.r === r && x.d === d && !ALWAYS.has(x.slugs[0]))
 export type SeenType = { task: 1 | 2; type: string; n: number; rounds: { r: number; ds: Day[] }[] }
-/** 이 기본개념이 나온 시험일 수(하루에 여러 유형으로 나와도 한 번), 회차마다 며칠, 유형마다 어느 날 */
-export function seenOf(slug: string): { n: number; per: Map<number, number>; types: SeenType[] } {
-  const hits = SEEN.filter((x) => x.slugs.includes(slug)), days = [...new Set(hits.map((x) => `${x.r}-${x.d}`))], per = new Map<number, number>()
-  for (const k of days) { const r = Number(k.split("-")[0]); per.set(r, (per.get(r) ?? 0) + 1) }
+const daysOf = (hits: Seen[]) => [...new Set(hits.map((x) => `${x.r}-${x.d}`))]
+/** 이 기본개념이 나온 시험일 수(하루에 여러 유형으로 나와도 한 번)와, 유형마다 어느 날 */
+export function seenOf(slug: string): { n: number; types: SeenType[] } {
+  const hits = SEEN.filter((x) => x.slugs.includes(slug))
   const types = [...new Set(hits.map((x) => `${x.task}${x.type}`))].map((k): SeenType => {
     const of = hits.filter((x) => `${x.task}${x.type}` === k)
     return { task: of[0].task, type: of[0].type, n: of.length, rounds: [...new Set(of.map((x) => x.r))].sort((a, b) => b - a).map((r) => ({ r, ds: of.filter((x) => x.r === r).map((x) => x.d).sort() })) }
   })
-  return { n: days.length, per, types: types.sort((a, b) => b.n - a.n) }
+  return { n: daysOf(hits).length, types: types.sort((a, b) => b.n - a.n) }
 }
-/** 2과제에서 많이 나온 차례: 2과제의 유형만 센다(횟수 세기는 늘 나와 뺀다) */
+/** 2과제에서 많이 나온 차례 */
 export const OFTEN = TOPICS.map((t) => {
-  const hits = SEEN.filter((x) => x.task === 2 && x.slugs.includes(t.slug)), days = [...new Set(hits.map((x) => `${x.r}-${x.d}`))]
-  const count = (type: string) => hits.filter((x) => x.type === type).length
-  return { t, n: days.length, per: (r: number) => days.filter((k) => k.startsWith(`${r}-`)).length, types: [...new Set(hits.map((x) => x.type))].map((type) => ({ type, n: count(type) })).sort((a, b) => b.n - a.n) }
-}).filter((x) => x.n > 0 && x.t.slug !== "counter").sort((a, b) => b.n - a.n)
+  const hits = SEEN.filter((x) => x.task === 2 && x.slugs.includes(t.slug)), days = daysOf(hits)
+  return { t, n: days.length, per: (r: number) => days.filter((k) => k.startsWith(`${r}-`)).length, types: seenOf(t.slug).types.filter((x) => x.task === 2) }
+}).filter((x) => x.n > 0 && !ALWAYS.has(x.t.slug)).sort((a, b) => b.n - a.n)
 export const dayHref = (r: number, d: Day) => `/plc/exam/${r}#d${d}`
