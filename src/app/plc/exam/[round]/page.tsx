@@ -42,7 +42,7 @@ export default async function PlcRoundPage({ params }: Props) {
       <Tabs at={2} />
       <p className="mt-6 text-[14px] text-muted"><Link href="/plc/exam" className="text-rust underline">PLC 기출 전체</Link></p>
       <h1 className="mt-1 text-[26px] sm:text-[30px] font-bold">{r}회 PLC 풀이 영상</h1>
-      <p className="mt-2 text-[16px] leading-relaxed">{yearOf(r)} 시험입니다. 1과제는 어느 날이나 틀이 비슷합니다. 버튼으로 모드를 골라 타임차트대로 켭니다. 날마다 달라지는 2과제의 유형을 아래에 적었습니다. 영상을 보기 전에 타임차트만 보고 먼저 짜 보세요.</p>
+      <p className="mt-2 text-[16px] leading-relaxed">{yearOf(r)} 시험입니다. 1과제는 어느 날이나 <Link href="/plc/frame" className="text-rust font-semibold underline underline-offset-2">틀이 비슷합니다</Link>. 버튼으로 모드를 골라 타임차트대로 켭니다. 날마다 달라지는 2과제의 유형을 아래에 적었습니다. 영상을 보기 전에 타임차트만 보고 먼저 짜 보세요.</p>
       <nav aria-label="일차" className="mt-4 flex flex-wrap gap-2">
         {days.map(({ d }) => <a key={d} href={`#d${d}`} className="flex min-h-11 items-center rounded border border-line bg-paper px-4 text-[15px] font-semibold hover:border-wood">{dayName(d)}</a>)}
       </nav>

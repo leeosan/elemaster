@@ -20,7 +20,7 @@ export default function SeenList({ slug }: { slug: string }) {
           <ul className="mt-1 divide-y divide-line">
             {types.filter((x) => x.n > 1).map((x) => (
               <li key={`${x.task}${x.type}`} className="py-3">
-                <p className="flex items-baseline justify-between gap-3 leading-snug"><b>{x.type}</b><span className="shrink-0 text-[14px] text-muted tabular">{x.task}과제 {x.n}번</span></p>
+                <p className="flex items-baseline justify-between gap-3 leading-snug"><b>{x.type}</b><span className="shrink-0 text-[14px] text-muted tabular">{x.task || "1·2"}과제 {x.n}번</span></p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {x.rounds.map(({ r, ds }) => <Link key={r} href={dayHref(r, ds[0])} prefetch={false} title={yearOf(r)} className={CHIP}>{r}회{days(ds)}</Link>)}
                 </div>

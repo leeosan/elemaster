@@ -25,6 +25,8 @@ export const yearOf = (r: number) => `${1986 + Math.ceil(r / 2)}년 ${r % 2 ? "�
 /** 한 문제에 과제가 둘. 1과제(SS_A): 버튼으로 모드를 골라 타임차트대로 켠다. 2과제(SS_B): 버튼을 누른 횟수로 켠다. */
 const TASK1: [type: string, slugs: string][] = [["타임차트대로 켜기", "chart step"], ["버튼으로 모드 고르기", "order"]]
 const NO_TASK1 = new Set(["78-1", "78-2", "78-3", "74-3"])
+/** 30일 모두 두 과제에 함께 든 것: 스위치로 과제를 고르고, 버튼마다 P(누르는 순간)·N(떼는 순간)이 적혀 있다 */
+const BOTH: [type: string, slugs: string][] = [["SS_A와 SS_B로 과제 고르기", "frame"], ["누르는 순간과 떼는 순간 가리기", "pulse"]]
 /** 2과제에서 횟수 대신 누른 시간을 잰 날 */
 const NO_COUNT = "71-3"
 const SEC = "초만큼 켜기", TIMES = "횟수만큼 점멸", LOGIC = "다른 램프의 반대로 켜기"
@@ -40,42 +42,44 @@ const TASK2: [day: string, type: string, slugs: string][] = [
   ["78-2", "홀수와 짝수", "math"],
   ["78-3", "차례로 켜기", "step"],
   ["77-1", "두 값 사이 켜기", "math"],
-  ["77-2", "기준값과의 차", "math"], ["77-2", "평균과 반올림", "math"], ["77-2", SEC, "timer"],
-  ["77-3", "기준값과의 차", "math"], ["77-3", "평균과 반올림", "math"], ["77-3", SEC, "timer"], ["77-3", TIMES, "blink"],
+  ["77-2", "기준값과의 차", "math"], ["77-2", "평균과 반올림", "round"], ["77-2", SEC, "timer"],
+  ["77-3", "기준값과의 차", "math"], ["77-3", "평균과 반올림", "round"], ["77-3", SEC, "timer"], ["77-3", TIMES, "blink"],
   ["76-1", "기준값과의 차", "math"], ["76-1", "최솟값", "math"], ["76-1", SEC, "timer"], ["76-1", TIMES, "blink"],
   ["76-2", "차례로 켜기", "step"], ["76-2", TIMES, "blink"],
-  ["76-3", "평균과 반올림", "math"], ["76-3", "2진수로 켜기", "bits"],
+  ["76-3", "평균과 반올림", "round"], ["76-3", "2진수로 켜기", "bits"],
   ["75-1", "차례로 켜기", "step"], ["75-1", "횟수로 간격 정하기", "timer"],
-  ["75-2", "나눗셈과 반올림", "math"], ["75-2", "2진수로 켜기", "bits"],
+  ["75-2", "나눗셈과 반올림", "round"], ["75-2", "2진수로 켜기", "bits"],
   ["75-3", "곱하기", "math"], ["75-3", "하나씩 늦게 켜기", "timer step"],
-  ["74-1", "나눗셈과 반올림", "math"], ["74-1", "2진수로 켜기", "bits"], ["74-1", SEC, "timer"],
+  ["74-1", "나눗셈과 반올림", "round"], ["74-1", "2진수로 켜기", "bits"], ["74-1", SEC, "timer"],
   ["74-2", "최솟값", "math"], ["74-2", SEC, "timer"], ["74-2", TIMES, "blink"],
   ["74-3", "작은 값부터 차례로 켜기", "math step"], ["74-3", "중간값", "math"], ["74-3", SEC, "timer"], ["74-3", TIMES, "blink"],
-  ...["73-1", "73-2", "73-3"].flatMap((d): [string, string, string][] => [[d, "제곱근", "math"], [d, SEC, "timer"], [d, TIMES, "blink"], [d, LOGIC, "contact"]]),
+  ...["73-1", "73-2", "73-3"].flatMap((d): [string, string, string][] => [[d, "제곱근", "round"], [d, SEC, "timer"], [d, TIMES, "blink"], [d, LOGIC, "contact"]]),
   ["72-1", "더하기와 빼기", "math"], ["72-1", TIMES, "blink"], ["72-1", LOGIC, "contact"],
   ["72-2", "번갈아 점멸", "blink"], ["72-2", LOGIC, "contact"],
   ["72-3", "빼기", "math"], ["72-3", "늦게 켜기", "timer"],
-  ["71-1", "거듭제곱", "math"], ["71-1", SEC, "timer"],
-  ["71-2", "절반 구하기", "math"], ["71-2", "늦게 켜기", "timer"], ["71-2", TIMES, "blink"], ["71-2", LOGIC, "contact"],
+  ["71-1", "거듭제곱", "round"], ["71-1", SEC, "timer"],
+  ["71-2", "절반 구하기", "timer"], ["71-2", "늦게 켜기", "timer"], ["71-2", TIMES, "blink"], ["71-2", LOGIC, "contact"],
   ["71-3", "누른 시간 재기", "timer"], ["71-3", "번갈아 점멸", "blink"], ["71-3", LOGIC, "contact"],
 ]
-type Seen = { r: number; d: Day; task: 1 | 2; type: string; slugs: string[] }
-const row = (task: 1 | 2, day: string, type: string, slugs: string): Seen => { const [r, d] = day.split("-").map(Number); return { r, d: d as Day, task, type, slugs: slugs.split(" ") } }
+/** 0 = 두 과제에 함께 */
+type Task = 0 | 1 | 2
+type Seen = { r: number; d: Day; task: Task; type: string; slugs: string[] }
+const row = (task: Task, day: string, type: string, slugs: string): Seen => { const [r, d] = day.split("-").map(Number); return { r, d: d as Day, task, type, slugs: slugs.split(" ") } }
 const KNOWN = [...new Set(TASK2.map(([day]) => day))]
 const SEEN: Seen[] = KNOWN.flatMap((day) => [
   ...(NO_TASK1.has(day) ? [] : TASK1.map(([type, slugs]) => row(1, day, type, slugs))),
-  row(2, day, "누르는 순간과 떼는 순간 가리기", "pulse"),
+  ...BOTH.map(([type, slugs]) => row(0, day, type, slugs)),
   ...(day === NO_COUNT ? [] : [row(2, day, "누른 횟수 세기", "counter")]),
   ...TASK2.filter(([d]) => d === day).map(([d, type, slugs]) => row(2, d, type, slugs)),
 ])
-/** 거의 날마다 나와 "많이 나온 유형" 에서는 빼는 것 */
-const ALWAYS = new Set(["pulse", "counter"])
+/** 거의 날마다 나와 "많이 나온 유형" 에서는 빼는 것(과제 고르기와 펄스 접점은 2과제만의 유형이 아니라 저절로 빠진다) */
+const ALWAYS = "counter"
 /** 유형을 확인한 시험일 수: 2과제, 1과제, 2과제 가운데 횟수를 세는 날 */
 export const DAYS2 = KNOWN.length, DAYS1 = KNOWN.filter((d) => !NO_TASK1.has(d)).length, COUNTED = KNOWN.length - 1
 
 /** 그날 2과제의 유형 */
-export const typesOf = (r: number, d: Day) => SEEN.filter((x) => x.task === 2 && x.r === r && x.d === d && !ALWAYS.has(x.slugs[0]))
-export type SeenType = { task: 1 | 2; type: string; n: number; rounds: { r: number; ds: Day[] }[] }
+export const typesOf = (r: number, d: Day) => SEEN.filter((x) => x.task === 2 && x.r === r && x.d === d && x.slugs[0] !== ALWAYS)
+export type SeenType = { task: Task; type: string; n: number; rounds: { r: number; ds: Day[] }[] }
 const daysOf = (hits: Seen[]) => [...new Set(hits.map((x) => `${x.r}-${x.d}`))]
 /** 이 기본개념이 나온 시험일 수(하루에 여러 유형으로 나와도 한 번)와, 유형마다 어느 날 */
 export function seenOf(slug: string): { n: number; types: SeenType[] } {
@@ -90,5 +94,5 @@ export function seenOf(slug: string): { n: number; types: SeenType[] } {
 export const OFTEN = TOPICS.map((t) => {
   const hits = SEEN.filter((x) => x.task === 2 && x.slugs.includes(t.slug)), days = daysOf(hits)
   return { t, n: days.length, per: (r: number) => days.filter((k) => k.startsWith(`${r}-`)).length, types: seenOf(t.slug).types.filter((x) => x.task === 2) }
-}).filter((x) => x.n > 0 && !ALWAYS.has(x.t.slug)).sort((a, b) => b.n - a.n)
+}).filter((x) => x.n > 0 && x.t.slug !== ALWAYS).sort((a, b) => b.n - a.n)
 export const dayHref = (r: number, d: Day) => `/plc/exam/${r}#d${d}`

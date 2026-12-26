@@ -19,6 +19,13 @@ function Mark({ x, y, k }: { x: number; y: number; k: string }) {
 }
 
 const KEYS = [["a", "F3", "a접점"], ["b", "F4", "b접점"], ["coil", "F9", "코일"], ["P", "Shift+F1", "양변환 접점"], ["N", "Shift+F2", "음변환 접점"], ["box", "F10", "명령 상자"]]
+// 두 과제의 흐름: 스위치, 하는 일 둘
+const TASKS: [y: number, name: string, sw: string, fill: string, steps: [string, string][]][] = [
+  [50, "1과제", "SS_A", HOT, [["모드 고르기", "PB_A, PB_B"], ["타이머", "몇 초째인가"]]],
+  [146, "2과제", "SS_B", "#F7CFA3", [["횟수 세기", "PB_A, PB_B"], ["계산과 비교", "어느 램프인가"]]],
+]
+// 수직선: 값 v 의 자리
+const V = (v: number) => 16 + v * 18.4
 const FLOW = [["입출력 표", "PB_A = P0, PL_A = P40"], ["운전", "시작, 정지 → M0"], ["시간과 횟수", "T0, C0"], ["계산", "D0, D1"], ["램프", "M0 과 비교 → P40, P41"]]
 
 // 타임차트 그림: 0초 = x 84, 1초 = 42
@@ -27,6 +34,30 @@ const wave = (on: [number, number][], y: number, from = -0.35, to = 6.3) => [S(f
 const PLA: [number, number][] = [[0, 1], [2, 3], [4, 5], [6, 6.3]], PLB: [number, number][] = [[1, 4], [5, 6.3]]
 
 export const FIGURES: Record<string, Figure> = {
+  tasks: {
+    h: 200, caption: "스위치로 과제를 고릅니다. 램프 다섯 개는 두 과제가 함께 씁니다.",
+    alt: "SS_A 를 켜면 1과제: 버튼으로 모드를 고르고 타이머로 몇 초째인지 본다. SS_B 를 켜면 2과제: 버튼을 누른 횟수를 세고 계산과 비교로 어느 램프인지 정한다. 둘 다 램프 PL_A 부터 PL_E 까지로 이어진다.",
+    body: <g>
+      {TASKS.map(([y, name, sw, fill, steps]) => (
+        <g key={sw}>
+          <T x={28} y={y - 22} b c={RUST}>{name}</T><Box x={3} y={y - 14} w={50} h={28}>{sw}</Box><A p={[53, y, 66, y]} />
+          {steps.map(([t, u], i) => <g key={t}><rect x={68 + i * 114} y={y - 26} width={100} height={52} rx={5} fill={fill} stroke={INK} strokeWidth={1.8} /><T x={118 + i * 114} y={y - 4} b>{t}</T><T x={118 + i * 114} y={y + 16} s={13} c={SOFT}>{u}</T></g>)}
+          <A p={[168, y, 180, y]} /><L p={[282, y, 298, y]} />
+        </g>
+      ))}
+      <L p={[298, 22, 298, 174]} />
+      {["PL_A", "PL_B", "PL_C", "PL_D", "PL_E"].map((n, i) => <g key={n}><L p={[298, 22 + i * 38, 322, 22 + i * 38]} /><Lamp x={339} y={22 + i * 38} on={i === 0}>{n}</Lamp></g>)}
+    </g>,
+  },
+  root: {
+    h: 128, caption: "13은 9 이상 16 미만입니다. 그래서 제곱근의 정수 부분은 3입니다.",
+    alt: "0부터 17까지 수직선. 1, 4, 9, 16 에 세로줄이 있고 그 사이에 제곱근의 정수 부분 1, 2, 3, 4 가 적혀 있다. 13 은 9 와 16 사이라 3 이다.",
+    body: <g>
+      {[[1, 4], [4, 9], [9, 16], [16, 18.4]].map(([a, b], i) => <g key={a}><rect x={V(a)} y={48} width={V(b) - V(a)} height={34} fill={i === 2 ? "#F7CFA3" : PAPER} stroke={INK} strokeWidth={1.6} /><T x={(V(a) + V(b)) / 2} y={71} s={17} b c={i === 2 ? RUST : INK}>{i + 1}</T></g>)}
+      {[1, 4, 9, 16].map((v) => <g key={v}><L p={[V(v), 82, V(v), 90]} w={1.8} /><T x={V(v)} y={106} b>{v}</T><T x={V(v)} y={123} s={13} c={SOFT}>{`${Math.sqrt(v)} × ${Math.sqrt(v)}`}</T></g>)}
+      <A p={[V(13), 26, V(13), 46]} c={RUST} /><T x={V(13)} y={20} s={16} b c={RUST}>13</T><T x={16} y={36} a="start" s={13} c={SOFT}>칸 안의 수가 제곱근</T>
+    </g>,
+  },
   io: {
     h: 176, caption: "버튼과 램프 사이를 프로그램이 이어 줍니다.",
     alt: "왼쪽 버튼 PB_A, PB_B 와 스위치 SS_A 가 PLC 의 입력 P0, P1, P3 에, 오른쪽 출력 P40, P41, P42 가 램프 PL_A, PL_B, PL_C 에 이어진 그림. 가운데는 프로그램.",

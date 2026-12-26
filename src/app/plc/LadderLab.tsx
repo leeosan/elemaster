@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 import { DT, IO, Plc, describe, note, parse, play, pressed, type Lab, type Net, type Out, type Rung, type Snap, type Track } from "@/lib/ladder"
 import { AMP, BLUE, INK, L, LINE, PAPER, RUST, SOFT, T } from "@/app/components/draw"
 
-// 눌러 보는 래더(2026-12-26): 래더 그림 + 버튼·램프 + 타임차트. 계산은 lib/ladder.ts, 내용은 plc/topics.ts.
+// 눌러 보는 래더(2026-12-26): 래더 그림 + 버튼·램프 + 타임차트. 계산은 lib/ladder.ts, 내용은 lib/plc-basics.ts.
 //  - 처음에는 정해 둔 누름(lab.demo)대로 미리 계산한 차트와, 그 가운데 한 순간(at)의 래더를 보인다(서버에서 그려져 글처럼 바로 보임).
 //  - "예시 보기" = 그 차트를 시간대로 따라간다. 차트를 누르거나 아래 막대를 끌면 그 순간으로 간다.
 //  - 버튼을 직접 누르면 보이는 순간에서 이어서 돈다(스위치는 그대로, 예시가 누르고 있던 버튼에서는 손을 뗀 것으로 친다).
@@ -11,7 +11,7 @@ import { AMP, BLUE, INK, L, LINE, PAPER, RUST, SOFT, T } from "@/app/components/
 const HOT = "#CFE0EE"
 const LX = 22, RX = 354, CW = 60, RH = 64
 const cmpW = (s: string) => Math.max(74, s.length * 7.4 + 22)
-const cmpText = (n: { op: string; l: string; r: string }) => `${n.op} ${n.l} ${n.r}`
+const cmpText = (n: { op: string; of: string[] }) => [n.op, ...n.of].join(" ")
 const outText = (o: Out) => [o.op, ...o.args].join(" ")
 const isCoil = (o: Out) => o.op === "OUT" || o.op === "SET" || o.op === "RST"
 const outW = (o: Out) => (isCoil(o) ? 58 : outText(o).length * 7.4 + 26)
@@ -23,7 +23,7 @@ const size = (n: Net): { w: number; h: number } => {
 /** 한 줄이 그림 폭(360)에 들어가는지 보는 시험용 */
 export const rungWidth = (r: Rung) => size(r.net).w + Math.max(...r.outs.map(outW)) - (RX - LX)
 
-const cells = (n: Net): string[] => (n.t === "cell" ? (n.kind === "cmp" ? [n.l, n.r] : [n.dev]) : n.of.flatMap(cells))
+const cells = (n: Net): string[] => (n.t === "cell" ? (n.kind === "cmp" ? n.of : [n.dev]) : n.of.flatMap(cells))
 const natural = (a: string, b: string) => parseInt(a.slice(1), 16) - parseInt(b.slice(1), 16)
 /** 래더에 나온 입력·램프·숫자 칸 */
 function partsOf(rungs: Rung[]) {
@@ -226,8 +226,8 @@ function Contact({ n, x, y, w, live, from, hot, name }: { n: Extract<Net, { t: "
 }
 
 function OutView({ o, x, w, y, snap, on, name }: { o: Out; x: number; w: number; y: number; snap: Snap; on: boolean; name: (d: string) => string }) {
-  // 이름을 붙일 번호: 타이머·카운터는 첫 칸, 계산은 결과가 들어가는 끝 칸
-  const m = x + w / 2, dev = /^[TC]/.test(o.args[0]) ? o.args[0] : o.args[o.args.length - 1]
+  // 이름을 붙일 번호: 타이머·카운터는 첫 칸, 계산은 결과가 들어가는 칸(MAX·MIN·SUM 은 가운데, 나머지는 끝)
+  const m = x + w / 2, dev = /^(T|C(?!MOV))/.test(o.op) || isCoil(o) ? o.args[0] : /^(MAX|MIN|SUM)/.test(o.op) ? o.args[1] : o.args[o.args.length - 1]
   if (!isCoil(o)) {
     const tc = /^[TC]/.test(dev), under = [name(dev), tc ? `현재 ${snap.num[dev] ?? 0}` : ""].filter(Boolean).join(" · ")
     return (

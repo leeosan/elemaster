@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { pageMeta } from "@/lib/seo"
 import { GROUPS, TOPICS } from "@/lib/plc-basics"
-import { DAYS2, FIRST, LAST, OFTEN, seenOf } from "@/lib/plc-exam"
+import { DAYS2, FIRST, LAST, seenOf } from "@/lib/plc-exam"
 import { SeenBadge } from "./Seen"
 import Tabs from "./Tabs"
 
@@ -26,7 +26,7 @@ export default function PlcPage() {
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <Link href={`/plc/${TOPICS[0].slug}`} className="border border-amp bg-amp text-ink font-bold text-[16px] px-5 py-3 rounded hover:brightness-105">처음부터 보기</Link>
-        <Link href={`/plc/${OFTEN[0].t.slug}`} className="border border-wood font-bold text-[16px] px-5 py-3 rounded hover:bg-paper">가장 많이 나온 유형</Link>
+        <Link href="/plc/exam#often" className="border border-wood font-bold text-[16px] px-5 py-3 rounded hover:bg-paper">많이 나온 유형</Link>
       </div>
 
       <div className="mt-6 gap-4 md:columns-2">
@@ -47,7 +47,7 @@ export default function PlcPage() {
           </section>
         ))}
       </div>
-      <p className="mt-1 text-[14px] leading-relaxed text-muted max-w-2xl">
+      <p className="mt-3 text-[14px] leading-relaxed text-muted max-w-2xl">
         빈출은 {FIRST}~{LAST}회 시험 {DAYS2}일 가운데 며칠 나왔는지입니다. 풀이 영상에 나온 복원 문제로 세어 실제 시험과 다를 수 있습니다. 바탕은 어느 문제에나 들어가는 내용입니다.
       </p>
     </main>

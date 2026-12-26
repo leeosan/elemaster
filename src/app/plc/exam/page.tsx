@@ -21,7 +21,7 @@ export const metadata = pageMeta({
 /** 문제 하나에 든 두 과제: 하는 일, 이어지는 기본개념 */
 const TASKS: { name: string; sw: string; what: string; seen: string; go: string[] }[] = [
   { name: "1과제", sw: "SS_A를 켜면", what: "타임차트대로 램프를 켭니다. 버튼마다 켜지는 차례가 다른 모드가 있고, 한 모드가 도는 동안 다른 버튼은 대개 먹지 않습니다.", seen: `확인한 ${DAYS1}일이 모두 이 틀이었습니다.`, go: ["chart", "step", "order", "bits"] },
-  { name: "2과제", sw: "SS_B를 켜면", what: "버튼을 누른 횟수를 세어 그 숫자로 램프를 켭니다. 어느 램프를, 몇 초, 몇 번 켤지가 숫자에 따라 달라집니다.", seen: `${DAYS2}일 가운데 ${COUNTED}일이 이 틀이었습니다.`, go: ["counter", "math", "timer", "blink"] },
+  { name: "2과제", sw: "SS_B를 켜면", what: "버튼을 누른 횟수를 세어 그 숫자로 램프를 켭니다. 어느 램프를, 몇 초, 몇 번 켤지가 숫자에 따라 달라집니다.", seen: `${DAYS2}일 가운데 ${COUNTED}일이 이 틀이었습니다.`, go: ["counter", "timer", "math", "blink", "round"] },
 ]
 
 const A = "text-rust font-semibold underline underline-offset-2"
@@ -53,6 +53,7 @@ export default async function PlcExamPage() {
             </section>
           ))}
         </div>
+        <Link href="/plc/frame" className={`mt-4 ${GO}`}>두 과제의 뼈대를 래더로 보기</Link>
       </section>
 
       <section className="mt-10" aria-labelledby="often">
@@ -81,7 +82,7 @@ export default async function PlcExamPage() {
           ))}
         </ul>
         <p className="mt-3 text-[14px] leading-relaxed text-muted max-w-2xl">
-          풀이 영상에 나온 복원 문제로 셌습니다. 큐넷이 공개한 것이 아니라 실제 시험과 다를 수 있습니다. 펄스 접점과 카운터는 거의 날마다 나와 뺐습니다.
+          풀이 영상에 나온 복원 문제로 셌습니다. 큐넷이 공개한 것이 아니라 실제 시험과 다를 수 있습니다. 거의 날마다 나온 펄스 접점과 카운터는 뺐습니다.
         </p>
       </section>
 
