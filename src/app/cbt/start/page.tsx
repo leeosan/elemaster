@@ -8,7 +8,7 @@ import { loadWrongReview } from "@/lib/wrong-review"
 import WeakTopics from "@/app/components/WeakTopics"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
-import { OftenBox, TypeNote, useTypes } from "../Often"
+import { OftenBox, TypeNote, usePlaces, useTypes } from "../Often"
 import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody, QuestionImage } from "@/app/components/ExamText"
 import { OftenBadge } from "@/app/pildap/Often"
@@ -32,7 +32,7 @@ function CBTStartInner() {
   const wrongOnly = searchParams.get("wrongOnly") === "true"   // 나의 학습 [오답 다시 풀기]
 
   const [questions, setQuestions] = useState<any[]>([])
-  const types = useTypes("past")   // 빈출 표시
+  const types = useTypes("past"), places = usePlaces()   // 빈출 표시, 한 번 나온 문제의 필수개념
   const [current, setCurrent] = useState(0)
   const [answers, setAnswers] = useState<{[key: number]: number}>({})
   const [timeLeft, setTimeLeft] = useState(60 * 60)
@@ -503,7 +503,7 @@ function CBTStartInner() {
                 const myAnswer = answers[i]
                 const isCorrect = myAnswer === q.answer
                 const isOpen = reviewIndex === i
-                const type = types?.get(q.id)
+                const type = types?.get(q.id), place = places?.get(q.id)
                 return (
                   <div key={i} className={isCorrect ? "bg-white" : "bg-red-50"}>
                     <button onClick={() => setReviewIndex(isOpen ? null : i)} className="w-full text-left px-6 py-4 flex items-center gap-3">
@@ -540,7 +540,7 @@ function CBTStartInner() {
                             <p><Bars text={q.explanation} /></p>
                           </div>
                         )}
-                        {type && <TypeNote type={type} />}
+                        {(type || place) && <TypeNote type={type} place={place} />}
                         {/* 관련 영상 (필기 자료 연동 2차): 제출 뒤 정답 확인에서 펼친 문제만 */}
                         {q.id && <RelatedMedia questionId={q.id} />}
                         <div className="flex gap-2">
@@ -574,7 +574,7 @@ function CBTStartInner() {
   }
 
   const q = questions[current]
-  const type = types?.get(q.id)
+  const type = types?.get(q.id), place = places?.get(q.id)
   const answered = answers[current] !== undefined
   const isCorrectNow = answered && answers[current] === q.answer
 
@@ -696,7 +696,7 @@ function CBTStartInner() {
               <p><Bars text={q.explanation} /></p>
             </div>
           )}
-          {answered && showExplanation && type && <TypeNote type={type} />}
+          {answered && showExplanation && (type || place) && <TypeNote type={type} place={place} />}
           {/* 관련 영상 (필기 자료 연동 2차): 답을 고르고 [해설 보기]를 연 뒤에만 그려짐 → 그때 한 번 불러옴 */}
           {answered && showExplanation && q.id && <RelatedMedia questionId={q.id} />}
 

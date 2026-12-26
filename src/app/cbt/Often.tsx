@@ -7,14 +7,18 @@ import { OftenBadge } from "@/app/pildap/Often"
 // 필기의 빈출 표시 (2026-12-25). 같은 것을 묻는 문제가 나온 횟수와 회차. 묶음은 lib/cbt-types.ts.
 // 유형 이름이 답을 알려 주는 것이 있어(예: "흡수법칙 A+AB=A") 이름은 답을 본 뒤의 TypeNote 에만 쓴다.
 
-let cache: Promise<CbtType[]> | undefined
-/** 유형표. 한 번만 받고, 실패하면 다음에 다시 받는다. */
-export function loadTypes(): Promise<CbtType[]> {
-  return cache ??= fetch("/api/cbt-types").then((r) => {
+const cache = new Map<string, Promise<unknown>>()
+/** 늘 같은 표. 한 번만 받고, 실패하면 다음에 다시 받는다. */
+function load<T>(url: string): Promise<T> {
+  const p = cache.get(url) ?? fetch(url).then((r) => {
     if (!r.ok) throw new Error(`유형표를 불러오지 못했습니다 (${r.status})`)
-    return r.json() as Promise<CbtType[]>
-  }).catch((e) => { cache = undefined; throw e })
+    return r.json()
+  }).catch((e) => { cache.delete(url); throw e })
+  cache.set(url, p)
+  return p as Promise<T>
 }
+/** 유형표 */
+export const loadTypes = () => load<CbtType[]>("/api/cbt-types")
 
 /** 유형표에서 문제 번호를 꺼내는 자리. past = 과년도 기출(questions), ai = 최신 AI 복원문제, mock = AI 모의고사(둘은 ai_exams_v2) */
 const IDS = { past: (t: CbtType) => [...t.ids, ...t.recent], ai: (t: CbtType) => t.ai, mock: (t: CbtType) => t.mock }
@@ -29,6 +33,19 @@ export function useTypes(kind: keyof typeof IDS): Map<number, CbtType> | null {
     }).catch((e) => console.error("[cbt types]", e))
     return () => { alive = false }
   }, [kind])
+  return map
+}
+
+/** 한 번만 나온 과년도 기출의 번호 → 필수개념의 자리(TypeNote 의 place). 못 받으면 null 이고 링크를 그리지 않는다. */
+export function usePlaces(): Map<number, Place> | null {
+  const [map, setMap] = useState<Map<number, Place> | null>(null)
+  useEffect(() => {
+    let alive = true
+    load<{ place: Place; ids: number[] }[]>("/api/cbt-types/once").then((all) => {
+      if (alive) setMap(new Map(all.flatMap(({ place, ids }) => ids.map((id) => [id, place] as const))))
+    }).catch((e) => console.error("[cbt places]", e))
+    return () => { alive = false }
+  }, [])
   return map
 }
 

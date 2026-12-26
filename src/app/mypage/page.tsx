@@ -9,11 +9,11 @@ import { OptionText, QuestionBody } from "@/app/components/ExamText"
 import MockCard from "./MockCard"
 import WeakTopics from "@/app/components/WeakTopics"
 import { OftenBadge } from "@/app/pildap/Often"
-import { OftenBox, TypeNote, useTypes } from "@/app/cbt/Often"
+import { OftenBox, TypeNote, usePlaces, useTypes } from "@/app/cbt/Often"
 
 export default function MyPage() {
   const [user, setUser] = useState<any>(null)
-  const types = useTypes("past")   // 빈출 표시
+  const types = useTypes("past"), places = usePlaces()   // 빈출 표시, 한 번 나온 문제의 필수개념
   const [wrongAnswers, setWrongAnswers] = useState<any[]>([])
   const [bookmarkedQs, setBookmarkedQs] = useState<any[]>([])
   // 문제가 비공개(2019년 이후, 관리자만)라 문제 글을 받지 못한 오답·북마크 수 (2026-12-18)
@@ -225,7 +225,7 @@ export default function MyPage() {
                 {wrongAnswers.map((w, i) => {
                   const q = w.questions
                   const isOpen = reviewIndex === i
-                  const type = types?.get(q?.id)
+                  const type = types?.get(q?.id), place = places?.get(q?.id)
                   return (
                     <div key={w.id}>
                       <button onClick={() => setReviewIndex(isOpen ? null : i)} className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-gray-50">
@@ -266,7 +266,7 @@ export default function MyPage() {
                               <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
-                          {type && <TypeNote type={type} />}
+                          {(type || place) && <TypeNote type={type} place={place} />}
                           <button onClick={() => getSingleAi(q)} disabled={singleAiLoading === q.id}
                             className="w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
                             {singleAiLoading === q.id ? "🤖 생성 중..." : "🤖 AI 암기법 & 풀이 보기"}
@@ -306,7 +306,7 @@ export default function MyPage() {
                 {bookmarkedQs.map((b, i) => {
                   const q = b.questions
                   const isOpen = reviewIndex === i + 1000
-                  const type = types?.get(q?.id)
+                  const type = types?.get(q?.id), place = places?.get(q?.id)
                   return (
                     <div key={b.id}>
                       <button onClick={() => setReviewIndex(isOpen ? null : i + 1000)} className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-gray-50">
@@ -339,7 +339,7 @@ export default function MyPage() {
                               <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
-                          {type && <TypeNote type={type} />}
+                          {(type || place) && <TypeNote type={type} place={place} />}
                           <button onClick={() => getSingleAi(q)} disabled={singleAiLoading === q.id}
                             className="w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
                             {singleAiLoading === q.id ? "🤖 생성 중..." : "🤖 AI 암기법 & 풀이 보기"}

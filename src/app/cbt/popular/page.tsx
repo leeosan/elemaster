@@ -128,7 +128,7 @@ function TypeBody({ type, ids }: { type: CbtType; ids: number[] }) {
   const key = ids.join(",")
 
   const load = useCallback(() => {
-    createClient().from("questions").select(COLS).in("id", key.split(",")).then(({ data, error }) => {
+    createClient().from("questions").select(COLS).in("id", key.split(",")).eq("is_deprecated", false).then(({ data, error }) => {
       setFailed(!!error)
       if (!error) setGroups(group(data as Row[]))
     })

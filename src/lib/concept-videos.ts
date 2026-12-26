@@ -8,12 +8,15 @@ import { MEDIA_COLS, type Media } from "./media-url"
 type Row = Media & { topic_id: number | null }
 /** 주제에는 걸려 있지만 개념을 설명하지 않는 영상(media_links 의 id): 지락계전기 실기 문제, 자격증 소개. 영상 강의에는 그대로 있다. */
 const SKIP = new Set([265, 301])
+/** 드문 내용의 강의(대칭분): 자주 나오는 내용의 강의 뒤에 둔다. */
+const RARE = new Set([222])
+const group = (r: Row) => (r.is_vertical ? 2 : RARE.has(r.id) ? 1 : 0)
 
 /** 개념 하나에 보일 영상 차례: 주제 번호마다 하나씩 돌아가며, 가로 강의 먼저 짧은 세로 영상은 뒤. 같은 영상은 한 번만, 제목에 한글이 없는 영상은 뺌(영상 강의에는 그대로 있음). */
 export function pickVideos(tags: number[], rows: Row[]): Media[] {
   const seen = new Set<string>(), out: Media[] = []
-  for (const vertical of [false, true]) {
-    const lists = tags.map((id) => rows.filter((r) => r.topic_id === id && r.is_vertical === vertical && !SKIP.has(r.id) && /[가-힣]/.test(r.title)))
+  for (const g of [0, 1, 2]) {
+    const lists = tags.map((id) => rows.filter((r) => r.topic_id === id && group(r) === g && !SKIP.has(r.id) && /[가-힣]/.test(r.title)))
     for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) for (const l of lists) {
       const r = l[i]
       if (!r || seen.has(r.provider + r.external_id)) continue

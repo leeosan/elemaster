@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { pageMeta } from "@/lib/seo"
-import { CONCEPTS, anchorOf, type Block } from "@/lib/concepts"
+import { CONCEPTS, anchorOf, type Block, type Concept } from "@/lib/concepts"
 import Bars from "@/app/components/Bars"
 import LevelTag from "../LevelTag"
 import ConceptFigure from "../figures"
@@ -43,7 +43,7 @@ export default async function ConceptSubjectPage({ params }: Props) {
       <Link href="/concepts" className="text-[14px] text-rust underline">필수개념 전체</Link>
       <h1 className="mt-2 text-[26px] sm:text-[30px] font-bold">{s.name} 필수개념</h1>
       <p className="mt-2 text-[16px] leading-relaxed">60문제 중 {s.count}문제가 나옵니다. {s.intro}</p>
-      <p className="mt-1 text-[14px] leading-relaxed text-muted">&ldquo;빈출&rdquo;은 40~78회(2006~2025년) 필기에서 같은 것을 물은 횟수입니다. 유형을 누르면 그 기출을 풀 수 있습니다.</p>
+      <p className="mt-1 text-[14px] leading-relaxed text-muted">&ldquo;빈출&rdquo;은 40~78회(2006~2025년) 필기에서 같은 것을 물은 횟수입니다. 유형을 누르면 그 기출을 풀 수 있습니다. &ldquo;한 번 나온 내용&rdquo;은 괄호에 적은 회차에만 나온 것이니 시간이 남을 때 보세요.</p>
       <nav aria-label="주제" className="mt-4 flex flex-wrap gap-2">
         {s.topics.map((t, i) => <a key={t.name} href={`#${anchorOf(i)}`} className="border border-line bg-paper rounded px-3 py-1.5 text-[14px] hover:border-wood">{t.name}</a>)}
       </nav>
@@ -54,7 +54,7 @@ export default async function ConceptSubjectPage({ params }: Props) {
             <OftenTypes types={typesAt(`/concepts/${s.slug}#${anchorOf(i)}`)} />
             {t.blocks[0].k === "text" && <Piece b={t.blocks[0]} />}
             <ConceptFigure name={t.name} />
-            {t.blocks.slice(t.blocks[0].k === "text" ? 1 : 0).map((b, n) => <Piece key={n} b={b} />)}
+            {t.blocks.slice(t.blocks[0].k === "text" ? 1 : 0).map((b, n) => <Piece key={n} b={b} id={b === rareOf(t) ? `${anchorOf(i)}r` : undefined} />)}
             <div id={`${anchorOf(i)}v`} className="scroll-mt-20"><ConceptVideos name={t.name} items={videos[i]} /></div>
             <Link href={`/quiz?topics=${t.tags.join(",")}`} className="mt-4 inline-block px-4 py-2 rounded border border-wood font-semibold text-[15px] hover:bg-board">이 주제 문제 풀기</Link>
           </article>
@@ -68,6 +68,9 @@ export default async function ConceptSubjectPage({ params }: Props) {
     </main>
   )
 }
+
+/** 드문 내용이 시작하는 소제목. 한 번 나온 기출의 링크(#t1r)가 여기로 온다(lib/cbt-types.ts 의 ONCE). */
+const rareOf = (t: Concept) => t.blocks.find((b) => b.k === "head" && b.level)
 
 /** 많이 나온 유형 셋과 횟수. 나머지는 접어 둔다. 회원이 볼 문제가 없는 유형(2019년 이후에만 나온 것)은 이름만. */
 function OftenTypes({ types }: { types: CbtType[] }) {
@@ -90,7 +93,7 @@ function OftenTypes({ types }: { types: CbtType[] }) {
   )
 }
 
-function Piece({ b }: { b: Block }) {
+function Piece({ b, id }: { b: Block; id?: string }) {
   if (b.k === "formula") return (
     <dl className="mt-3 rounded bg-blue-50 px-4 py-1">
       {b.v.map(([f, note]) => (
@@ -102,7 +105,7 @@ function Piece({ b }: { b: Block }) {
     </dl>
   )
   if (b.k === "list") return <ul className="mt-3 list-disc pl-5 space-y-1">{b.v.map((x) => <li key={x}><Bars text={x} /></li>)}</ul>
-  if (b.k === "head") return <><h3 className="mt-6 text-[17px] font-bold">{b.v}</h3><ConceptFigure name={b.v} /></>
+  if (b.k === "head") return <><h3 id={id} className="mt-6 flex scroll-mt-24 items-center gap-2 text-[17px] font-bold leading-snug">{b.v}{b.level && <LevelTag level={b.level} />}</h3><ConceptFigure name={b.v} /></>
   return (
     <p className="mt-3">
       {b.k !== "text" && <b className="text-rust">{b.k === "example" ? "예" : "틀리기 쉬운 곳"}{" "}</b>}
