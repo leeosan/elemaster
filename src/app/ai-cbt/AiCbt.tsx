@@ -16,7 +16,7 @@ import { OftenBox, TypeNote, useTypes } from "@/app/cbt/Often"
 // "최신 AI 복원문제" 회차 목록(/ai-cbt)과 풀기(/ai-cbt?set=202578).
 // /cbt/start 를 같이 쓰지 않는 까닭: 그 화면의 북마크·오답·신고·풀이는 questions 의 id 로 저장하는데 여기 문제는 다른 표라 번호가 겹친다.
 // 그래서 여기서는 점수·오답을 저장하지 않는다(AI 모의고사는 자기 표에 따로 저장: note 로 결과 화면에 붙음).
-// 풀기 화면(Quiz)은 "AI 모의고사"(/ai-mock)도 같이 쓴다. home = 회차 고르기로 돌아갈 주소, types = 빈출 표시(복원문제만).
+// 풀기 화면(Quiz)은 "AI 모의고사"(/ai-mock)도 같이 쓴다. home = 회차 고르기로 돌아갈 주소, types = 빈출 표시.
 
 const SECONDS_PER_QUESTION = 60, PASS_SCORE = 60, LAST_MINUTES = 300
 const NUMS = [1, 2, 3, 4] as const
@@ -215,7 +215,7 @@ function Explain({ q, type, right }: { q: AiQuestion; type?: CbtType; right?: bo
       {right !== undefined && <p className={"font-bold mb-1 " + (right ? "text-green-800" : "text-red-700")}>{right ? "맞았습니다" : `틀렸습니다. 정답은 ${q.answer}번입니다`}</p>}
       <p className="text-[13px] text-muted">풀이 · {shortTag(q.concept_tag)}</p>
       <p className="mt-1 whitespace-pre-wrap break-words"><Bars text={q.explanation} /></p>
-      {type && <TypeNote type={type} className="mt-3 border-t border-line pt-3" />}
+      {(type || q.place) && <TypeNote type={type} place={q.place} className="mt-3 border-t border-line pt-3" />}
     </div>
   )
 }

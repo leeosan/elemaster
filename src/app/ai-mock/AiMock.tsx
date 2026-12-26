@@ -6,6 +6,7 @@ import type { AiQuestion } from "@/lib/ai-cbt"
 import type { MockRound } from "@/lib/ai-mock"
 import type { MockMine } from "@/lib/ai-mock-records"
 import { BTN, CARD, Quiz, Status, useLoad } from "@/app/ai-cbt/AiCbt"
+import { useTypes } from "@/app/cbt/Often"
 import SaveNote from "./SaveNote"
 
 // 회차 목록(/ai-mock) · 풀기(/ai-mock?set=1) · 오답 다시 풀기(/ai-mock?wrong=1). 풀기 화면은 최신 AI 복원문제와 같은 것을 쓰고, 점수·오답 저장은 여기만 한다.
@@ -28,7 +29,7 @@ function RoundList() {
       <p className="text-[13px] font-semibold tracking-wide text-muted">전기기능장 필기</p>
       <h1 className="mt-1 text-[26px] sm:text-[28px] font-bold">AI 모의고사</h1>
       <p className="mt-2 text-[15px] leading-relaxed">
-        최근 기출의 과목·주제 비중에 맞춰 AI가 새로 만든 예상문제입니다. 실제 시험 문제가 아닙니다.
+        최근 기출의 과목·주제 비중에 맞춰 AI가 새로 만든 예상문제입니다. 실제 시험 문제가 아닙니다. 문제에 붙은 &ldquo;빈출&rdquo;은 같은 유형이 과년도 기출에 나온 횟수입니다.
         {mine && " 점수와 틀린 문제는 내 계정에 저장됩니다."}{" "}
         먼저 개념을 보려면 <Link href="/concepts" className="text-rust underline">필수개념</Link>을 이용하세요.
       </p>
@@ -65,6 +66,7 @@ function RoundList() {
 
 function Solve({ query, title, set, empty, onAgain }: { query: string; title: string; set: number | null; empty: string; onAgain: () => void }) {
   const { data, err, load } = useLoad<{ questions: AiQuestion[] }>(`/api/ai-mock?${query}`, `${HOME}?${query}`)
+  const types = useTypes("mock")
   if (!data) return <Status err={err} onRetry={load} />
   if (data.questions.length === 0) return (
     <div className="py-16 text-center">
@@ -72,5 +74,5 @@ function Solve({ query, title, set, empty, onAgain }: { query: string; title: st
       <Link href={HOME} className={BTN}>회차 고르기</Link>
     </div>
   )
-  return <Quiz title={title} questions={data.questions} home={HOME} onAgain={onAgain} note={(answers) => <SaveNote set={set} questions={data.questions} answers={answers} />} />
+  return <Quiz title={title} questions={data.questions} types={types} home={HOME} onAgain={onAgain} note={(answers) => <SaveNote set={set} questions={data.questions} answers={answers} />} />
 }

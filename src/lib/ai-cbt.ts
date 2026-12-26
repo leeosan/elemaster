@@ -2,6 +2,7 @@
 //  - 표 ai_exams_v2 는 RLS 켬·정책 없음이라 브라우저에서는 못 읽는다. 관리자가 "🆕 새 문제 검토" 에서 공개(verified = true)한 것만 돌려준다.
 //  - set = 연도*100+회차. 문제 id 는 questions 의 id 와 다른 번호다 → 북마크·오답·신고·풀이(question_id 로 저장)에 쓰면 안 된다.
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Place } from "@/lib/weak-topics"
 
 const TAG = "claude-rewrite"
 const PAGE = 1000
@@ -10,6 +11,7 @@ export type AiRound = { set: number; year: number; round: number; count: number 
 export type AiQuestion = {
   id: number; subject: string; concept_tag: string; difficulty: string; question_text: string
   option_1: string; option_2: string; option_3: string; option_4: string; answer: number; explanation: string
+  place?: Place   // 필수개념 자리. AI 모의고사만 붙여 보낸다(lib/weak-topics.ts 의 withPlaces)
 }
 
 /** ?set= 값. 모양이 틀리면 null. */
