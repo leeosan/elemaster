@@ -8,7 +8,7 @@ export const SeenBadge = ({ n }: { n: number }) => n < 2 ? <span className="shri
 const days = (ds: Day[]) => (ds.length < 3 ? ` ${ds.join("·")}일차` : "")
 const CHIP = "inline-flex min-h-11 items-center gap-2 rounded border border-line bg-white px-3 text-[15px] leading-snug tabular hover:border-wood hover:text-rust"
 
-/** 기본개념 글 아래: 어떤 꼴로 어느 회차에 나왔는지(누르면 그날의 풀이 영상으로) */
+/** 기본개념 글 아래: 어떤 꼴로 어느 회차에 나왔는지(누르면 그날의 문제와 풀이 영상으로) */
 export default function SeenList({ slug }: { slug: string }) {
   const { n, types } = seenOf(slug), once = types.filter((x) => x.n === 1)
   return (
@@ -16,7 +16,7 @@ export default function SeenList({ slug }: { slug: string }) {
       <h2 id="seen" className="flex items-baseline justify-between gap-3 text-[20px] font-bold leading-snug">이렇게 나왔습니다<SeenBadge n={n} /></h2>
       {n === 0 ? <p className="mt-2">어느 회차든 바탕이 되는 내용입니다. 따로 묻지 않아도 모든 문제에 들어갑니다.</p> : (
         <>
-          <p className="mt-2">{FIRST}~{LAST}회 시험 {EXAM_DAYS}일 가운데 {n}일에 나왔습니다. 회차를 누르면 그날의 풀이 영상으로 갑니다.</p>
+          <p className="mt-2">{FIRST}~{LAST}회 시험 {EXAM_DAYS}일 가운데 {n}일에 나왔습니다. 회차를 누르면 그날의 문제와 풀이 영상으로 갑니다.</p>
           <ul className="mt-1 divide-y divide-line">
             {types.filter((x) => x.n > 1).map((x) => (
               <li key={`${x.task}${x.type}`} className="py-3">

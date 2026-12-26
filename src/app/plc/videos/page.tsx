@@ -23,7 +23,7 @@ export default async function PlcVideosPage() {
       <p className="text-[13px] font-semibold tracking-wide text-muted">전기기능장 실기 PLC</p>
       <h1 className="mt-1 mb-4 text-[26px] sm:text-[28px] font-bold">유튜브 강의</h1>
       <Tabs at={1} page />
-      <p className="mt-5 text-[16px] leading-relaxed max-w-2xl">기본개념과 같은 차례로 강의 {rows.reduce((n, x) => n + x.videos.length, 0)}개를 모았습니다. 회차별 풀이 영상은 <Link href="/plc/exam" className="text-rust font-semibold underline underline-offset-2">PLC 기출</Link>에 있습니다.</p>
+      <p className="mt-5 text-[16px] leading-relaxed max-w-2xl">기본개념과 같은 차례로 강의 {rows.reduce((n, x) => n + x.videos.length, 0)}개를 모았습니다. 회차별 문제와 풀이 영상은 <Link href="/plc/exam" className="text-rust font-semibold underline underline-offset-2">PLC 기출</Link>에 있습니다.</p>
       <nav aria-label="주제" className="mt-4 flex flex-wrap gap-2">
         {rows.map(({ t }) => <a key={t.slug} href={`#${t.slug}`} className="flex min-h-11 items-center rounded border border-line bg-paper px-3 text-[15px] hover:border-wood hover:text-rust">{t.name}</a>)}
       </nav>
