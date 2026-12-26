@@ -85,7 +85,8 @@ export default async function Home() {
       </section>
 
       <Section no="01" title="필기 CBT" more={{ href: "/cbt", label: "종목 고르기" }}>
-        <div className="bg-paper border border-line rounded overflow-x-auto">
+        {/* relative: 없으면 안 보이는 머리 칸(sr-only)이 이 상자 밖으로 나가, 폭 372 보다 좁은 휴대폰에서 화면이 옆으로 밀린다 */}
+        <div className="bg-paper border border-line rounded overflow-x-auto relative">
           <table className="w-full text-[15px]">
             <thead>
               <tr className="text-left text-[13px] text-muted border-b border-line">
