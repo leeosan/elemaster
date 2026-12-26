@@ -102,7 +102,7 @@ function Piece({ b }: { b: Block }) {
     </dl>
   )
   if (b.k === "list") return <ul className="mt-3 list-disc pl-5 space-y-1">{b.v.map((x) => <li key={x}><Bars text={x} /></li>)}</ul>
-  if (b.k === "head") return <h3 className="mt-6 text-[17px] font-bold">{b.v}</h3>
+  if (b.k === "head") return <><h3 className="mt-6 text-[17px] font-bold">{b.v}</h3><ConceptFigure name={b.v} /></>
   return (
     <p className="mt-3">
       {b.k !== "text" && <b className="text-rust">{b.k === "example" ? "예" : "틀리기 쉬운 곳"}{" "}</b>}

@@ -11,7 +11,7 @@ export type AiRound = { set: number; year: number; round: number; count: number 
 export type AiQuestion = {
   id: number; subject: string; concept_tag: string; difficulty: string; question_text: string
   option_1: string; option_2: string; option_3: string; option_4: string; answer: number; explanation: string
-  place?: Place   // 필수개념 자리. AI 모의고사만 붙여 보낸다(lib/weak-topics.ts 의 withPlaces)
+  place?: Place   // 필수개념 자리. API 가 붙여 보낸다(lib/weak-topics.ts 의 withPlaces)
 }
 
 /** ?set= 값. 모양이 틀리면 null. */
