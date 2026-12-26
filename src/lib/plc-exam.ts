@@ -1,12 +1,18 @@
 // 상단 메뉴 "PLC" 의 기출 (2026-12-26). 전기기능장 실기의 PLC 문제는 큐넷이 문제를 공개하지 않아, 풀이 영상을 회차·일차로 모은다.
 //  - 영상은 DB media_links: 과목 "PLC", 단원 "80회 1일차"(한 영상에 그 회차를 모두 담은 것은 "80회 전체"), 강의는 단원 = 기본개념 주제 이름.
 //  - 새 회차는 관리자 "자료 관리" 에서 과목 PLC, 단원 "81회 1일차" 로 영상을 넣으면 화면에 그 회차가 생긴다. 유형은 아래 TASK2 에 더한다.
-//  - TASK2 는 2026-12-26 에 71~80회 30일 치 풀이 영상의 화면(되살린 문제)을 하나씩 보고 유형 이름만 새로 붙인 것이다. 문제 원문은 옮기지 않는다.
-//    1과제는 30일 가운데 26일을 화면에서 확인했고(NO_TASK1 = 확인하지 못한 날) 모두 같은 틀이었다.
+//  - 유형은 2026-12-26 에 66~80회 45일 치 풀이 영상의 화면(되살린 문제)을 하나씩 보고 이름만 새로 붙인 것이다. 문제 원문은 옮기지 않는다.
+//    채널마다 복원이 엇갈린 것(70회 1일차: 누른 시간을 버리는지 반올림하는지)은 적지 않았다.
+//  - 63~65회는 과제가 둘로 나뉘기 전이라(OLD) 영상만 걸고 유형은 세지 않는다.
 import { TOPICS } from "@/lib/plc-basics"
 
-export const FIRST = 71, LAST = 80
+/** 유형을 센 회차: 과제가 둘인 지금의 틀로 나온 66회부터 */
+export const FIRST = 66, LAST = 80
 export const ROUNDS = Array.from({ length: LAST - FIRST + 1 }, (_, i) => LAST - i)
+/** 틀이 달랐던 옛 회차: 무엇을 보고 짜는 문제였는지 */
+export const OLD: Record<number, string> = { 65: "플로차트", 64: "플로차트", 63: "타임차트 하나" }
+export const OLD_ROUNDS = Object.keys(OLD).map(Number).sort((a, b) => b - a)
+export const ALL_ROUNDS = [...ROUNDS, ...OLD_ROUNDS]
 /** 시험은 사흘 동안 날마다 다른 문제로 치른다. 0 = 사흘 치를 한 영상에 담은 것 */
 export const DAYS = [1, 2, 3, 0] as const
 export type Day = (typeof DAYS)[number]
@@ -18,18 +24,23 @@ export function parseChapter(s: string | null): { r: number; d: Day } | null {
 }
 export const isPlcChapter = (s: string) => !!parseChapter(s) || TOPICS.some((t) => t.name === s)
 /** 관리자 화면에서 고를 단원: 다음 회차까지 */
-export const PLC_CHAPTERS = [...TOPICS.map((t) => t.name), ...[LAST + 1, ...ROUNDS].flatMap((r) => DAYS.map((d) => chapterOf(r, d)))]
+export const PLC_CHAPTERS = [...TOPICS.map((t) => t.name), ...[LAST + 1, ...ALL_ROUNDS].flatMap((r) => DAYS.map((d) => chapterOf(r, d)))]
 /** 79회 = 2026년 상반기, 80회 = 2026년 하반기. 한 해에 두 번 */
 export const yearOf = (r: number) => `${1986 + Math.ceil(r / 2)}년 ${r % 2 ? "상반기" : "하반기"}`
 
-/** 한 문제에 과제가 둘. 1과제(SS_A): 버튼으로 모드를 골라 타임차트대로 켠다. 2과제(SS_B): 버튼을 누른 횟수로 켠다. */
-const TASK1: [type: string, slugs: string][] = [["타임차트대로 켜기", "chart step"], ["버튼으로 모드 고르기", "order"]]
-const NO_TASK1 = new Set(["78-1", "78-2", "78-3", "74-3"])
-/** 30일 모두 두 과제에 함께 든 것: 스위치로 과제를 고르고, 버튼마다 P(누르는 순간)·N(떼는 순간)이 적혀 있다 */
+/** 한 문제에 과제가 둘. 1과제(SS_A): 타임차트대로 켠다. 2과제(SS_B): 버튼을 누른 횟수로 켠다. */
+const CHART = "타임차트대로 켜기", PRESS = "누른 횟수 세기"
+/** 1과제에서 버튼이 하는 일. 여기 없는 날은 모두 MODE */
+const MODE = "버튼으로 모드 고르기", ONOFF = "차례로 켜고 차례로 끄기"
+const TASK1: Record<string, string> = {
+  ...Object.fromEntries(["66-1", "66-2", "66-3", "67-1", "67-2", "68-1", "68-2", "69-2", "69-3"].map((d) => [d, ONOFF])),
+  "68-3": "되풀이하다 멈추기",
+}
+/** 45일 모두 두 과제에 함께 든 것: 스위치로 과제를 고르고, 버튼마다 P(누르는 순간)·N(떼는 순간)이 적혀 있다 */
 const BOTH: [type: string, slugs: string][] = [["SS_A와 SS_B로 과제 고르기", "frame"], ["누르는 순간과 떼는 순간 가리기", "pulse"]]
 /** 2과제에서 횟수 대신 누른 시간을 잰 날 */
-const NO_COUNT = "71-3"
-const SEC = "초만큼 켜기", TIMES = "횟수만큼 점멸", LOGIC = "다른 램프의 반대로 켜기"
+const NO_COUNT = new Set(["71-3", "70-1"])
+const SEC = "초만큼 켜기", TIMES = "횟수만큼 점멸", LOGIC = "다른 램프의 반대로 켜기", CYCLE = "점멸 시간 정하기"
 /** 회차-일차, 2과제의 유형, 이어지는 기본개념 */
 const TASK2: [day: string, type: string, slugs: string][] = [
   ["80-1", "두 값 사이 켜기", "math"],
@@ -60,6 +71,21 @@ const TASK2: [day: string, type: string, slugs: string][] = [
   ["71-1", "거듭제곱", "round"], ["71-1", SEC, "timer"],
   ["71-2", "절반 구하기", "timer"], ["71-2", "늦게 켜기", "timer"], ["71-2", TIMES, "blink"], ["71-2", LOGIC, "contact"],
   ["71-3", "누른 시간 재기", "timer"], ["71-3", "번갈아 점멸", "blink"], ["71-3", LOGIC, "contact"],
+  ["70-1", "누른 시간 재기", "timer"], ["70-1", "곱하기", "math"], ["70-1", SEC, "timer"], ["70-1", TIMES, "blink"], ["70-1", LOGIC, "contact"],
+  ["70-2", "숫자로 램프 고르기", "math"], ["70-2", "곱하기", "math"], ["70-2", TIMES, "blink"],
+  ["70-3", "올리고 내리며 세기", "math counter"],
+  ["69-1", TIMES, "blink"], ["69-1", LOGIC, "contact"],
+  ["69-2", CYCLE, "blink timer"], ["69-2", LOGIC, "contact"],
+  ["69-3", MODE, "order"], ["69-3", "빼기", "math"], ["69-3", SEC, "timer"],
+  ["68-1", "빼기", "math"], ["68-1", CYCLE, "blink timer"], ["68-1", "번갈아 점멸", "blink"], ["68-1", LOGIC, "contact"],
+  ["68-2", "숫자로 램프 고르기", "math"], ["68-2", SEC, "timer"],
+  ["68-3", SEC, "timer"], ["68-3", TIMES, "blink"], ["68-3", LOGIC, "contact"],
+  ["67-1", "더하기와 빼기", "math"], ["67-1", SEC, "timer"], ["67-1", LOGIC, "contact"],
+  ["67-2", CYCLE, "blink timer"], ["67-2", "번갈아 점멸", "blink"], ["67-2", LOGIC, "contact"],
+  ["67-3", "곱하기", "math"], ["67-3", SEC, "timer"], ["67-3", CYCLE, "blink timer"], ["67-3", TIMES, "blink"], ["67-3", LOGIC, "contact"],
+  ["66-1", SEC, "timer"], ["66-1", "늦게 켜기", "timer"], ["66-1", LOGIC, "contact"],
+  ["66-2", SEC, "timer"], ["66-2", LOGIC, "contact"],
+  ["66-3", "더하기와 빼기", "math"], ["66-3", SEC, "timer"], ["66-3", LOGIC, "contact"],
 ]
 /** 0 = 두 과제에 함께 */
 type Task = 0 | 1 | 2
@@ -67,18 +93,18 @@ type Seen = { r: number; d: Day; task: Task; type: string; slugs: string[] }
 const row = (task: Task, day: string, type: string, slugs: string): Seen => { const [r, d] = day.split("-").map(Number); return { r, d: d as Day, task, type, slugs: slugs.split(" ") } }
 const KNOWN = [...new Set(TASK2.map(([day]) => day))]
 const SEEN: Seen[] = KNOWN.flatMap((day) => [
-  ...(NO_TASK1.has(day) ? [] : TASK1.map(([type, slugs]) => row(1, day, type, slugs))),
+  row(1, day, CHART, "chart step"), row(1, day, TASK1[day] ?? MODE, TASK1[day] ? "step" : "order"),
   ...BOTH.map(([type, slugs]) => row(0, day, type, slugs)),
-  ...(day === NO_COUNT ? [] : [row(2, day, "누른 횟수 세기", "counter")]),
+  ...(NO_COUNT.has(day) ? [] : [row(2, day, PRESS, "counter")]),
   ...TASK2.filter(([d]) => d === day).map(([d, type, slugs]) => row(2, d, type, slugs)),
 ])
 /** 거의 날마다 나와 "많이 나온 유형" 에서는 빼는 것(과제 고르기와 펄스 접점은 2과제만의 유형이 아니라 저절로 빠진다) */
 const ALWAYS = "counter"
-/** 유형을 확인한 시험일 수: 2과제, 1과제, 2과제 가운데 횟수를 세는 날 */
-export const DAYS2 = KNOWN.length, DAYS1 = KNOWN.filter((d) => !NO_TASK1.has(d)).length, COUNTED = KNOWN.length - 1
+/** 유형을 확인한 시험일 수, 그 가운데 2과제에서 횟수를 센 날과 1과제에서 차례로 켜고 끈 날 */
+export const EXAM_DAYS = KNOWN.length, COUNTED = KNOWN.length - NO_COUNT.size, ONOFFS = Object.values(TASK1).filter((x) => x === ONOFF).length
 
-/** 그날 2과제의 유형 */
-export const typesOf = (r: number, d: Day) => SEEN.filter((x) => x.task === 2 && x.r === r && x.d === d && x.slugs[0] !== ALWAYS)
+/** 그날의 유형. 거의 날마다 같은 것(1과제의 타임차트대로 켜기, 2과제의 누른 횟수 세기)은 뺀다 */
+export const typesOf = (r: number, d: Day, task: 1 | 2 = 2) => SEEN.filter((x) => x.task === task && x.r === r && x.d === d && x.type !== CHART && x.type !== PRESS)
 export type SeenType = { task: Task; type: string; n: number; rounds: { r: number; ds: Day[] }[] }
 const daysOf = (hits: Seen[]) => [...new Set(hits.map((x) => `${x.r}-${x.d}`))]
 /** 이 기본개념이 나온 시험일 수(하루에 여러 유형으로 나와도 한 번)와, 유형마다 어느 날 */
@@ -93,6 +119,6 @@ export function seenOf(slug: string): { n: number; types: SeenType[] } {
 /** 2과제에서 많이 나온 차례 */
 export const OFTEN = TOPICS.map((t) => {
   const hits = SEEN.filter((x) => x.task === 2 && x.slugs.includes(t.slug)), days = daysOf(hits)
-  return { t, n: days.length, per: (r: number) => days.filter((k) => k.startsWith(`${r}-`)).length, types: seenOf(t.slug).types.filter((x) => x.task === 2) }
+  return { t, n: days.length, last: Math.max(...hits.map((x) => x.r)), per: (r: number) => days.filter((k) => k.startsWith(`${r}-`)).length, types: seenOf(t.slug).types.filter((x) => x.task === 2) }
 }).filter((x) => x.n > 0 && x.t.slug !== ALWAYS).sort((a, b) => b.n - a.n)
 export const dayHref = (r: number, d: Day) => `/plc/exam/${r}#d${d}`

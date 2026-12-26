@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/seo'
 import { CONCEPTS } from '@/lib/concepts'
 import { PARTS, ROUNDS } from '@/lib/pildap'
 import { TOPICS } from '@/lib/plc-basics'
-import { ROUNDS as PLC_ROUNDS } from '@/lib/plc-exam'
+import { ALL_ROUNDS as PLC_ROUNDS } from '@/lib/plc-exam'
 
 // 로그인 없이 내용이 보이는 주소만 넣는다 (2026-12-24). 회원 전용(/cbt/past·/cbt/popular·/cbt/start·/ai-cbt·/ai-mock·/mypage)은 빼고
 // 그 페이지들은 noindex. /simulator 는 실행만 회원 전용이고 소개·단계 설명은 누구나 볼 수 있어 넣는다.

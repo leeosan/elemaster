@@ -46,7 +46,7 @@ export default async function PlcTopicPage({ params }: Props) {
       <h1 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[26px] sm:text-[30px] font-bold leading-tight">{t.name}{seen > 0 && <SeenBadge n={seen} />}</h1>
       <p className="mt-2 text-[17px] leading-relaxed">{t.lead}</p>
       <article className="mt-5 space-y-5">
-        {t.parts.map((p) => <section key={p.h} className={CARD}><h2 className={H2}>{p.h}</h2><Blocks b={p.b} /></section>)}
+        {t.parts.map((p, i) => <section key={p.h} id={`p${i + 1}`} className={`scroll-mt-20 ${CARD}`}><h2 className={H2}>{p.h}</h2><Blocks b={p.b} /></section>)}
         <div className={`${CARD} [&>section:first-child]:mt-0`}>
           <Memo name={t.name} {...t.memo} />
           <h2 className="mt-5 text-[17px] font-bold text-rust">틀리기 쉬운 곳</h2>

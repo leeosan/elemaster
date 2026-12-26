@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { pageMeta } from "@/lib/seo"
 import { GROUPS, TOPICS } from "@/lib/plc-basics"
-import { DAYS2, FIRST, LAST, seenOf } from "@/lib/plc-exam"
+import { EXAM_DAYS, FIRST, LAST, seenOf } from "@/lib/plc-exam"
 import { SeenBadge } from "./Seen"
 import Tabs from "./Tabs"
 
@@ -48,7 +48,7 @@ export default function PlcPage() {
         ))}
       </div>
       <p className="mt-3 text-[14px] leading-relaxed text-muted max-w-2xl">
-        빈출은 {FIRST}~{LAST}회 시험 {DAYS2}일 가운데 며칠 나왔는지입니다. 풀이 영상에 나온 복원 문제로 세어 실제 시험과 다를 수 있습니다. 바탕은 어느 문제에나 들어가는 내용입니다.
+        빈출은 {FIRST}~{LAST}회 시험 {EXAM_DAYS}일 가운데 며칠 나왔는지입니다. 풀이 영상에 나온 복원 문제로 세어 실제 시험과 다를 수 있습니다. 바탕은 어느 문제에나 들어가는 내용입니다.
       </p>
     </main>
   )

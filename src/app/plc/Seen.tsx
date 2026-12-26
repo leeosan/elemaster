@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { DAYS2, FIRST, LAST, dayHref, seenOf, yearOf, type Day } from "@/lib/plc-exam"
+import { EXAM_DAYS, FIRST, LAST, dayHref, seenOf, yearOf, type Day } from "@/lib/plc-exam"
 
 /** 기출 표시: 이 기본개념이 나온 시험일 수. 두 번부터 "빈출" */
 export const SeenBadge = ({ n }: { n: number }) => n < 2 ? <span className="shrink-0 text-[14px] text-muted tabular">{n ? "기출 1번" : "바탕"}</span>
@@ -16,7 +16,7 @@ export default function SeenList({ slug }: { slug: string }) {
       <h2 id="seen" className="flex items-baseline justify-between gap-3 text-[20px] font-bold leading-snug">이렇게 나왔습니다<SeenBadge n={n} /></h2>
       {n === 0 ? <p className="mt-2">어느 회차든 바탕이 되는 내용입니다. 따로 묻지 않아도 모든 문제에 들어갑니다.</p> : (
         <>
-          <p className="mt-2">{FIRST}~{LAST}회 시험 {DAYS2}일 가운데 {n}일에 나왔습니다. 회차를 누르면 그날의 풀이 영상으로 갑니다.</p>
+          <p className="mt-2">{FIRST}~{LAST}회 시험 {EXAM_DAYS}일 가운데 {n}일에 나왔습니다. 회차를 누르면 그날의 풀이 영상으로 갑니다.</p>
           <ul className="mt-1 divide-y divide-line">
             {types.filter((x) => x.n > 1).map((x) => (
               <li key={`${x.task}${x.type}`} className="py-3">
