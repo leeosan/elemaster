@@ -5,7 +5,12 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-26)
-- **운영(main) = `34b82e9`** = 다른 세션이 `565af6d` 위에 올린 것(최신 AI 복원문제 풀이에 필수개념 바로가기, 2026-12-26 14:12 배포).
+- **운영(main) = `d501933` = 첫 화면 CraftsMan 카드 글**(2026-12-26 21:34 운영 배포, "첫 화면의 새 감사 문구를 elemaster.kr 운영에 배포할까요?" → 사용자 "진행", Claude 가 `git push origin d501933…:main`, 빨리감기 `eda980a..d501933`, 커밋 하나, 한 줄). 시뮬레이터는 build131 그대로, DB 안 바꿈.
+  `src/app/page.tsx`: "이 사이트의 3D 시뮬레이터는 CraftsMan 을 허락받아 …" 를 빼고 "후학을 위해 허락해 주신 정희채 선생님께 감사드립니다."(사용자가 정한 글).
+  확인: tsc·eslint 0·`next build` 통과, 21:35:47 Vercel Production 성공(elemaster-1yxf67a85-leeosans-projects.vercel.app), 로그인 없이 앞뒤 전체 비교 = 첫 화면 글만 다름, 콘솔 오류 0.
+  되돌리기 = `git revert d501933` 후 푸시. 가지 `craftsman-thanks` 는 main 에 다 들어 있음(마무리 때 지움).
+  알게 된 것(고치지 않음, 전부터): 폭 372 보다 좁은 휴대폰에서 첫 화면이 옆으로 밀림(360 = 12px). 필기 표의 `sr-only` 머리 칸 "풀기"(absolute)가 `overflow-x-auto` 상자 밖으로 나가서임 → 상자에 `relative` 를 주면 0.
+- 그 전 운영: `eda980a`·`9339868`·`a4b276b`·`cc50596`·`827555f`·`34b82e9` = 다른 세션이 올린 것(메뉴 PLC: 기본개념·유튜브 강의·PLC 기출, 과년도 기출과 최신 AI 복원문제에 필수개념 바로가기, 빈출 유형 다듬기).
 - 그 전 운영: **`565af6d` = 실기 안내 "자주 하는 결선 실수" 두 줄에 도움 영상 링크**(2026-12-26 14:06 운영 배포, "실기 안내의 그 두 줄에 영상 링크를 넣고 elemaster.kr 운영에 배포할까요?" → 사용자 "배포운영(다른세션 작업확인)", Claude 가 `git push origin 565af6d…:main`, 빨리감기 `6e97f7f..565af6d`, 커밋 하나). 글만 두 파일, 시뮬레이터는 build131 그대로, DB 안 바꿈.
   `/silgi-guide`: "a접점과 b접점을 바꿔 이음" → 유튜브 영상 0:51, "공통선 한 가닥이 빠짐" → 1:29(새 탭, 그 장면부터). **영상 주소는 다른 영상처럼 `src/app/components/SimVideoLink.tsx` 한 곳**(`SWITCH_VIDEO`), 장면 시각은 `silgi-guide/page.tsx` `MISTAKES` 의 `see.at`.
   확인: tsc·eslint 0·`next build` 통과, 14:07:08 Vercel Production 성공(elemaster-3sd072nbx-leeosans-projects.vercel.app), 로그인 없이 앞뒤 66개 항목 비교 = 새 링크 둘만 다름, PC·휴대폰 크기에서 소개·도움 영상 링크 아홉 개를 눌러 제 영상이 열림, 콘솔 오류 0, 가로 넘침 0.
