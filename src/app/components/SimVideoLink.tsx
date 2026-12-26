@@ -1,6 +1,7 @@
 /** 소개 영상(유튜브, 새 탭)으로 가는 글자 링크. 영상을 새로 올리면 여기 주소만 바꾼다. */
 const SIM_VIDEO = "https://www.youtube.com/watch?v=F9mj2GzDoZo"     // 실기 3D 배선 시뮬레이터
 const STUDY_VIDEO = "https://www.youtube.com/watch?v=OjVp5xYwSJQ"   // 필기·필답
+const SWITCH_VIDEO = "https://www.youtube.com/watch?v=FypxIgDqmys"  // 도움 영상: 셀렉터 스위치 a·b 접점과 공통선
 
 type Props = { children?: React.ReactNode }
 
@@ -19,4 +20,10 @@ export default function SimVideoLink({ children }: Props) {
 /** 필기·필답을 공부하는 모습 */
 export function StudyVideoLink({ children }: Props) {
   return <VideoLink href={STUDY_VIDEO}>{children}</VideoLink>
+}
+
+/** 셀렉터 스위치 도움 영상을 그 장면("분:초")부터 */
+export function SwitchVideoLink({ at }: { at: string }) {
+  const [min, sec] = at.split(":").map(Number)
+  return <VideoLink href={`${SWITCH_VIDEO}&t=${min * 60 + sec}s`}>{`유튜브 영상 ${at}`}</VideoLink>
 }

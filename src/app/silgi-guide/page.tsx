@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { pageMeta } from "@/lib/seo"
-import SimVideoLink from "@/app/components/SimVideoLink"
+import SimVideoLink, { SwitchVideoLink } from "@/app/components/SimVideoLink"
 
 // 전기기능장 실기 안내 (2026-12-24, 글은 lee 검토). 시험 정보는 아래 SOURCES 의 큐넷 페이지에서 확인한 것만 적는다.
 // 필답형·작업형의 시간 나눔과 배점, 실격 기준은 큐넷 페이지에서 확인하지 못해 적지 않았다. 고치면 CHECKED 날짜도 바꾼다.
@@ -38,10 +38,13 @@ const PRACTICE: { t: string; d: string }[] = [
   { t: "시운전", d: "문제지의 동작 사항을 위에서부터 한 줄씩 눌러 봅니다. 틀린 동작이 나오면 그 줄의 코일부터 전원 쪽으로 거슬러 올라가며 찾습니다." },
 ]
 
-const MISTAKES: { t: string; d: string }[] = [
-  { t: "a접점과 b접점을 바꿔 이음", d: "정지 버튼, 인터록, EOCR 트립 접점을 특히 살펴봅니다. 핀 번호를 시퀀스도에 적어 두고 대조합니다." },
+// see = 도움 영상에서 그 증상이 나오는 장면
+const MISTAKES: { t: string; d: string; see?: { what: string; at: string } }[] = [
+  { t: "a접점과 b접점을 바꿔 이음", d: "정지 버튼, 인터록, EOCR 트립 접점을 특히 살펴봅니다. 핀 번호를 시퀀스도에 적어 두고 대조합니다.",
+    see: { what: "셀렉터 스위치에서 둘이 바뀌면 어떻게 되는지는", at: "0:51" } },
   { t: "타이머의 한시 접점과 순시 접점을 헷갈림", d: "시간이 지나기 전에 바로 동작하면 순시 접점에 물렸는지 봅니다." },
-  { t: "공통선 한 가닥이 빠짐", d: "램프나 버튼 여러 개가 한꺼번에 동작하지 않으면 각각의 선보다 공통선을 먼저 봅니다." },
+  { t: "공통선 한 가닥이 빠짐", d: "램프나 버튼 여러 개가 한꺼번에 동작하지 않으면 각각의 선보다 공통선을 먼저 봅니다.",
+    see: { what: "셀렉터 스위치의 공통선이 빠졌을 때 나오는 증상은", at: "1:29" } },
   { t: "PLC 출력 공통(COM)을 일부만 이음", d: "출력 단자가 여러 COM 으로 나뉜 기종은 쓰는 출력이 속한 COM 마다 전원이 필요합니다." },
   { t: "단자대 칸이 한 칸씩 밀림", d: "넘버링과 외부 결선의 칸 번호가 어긋난 경우입니다. 박스 하나를 끝낼 때마다 양 끝 번호를 맞춰 봅니다." },
   { t: "주회로 상 순서가 바뀜", d: "세 가닥이 모두 이어져 있어도 순서가 바뀌면 전동기가 반대로 돕니다. 색과 단자 기호를 함께 확인합니다." },
@@ -119,7 +122,7 @@ export default function SilgiGuidePage() {
           {MISTAKES.map((m) => (
             <div key={m.t}>
               <dt className="font-bold">{m.t}</dt>
-              <dd className="mt-0.5">{m.d}</dd>
+              <dd className="mt-0.5">{m.d}{m.see && <> {m.see.what} <SwitchVideoLink at={m.see.at} />부터 볼 수 있습니다.</>}</dd>
             </div>
           ))}
         </dl>
