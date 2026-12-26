@@ -253,7 +253,7 @@ async function storedImage(db: Db, url: string): Promise<{ media: ParsedMedia; t
 }
 
 export const MEDIA_OPS: Record<string, Op> = {
-  // 과목 → 단원 → 주제 고르기용 (topic_tags 175줄). en·image = 영어 검색말(국내 규정 주제는 없음), ko = 한국어 그림 검색말
+  // 과목 → 단원 → 주제 고르기용 (topic_tags 183줄). en·image = 영어 검색말(국내 규정 주제는 없음), ko = 한국어 그림 검색말
   "media.targets": async (db) => ({
     topics: (await loadTopics(db)).map(({ id, subject, chapter, topic, keywords }) => ({
       id, subject, chapter, topic, en: TOPIC_ENGLISH[id]?.[0] ?? null, image: TOPIC_ENGLISH[id]?.[1] ?? null,

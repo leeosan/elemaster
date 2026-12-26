@@ -7,12 +7,18 @@ import LevelTag from "../LevelTag"
 import ConceptFigure from "../figures"
 import ConceptVideos from "../ConceptVideos"
 import { loadConceptVideos } from "@/lib/concept-videos"
+import { cbtTypes, type CbtType } from "@/lib/cbt-types"
+import { OftenBadge } from "@/app/pildap/Often"
 
-// 과목 하나의 필수개념. 주제마다 영상(관리자가 공개한 것, 5분마다 새로 읽음)과 "이 주제 문제 풀기" = 빈출 퀴즈를 그 주제로(/quiz?topics=).
+// 과목 하나의 필수개념. 주제마다 빈출 유형과 횟수(lib/cbt-types.ts), 영상(관리자가 공개한 것, 5분마다 새로 읽음), "이 주제 문제 풀기" = 빈출 퀴즈를 그 주제로(/quiz?topics=).
 export const revalidate = 300
 export const dynamicParams = false
 export const generateStaticParams = () => CONCEPTS.map((s) => ({ subject: s.slug }))
 type Props = { params: Promise<{ subject: string }> }
+
+const TYPES = cbtTypes()
+/** 이 자리(/concepts/과목#주제)에 이어진 빈출 유형, 많이 나온 차례 */
+const typesAt = (href: string) => TYPES.filter((t) => t.place?.concept === href).sort((a, b) => b.rounds.length - a.rounds.length)
 
 export async function generateMetadata({ params }: Props) {
   const { subject } = await params
@@ -37,6 +43,7 @@ export default async function ConceptSubjectPage({ params }: Props) {
       <Link href="/concepts" className="text-[14px] text-rust underline">필수개념 전체</Link>
       <h1 className="mt-2 text-[26px] sm:text-[30px] font-bold">{s.name} 필수개념</h1>
       <p className="mt-2 text-[16px] leading-relaxed">60문제 중 {s.count}문제가 나옵니다. {s.intro}</p>
+      <p className="mt-1 text-[14px] leading-relaxed text-muted">&ldquo;빈출&rdquo;은 40~78회(2006~2025년) 필기에서 같은 것을 물은 횟수입니다. 유형을 누르면 그 기출을 풀 수 있습니다.</p>
       <nav aria-label="주제" className="mt-4 flex flex-wrap gap-2">
         {s.topics.map((t, i) => <a key={t.name} href={`#${anchorOf(i)}`} className="border border-line bg-paper rounded px-3 py-1.5 text-[14px] hover:border-wood">{t.name}</a>)}
       </nav>
@@ -44,6 +51,7 @@ export default async function ConceptSubjectPage({ params }: Props) {
         {s.topics.map((t, i) => (
           <article key={t.name} id={anchorOf(i)} className="scroll-mt-20 bg-paper border border-line rounded p-5 text-[16px] leading-[1.75] break-words">
             <h2 className="flex items-center gap-2 text-[20px] font-bold leading-snug">{t.name}<LevelTag level={t.level} /></h2>
+            <OftenTypes types={typesAt(`/concepts/${s.slug}#${anchorOf(i)}`)} />
             {t.blocks[0].k === "text" && <Piece b={t.blocks[0]} />}
             <ConceptFigure name={t.name} />
             {t.blocks.slice(t.blocks[0].k === "text" ? 1 : 0).map((b, n) => <Piece key={n} b={b} />)}
@@ -61,6 +69,27 @@ export default async function ConceptSubjectPage({ params }: Props) {
   )
 }
 
+/** 많이 나온 유형 셋과 횟수. 나머지는 접어 둔다. 회원이 볼 문제가 없는 유형(2019년 이후에만 나온 것)은 이름만. */
+function OftenTypes({ types }: { types: CbtType[] }) {
+  if (types.length === 0) return null
+  const list = (some: CbtType[]) => (
+    <ul>
+      {some.map((t) => (
+        <li key={t.name} className="flex items-baseline gap-2 py-1">
+          <OftenBadge n={t.rounds.length} small />
+          {t.ids.length > 0 ? <Link href={`/cbt/popular?type=${t.ids[0]}`} prefetch={false} className="text-rust underline underline-offset-2">{t.name}</Link> : <span>{t.name}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+  return (
+    <section aria-label="많이 나온 유형" className="mt-3 rounded border border-amp bg-amp/15 px-3 py-1.5 text-[15px] leading-normal">
+      {list(types.slice(0, 3))}
+      {types.length > 3 && <details><summary className="cursor-pointer py-1 text-[14px] font-semibold">유형 {types.length - 3}개 더 보기</summary>{list(types.slice(3))}</details>}
+    </section>
+  )
+}
+
 function Piece({ b }: { b: Block }) {
   if (b.k === "formula") return (
     <dl className="mt-3 rounded bg-blue-50 px-4 py-1">
@@ -73,6 +102,7 @@ function Piece({ b }: { b: Block }) {
     </dl>
   )
   if (b.k === "list") return <ul className="mt-3 list-disc pl-5 space-y-1">{b.v.map((x) => <li key={x}><Bars text={x} /></li>)}</ul>
+  if (b.k === "head") return <h3 className="mt-6 text-[17px] font-bold">{b.v}</h3>
   return (
     <p className="mt-3">
       {b.k !== "text" && <b className="text-rust">{b.k === "example" ? "예" : "틀리기 쉬운 곳"}{" "}</b>}

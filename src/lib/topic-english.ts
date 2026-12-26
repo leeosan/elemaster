@@ -160,4 +160,9 @@ export const TOPIC_ENGLISH: Record<number, [video: string, image: string, words:
   173: ["5s methodology kaizen explained", "5S methodology", "5s,kaizen"],
   174: ["iso 9001 quality management system explained", "ISO 9001", "iso 9001,iso9001,quality management system"],
   175: ["workplace risk assessment hazard explained", "risk assessment matrix", "risk assessment,hazard,workplace safety"],
+  176: ["electrolysis and thermoelectric effect seebeck peltier explained", "thermoelectric effect", "electrolysis,electroplating,seebeck,peltier,thermoelectric"],
+  177: ["measurement error and accuracy class of instruments explained", "wheatstone bridge", "measurement error,percentage error,accuracy class,wheatstone bridge,megger"],
+  178: ["block diagram reduction transfer function explained", "block diagram control", "block diagram,transfer function"],
+  181: ["current transformer and potential transformer explained", "current transformer", "current transformer,potential transformer,voltage transformer,instrument transformer"],
+  183: ["transformer oil cooling conservator buchholz relay explained", "buchholz relay", "buchholz,conservator,transformer oil,transformer cooling"],
 }
