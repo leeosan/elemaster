@@ -1,7 +1,7 @@
-import { A, AMP, Arrester, Axes, BLUE, Box, C, Cap, Coil, Diode, Dot, Earth, FigureView, GREEN, INK, L, LINE, Not, PAPER, path, RED, Res, Ring, RUST, SOFT, Soil, T, Trafo, type Figure } from "@/app/components/draw"
+import { A, AMP, Arrester, Axes, BLUE, Box, C, Cap, Coil, Con, Diode, Dot, Earth, FigureView, GREEN, INK, L, LINE, Not, PAPER, path, RED, Res, Ring, RUST, SOFT, Soil, T, Trafo, type Figure } from "@/app/components/draw"
 import { CALC, pumpBody } from "@/app/pildap/figures/calc"
 
-// 필수개념 그림 (2026-12-25 사용자: "그림이 있으면 이해하기 쉽지 않을까"). 열쇠 = src/lib/concepts.ts 의 주제 이름.
+// 필수개념 그림 (2026-12-25 사용자: "그림이 있으면 이해하기 쉽지 않을까"). 열쇠 = src/lib/concepts.ts 의 주제 이름, 또는 소제목(head) 글.
 //  - 곡선은 공식으로 계산해 그린다(최댓값·교점이 본문과 맞게). 화면에 바로 들어가는 SVG 라 그림 파일이 없다.
 //  - 폭은 모두 360. 휴대폰에서 읽히게 글자는 13 이상으로 둔다. alt = 화면을 읽어 주는 도구용 설명.
 const PI = Math.PI
@@ -476,9 +476,68 @@ export const FIGURES: Record<string, Figure> = {
     body: <><A p={[8, 74, 354, 74]} c={SOFT} w={3} />{([["보전예방", "설계할 때", "고장 안 나게", BLUE], ["예방보전", "고장 나기 전", "점검하고 갈기", BLUE], ["사후보전", "고장 난 뒤", "고치기", RED], ["개량보전", "고치면서", "더 낫게 바꾸기", RUST]] as const).map(([n, w, d, c], i) => { const x = 45 + i * 88; return <g key={n}><rect x={x - 38} y={14} width={76} height={32} rx={4} fill={PAPER} stroke={c} strokeWidth={2.5} /><T x={x} y={35} c={c} b>{n}</T><L p={[x, 46, x, 68]} c={c} /><circle cx={x} cy={74} r={6} fill={c} /><T x={x} y={101} b s={13}>{w}</T><T x={x} y={119} s={13}>{d}</T></g> })}
       <L p={[8, 136, 352, 136]} c={LINE} w={1} /><T x={8} y={158} a="start" b>5S</T>{([["정리", "버린다"], ["정돈", "제자리에"], ["청소", "닦는다"], ["청결", "유지한다"], ["습관화", "몸에 밴다"]] as const).map(([n, d], i) => { const x = 68 + i * 65; return <g key={n}><rect x={x - 30} y={144} width={60} height={64} rx={4} fill={["#FBE3CC", "#F9D9B8", "#FBF1E6", "#FBF1E6", "#FBF1E6"][i]} stroke={LINE} strokeWidth={1.5} /><T x={x} y={170} b>{n}</T><T x={x} y={193} s={13}>{d}</T></g> })}</>,
   },
+  // ── 소제목의 그림 (글 속 소제목 바로 아래에 나온다)
+  "RLC 회로에 직류를 넣을 때": {
+    h: 184, alt: "시간에 따른 전류. 저항이 작으면 출렁이며 줄고, 2√(L/C)와 같으면 출렁임이 막 사라지고, 더 크면 낮고 천천히 줄어든다",
+    caption: "저항이 작으면 그네처럼 몇 번 출렁이다 멎습니다. 크면 끈적한 기름 속처럼 천천히 움직입니다.",
+    body: (() => { const x = (t: number) => 34 + t * 22, y = (i: number) => 106 - i * 92, z = 0.2, w = Math.sqrt(1 - z * z), q = Math.sqrt(8); return <><A p={[34, 172, 34, 8]} c={SOFT} w={1.5} /><A p={[34, 106, 352, 106]} c={SOFT} w={1.5} /><T x={42} y={16} a="start" c={SOFT} s={13}>전류</T><T x={350} y={124} a="end" c={SOFT} s={13}>시간</T>
+      <C a={0} b={14} at={(t) => [x(t), y(Math.exp(-z * t) * Math.sin(w * t) / w)]} w={3} /><C a={0} b={14} c={INK} at={(t) => [x(t), y(t * Math.exp(-t))]} w={3} /><C a={0} b={14} c={BLUE} at={(t) => [x(t), y((Math.exp(-(3 - q) * t) - Math.exp(-(3 + q) * t)) / (2 * q))]} w={3} />
+      {([["R이 작을 때: 진동", RUST], ["R = 2√(L/C): 임계제동", INK], ["R이 클 때: 비진동", BLUE]] as const).map(([n, c], i) => <g key={n}><L p={[156, 16 + i * 21, 178, 16 + i * 21]} c={c} w={4} /><T x={186} y={21 + i * 21} a="start" c={c} b>{n}</T></g>)}</> })(),
+  },
+  "접지저항 재기(3극법)": {
+    h: 176, alt: "땅에 박은 접지극과 보조극 두 개. 접지극과 보조극 1 사이가 R1, 접지극과 보조극 2 사이가 R2, 보조극끼리가 R3",
+    caption: "접지극이 낀 두 값(R₁, R₂)은 더하고, 끼지 않은 값(R₃)은 빼고, 2로 나눕니다.",
+    body: <><Soil y={104} h={68} x={4} w={352} />{([[64, "접지극", RUST], [192, "보조극 1", INK], [300, "보조극 2", INK]] as const).map(([x, n, c]) => <g key={n}><L p={[x, 92, x, 142]} c={c} w={7} /><T x={x} y={164} c={c} b>{n}</T></g>)}
+      <L p={[64, 26, 64, 90]} d w={1.2} c={SOFT} /><L p={[192, 68, 192, 90]} d w={1.2} c={SOFT} /><L p={[300, 26, 300, 90]} d w={1.2} c={SOFT} />
+      <A p={[66, 34, 298, 34]} both c={RUST} /><T x={182} y={26} c={RUST} b>R₂</T><A p={[66, 76, 190, 76]} both c={RUST} /><T x={128} y={68} c={RUST} b>R₁</T><A p={[194, 76, 298, 76]} both c={BLUE} /><T x={246} y={68} c={BLUE} b>R₃</T></>,
+  },
+  "표피효과": {
+    h: 146, alt: "직류는 전선 단면에 고르게 흐르고, 교류는 겉쪽에 몰려 가운데가 비다시피 한다",
+    caption: "전선을 자른 모양입니다. 교류는 가운데를 쓰지 못하니 전선이 가늘어진 것과 같습니다.",
+    body: <><circle cx={86} cy={58} r={48} fill={AMP} /><circle cx={86} cy={58} r={48} fill="none" stroke={INK} strokeWidth={2} />{([[48, "#C8621B"], [42, AMP], [34, "#F9D9B8"], [24, PAPER]] as const).map(([r, f]) => <circle key={r} cx={274} cy={58} r={r} fill={f} />)}<circle cx={274} cy={58} r={48} fill="none" stroke={INK} strokeWidth={2} />
+      <T x={86} y={134} b>직류: 고르게</T><T x={274} y={134} b>교류: 겉으로 몰림</T><A p={[146, 62, 214, 62]} c={RUST} w={2.5} /><T x={180} y={34} c={RUST} s={13}>주파수가</T><T x={180} y={51} c={RUST} s={13}>높을수록</T><T x={180} y={85} c={RUST} s={13}>전선이</T><T x={180} y={102} c={RUST} s={13}>굵을수록</T></>,
+  },
+  "단로기를 여닫는 차례": {
+    h: 168, alt: "전원, 단로기, 차단기, 단로기, 부하를 한 줄로 그린 그림. 끊을 때는 차단기, 부하 쪽 단로기, 전원 쪽 단로기 차례이고 넣을 때는 거꾸로이다",
+    caption: "불꽃을 끌 수 있는 것은 차단기뿐입니다. 그래서 끊을 때는 맨 먼저, 넣을 때는 맨 나중에 움직입니다.",
+    body: <><T x={26} y={67} b>전원</T><T x={336} y={67} b>부하</T><L p={[46, 62, 78, 62]} /><L p={[102, 62, 164, 62]} /><L p={[196, 62, 258, 62]} /><L p={[282, 62, 316, 62]} />{[90, 270].map((x) => <g key={x}><L p={[x - 12, 62, x + 9, 48]} w={2.6} /><Dot x={x - 12} y={62} /><Dot x={x + 12} y={62} /></g>)}<Box x={164} y={48} w={32} h={28} c={RUST}>CB</Box>
+      <T x={90} y={18} s={13}>전원 쪽</T><T x={90} y={35} s={13}>단로기</T><T x={180} y={35} c={RUST} b>차단기</T><T x={270} y={18} s={13}>부하 쪽</T><T x={270} y={35} s={13}>단로기</T>
+      {([["끊을 때", 108, RUST, "#FBE3CC", [3, 1, 2]], ["넣을 때", 146, BLUE, "#D5E3EE", [1, 3, 2]]] as const).map(([n, y, c, f, k]) => <g key={n}><T x={4} y={y + 5} a="start" c={c} b>{n}</T>{k.map((v, i) => <Ring key={i} x={90 + i * 90} y={y} c={c} f={v === 1 ? f : PAPER}>{v}</Ring>)}<T x={318} y={y + 5} c={c} s={13}>{k[1] === 1 ? "CB 먼저" : "CB 나중"}</T></g>)}</>,
+  },
+  "전선의 접속과 인입선": {
+    h: 214, alt: "단선을 잇는 세 가지 모양. 트위스트는 두 전선을 서로 꼬고, 브리타니아는 굵은 두 전선을 맞대고 조인트선으로 감고, 쥐꼬리는 박스 안에서 끝을 함께 꼰다",
+    caption: "단선을 잇는 모양입니다. 가는 선은 서로 꼬고, 굵은 선은 첨선을 대고 다른 선으로 감습니다.",
+    body: (() => { const K = "#8A6D4B", P = "#C8621B", Q = "#E3A063", twist = (a: number, b: number, y: number, h: number, n: number) => <><C a={0} b={1} n={200} c={P} w={4} at={(t) => [a + (b - a) * t, y + h * Math.sin(t * n * 2 * PI)]} /><C a={0} b={1} n={200} c={Q} w={4} at={(t) => [a + (b - a) * t, y - h * Math.sin(t * n * 2 * PI)]} /></>; return <>
+      {([["트위스트 접속", "6[mm²] 이하", 34], ["브리타니아 접속", "10[mm²] 이상", 102], ["쥐꼬리 접속", "박스 안의 가는 선", 172]] as const).map(([n, d, y]) => <g key={n}><T x={6} y={y - 4} a="start" b>{n}</T><T x={6} y={y + 15} a="start" s={13}>{d}</T></g>)}<L p={[6, 68, 354, 68]} c={LINE} w={1} /><L p={[6, 136, 354, 136]} c={LINE} w={1} />
+      <L p={[142, 34, 184, 34]} c={K} w={11} /><L p={[352, 34, 310, 34]} c={K} w={11} />{twist(186, 308, 34, 6, 6)}
+      <L p={[142, 96, 184, 96]} c={K} w={14} /><L p={[352, 106, 310, 106]} c={K} w={14} /><L p={[186, 96, 292, 96]} c={P} w={9} /><L p={[308, 106, 202, 106]} c={Q} w={9} /><L p={[196, 101, 298, 101]} c={BLUE} w={2.5} />{Array.from({ length: 13 }, (_, i) => <L key={i} p={[212 + i * 6, 89, 210 + i * 6, 113]} w={2.6} />)}
+      <rect x={178} y={144} width={146} height={62} rx={4} fill="#FBF1E6" stroke={SOFT} strokeWidth={2} strokeDasharray="5 4" /><L p={[142, 162, 206, 162]} c={K} w={10} /><L p={[142, 188, 206, 188]} c={K} w={10} /><L p={[206, 162, 232, 175]} c={P} w={4} /><L p={[206, 188, 232, 175]} c={Q} w={4} />{twist(232, 296, 175, 5, 4)}</> })(),
+  },
+  "누전차단기": {
+    h: 178, alt: "영상변류기의 고리를 두 전선이 지난다. 부하로 10.03암페어가 나가고 10암페어가 돌아오며, 모자란 0.03암페어는 부하에서 땅으로 샌다. 그 차이를 보고 차단기가 끊는다",
+    caption: "성할 때는 나간 전류와 돌아온 전류가 같습니다. 땅으로 새면 그만큼 덜 돌아오므로 그 차이를 보고 끊습니다.",
+    body: <><L p={[8, 46, 238, 46]} w={2.5} /><L p={[8, 86, 238, 86]} w={2.5} c={BLUE} /><Box x={28} y={34} w={42} h={64}>접점</Box><Box x={238} y={34} w={56} h={64}>부하</Box><ellipse cx={122} cy={66} rx={15} ry={35} fill="none" stroke={RUST} strokeWidth={5} /><T x={122} y={20} c={RUST} b>영상변류기</T>
+      <A p={[146, 58, 180, 58]} w={2} /><T x={186} y={36} s={13} b>10.03[A]</T><A p={[180, 74, 146, 74]} c={BLUE} w={2} /><T x={190} y={106} c={BLUE} s={13} b>10[A]</T>
+      <A p={[266, 98, 266, 138]} c={RED} w={2.5} /><Earth x={266} y={140} c={RED} /><T x={280} y={120} a="start" c={RED} b s={13}>새는 전류</T><T x={280} y={137} a="start" c={RED} b s={13}>0.03[A]</T>
+      <L p={[122, 102, 122, 132]} c={RUST} /><Box x={36} y={132} w={176} h={30} c={RUST}>차이 0.03[A] → 끊음</Box><A p={[49, 131, 49, 100]} c={RUST} /></>,
+  },
+  "감지기와 유도등": {
+    h: 184, alt: "시간에 따른 주방의 온도. 조리할 때마다 빨리 올랐다 내려가고, 불이 나면 정해진 온도를 넘는다. 차동식은 빨리 오를 때마다, 정온식은 정해진 온도를 넘을 때만 울린다",
+    caption: "주방에서는 온도가 자주 뜁니다. 차동식은 조리할 때도 울리지만, 정온식은 정해진 온도를 넘어야 울립니다.",
+    body: <><Axes x={34} y={160} w={318} h={150} yl="온도" /><L p={[34, 62, 350, 62]} d c={RED} /><path d="M34 140C62 140 66 136 74 122C84 104 88 92 102 92C116 92 122 128 142 130C160 132 168 120 176 108C186 94 190 90 202 90C218 90 224 128 242 128C262 128 276 90 290 62C300 42 310 30 328 24" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+      {[[80, 111], [180, 103], [266, 107]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={6} fill={BLUE} />)}<circle cx={290} cy={62} r={8} fill={RED} /><T x={42} y={52} a="start" c={RED} b>정온식: 정해진 온도</T><T x={42} y={81} a="start" c={BLUE} b>차동식: 빨리 오르면</T><T x={140} y={178} s={13} c={SOFT}>조리할 때</T><T x={300} y={178} s={13} c={SOFT}>불이 났을 때</T></>,
+  },
+  "자기유지와 인터록": {
+    h: 222, alt: "왼쪽은 기동 단추 PB1과 나란히 둔 MC의 a접점이 손을 떼어도 전류를 이어 주는 자기유지 회로. 오른쪽은 MC1과 MC2의 코일 앞에 서로 상대의 b접점을 둔 인터록 회로",
+    caption: "왼쪽은 켜지면 자기 접점으로 전류를 스스로 이어 갑니다. 오른쪽은 하나가 켜지면 상대의 줄이 끊깁니다.",
+    body: <><T x={88} y={18} b>자기유지</T><L p={[18, 32, 158, 32]} w={2.5} /><L p={[18, 190, 158, 190]} w={2.5} /><Con x={46} y={32}>PB₁</Con><Con x={114} y={32}>MC</Con><L p={[46, 80, 114, 80]} /><Con x={46} y={80} nc>PB₂</Con><Ring x={46} y={146} r={18}>MC</Ring><L p={[46, 164, 46, 190]} />
+      <A p={[101, 38, 101, 74]} c={RUST} w={2.5} /><T x={94} y={104} a="start" c={RUST} s={13} b>손을 떼어도</T><T x={94} y={121} a="start" c={RUST} s={13} b>이 길로 흐름</T><T x={88} y={212} s={13}>PB₂를 누르면 꺼짐</T><L p={[180, 10, 180, 214]} c={LINE} w={1} />
+      <T x={276} y={18} b>인터록</T><L p={[202, 32, 350, 32]} w={2.5} /><L p={[202, 190, 350, 190]} w={2.5} />{([[222, "A", "MC₂", "MC₁"], [308, "B", "MC₁", "MC₂"]] as const).map(([x, p, k, m]) => <g key={p}><Con x={x} y={32}>{p}</Con><Con x={x} y={80} nc>{k}</Con><Ring x={x} y={146} r={18}>{m}</Ring><L p={[x, 164, x, 190]} /></g>)}
+      <A p={[242, 138, 298, 110]} c={RUST} w={2.5} /><T x={276} y={212} s={13} c={RUST} b>MC₁이 켜지면 B줄이 끊김</T></>,
+  },
 }
 
-/** 주제에 그림이 있으면 그린다. 없으면 아무것도 없음. */
+/** 주제나 소제목에 그림이 있으면 그린다. 없으면 아무것도 없음. */
 export default function ConceptFigure({ name }: { name: string }) {
   const f = FIGURES[name]
   return f ? <FigureView f={f} /> : null
