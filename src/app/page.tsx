@@ -143,7 +143,7 @@ export default async function Home() {
           <Link href="/electrician/silgi" className="group bg-paper border border-line rounded p-4 hover:border-wood flex flex-col">
             <h3 className="text-[17px] font-bold group-hover:text-rust">전기기능사 실기 · CraftsMan</h3>
             <p className="mt-1.5 text-[14px] leading-relaxed">희채의 전기교실 정희채 선생님의 3D 시뮬레이터 CraftsMan 받기와 사용법 영상.
-              이 사이트의 3D 시뮬레이터는 CraftsMan 을 허락받아 전기기능장용으로 넓힌 것입니다.</p>
+              후학을 위해 허락해 주신 정희채 선생님께 감사드립니다.</p>
             <span className="mt-auto pt-3 text-[14px] text-rust font-semibold">안내 보기 →</span>
           </Link>
         </div>
