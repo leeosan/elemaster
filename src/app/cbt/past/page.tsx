@@ -122,6 +122,12 @@ function CBTPastInner() {
           >
             빈출 퀴즈
           </button>
+          <button
+            onClick={() => router.push("/quiz/speed")}
+            className="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-600 border border-gray-200"
+          >
+            60초 스피드 퀴즈
+          </button>
           {isAdmin && (
             <button
               onClick={() => setTab("ai")}

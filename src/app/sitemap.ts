@@ -24,6 +24,7 @@ const PAGES: [path: string, priority: number, changeFrequency: Freq][] = [
   ...PLC_ROUNDS.map((r): [string, number, Freq] => [`/plc/exam/${r}`, 0.8, 'monthly']),
   ['/cbt', 0.9, 'weekly'],
   ['/quiz', 0.8, 'weekly'],
+  ['/quiz/speed', 0.8, 'weekly'],
   ['/concepts', 0.9, 'monthly'],
   ...CONCEPTS.map((s): [string, number, Freq] => [`/concepts/${s.slug}`, 0.8, 'monthly']),
   ['/videos', 0.8, 'weekly'],
