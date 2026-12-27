@@ -11,6 +11,7 @@ import Bars from "@/app/components/Bars"
 import { OptionText, QuestionImage } from "@/app/components/ExamText"
 import { OftenBadge } from "@/app/pildap/Often"
 import RelatedMedia from "../RelatedMedia"
+import FiringAngle from "../FiringAngle"
 import { Rounds, loadTypes, typeId } from "../Often"
 
 // 최다출제 (2026-12-25): 많이 나온 유형 차례. 누르면 그 유형의 기출을 그 자리에서 푼다. 묶음은 lib/cbt-types.ts.
@@ -201,6 +202,7 @@ function Question({ rows, onNext }: { rows: Row[]; onNext?: () => void }) {
         {shown && (mine === q.answer ? "맞았습니다." : `${mine ? "틀렸습니다. " : ""}정답은 ${q.answer}번입니다.`)}
       </p>
       {shown && q.explanation && <p className="mt-3 leading-relaxed whitespace-pre-wrap"><Bars text={q.explanation} /></p>}
+      {shown && <div className="mt-4 empty:hidden"><FiringAngle questionId={q.id} /></div>}
       {solution && <div className="mt-3 rounded border border-line bg-paper p-4 leading-relaxed whitespace-pre-wrap break-words"><Bars text={solution} /></div>}
       <div className="mt-3 flex flex-wrap gap-2">
         {!shown && <button type="button" onClick={() => setMine(0)} className={BTN}>정답 보기</button>}

@@ -8,6 +8,7 @@ import { loadWrongReview } from "@/lib/wrong-review"
 import WeakTopics from "@/app/components/WeakTopics"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
+import FiringAngle from "../FiringAngle"
 import { OftenBox, TypeNote, usePlaces, useTypes } from "../Often"
 import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody, QuestionImage } from "@/app/components/ExamText"
@@ -540,6 +541,7 @@ function CBTStartInner() {
                             <p><Bars text={q.explanation} /></p>
                           </div>
                         )}
+                        {q.id && <FiringAngle questionId={q.id} />}
                         {(type || place) && <TypeNote type={type} place={place} />}
                         {/* 관련 영상 (필기 자료 연동 2차): 제출 뒤 정답 확인에서 펼친 문제만 */}
                         {q.id && <RelatedMedia questionId={q.id} />}
@@ -696,6 +698,7 @@ function CBTStartInner() {
               <p><Bars text={q.explanation} /></p>
             </div>
           )}
+          {answered && showExplanation && q.id && <FiringAngle questionId={q.id} />}
           {answered && showExplanation && (type || place) && <TypeNote type={type} place={place} />}
           {/* 관련 영상 (필기 자료 연동 2차): 답을 고르고 [해설 보기]를 연 뒤에만 그려짐 → 그때 한 번 불러옴 */}
           {answered && showExplanation && q.id && <RelatedMedia questionId={q.id} />}
