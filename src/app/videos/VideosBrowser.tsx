@@ -1,183 +1,186 @@
 "use client"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
-import { MediaGrid } from "../cbt/RelatedMedia"
-import type { Media } from "@/lib/media-url"
+import { MediaPlayer } from "../cbt/RelatedMedia"
+import { youtubeThumb, type Media } from "@/lib/media-url"
 
-// /videos 화면 (서버가 넘긴 공개 자료로만 그림, 추가 DB 요청 없음).
-// 왼쪽(넓은 화면) = 과목 → 단원 → 주제 목록(영상 있는 것만, 개수), 좁은 화면 = 위쪽 고르기 칸.
-// 오른쪽 = 고른 주제 영상 + 같은 단원 전체·과목 전체·기능장 전체에 붙인 영상. 썸네일만, 누르면 재생(문제 화면과 같은 MediaGrid).
+// /videos 화면 (서버가 넘긴 공개 자료로만 그림, 추가 DB 요청 없음). 2026-12-28 다시 구성.
+// 위 = 주제 찾기 칸 + 과목 탭, 아래 = 고른 과목의 단원 → 주제 → 영상(주제마다 SHOW 개, 나머지는 [더 보기]), 맨 끝 = 과목 전체 강의.
+// 고른 과목은 주소의 # 뒤에 적는다(새로고침·뒤로 가기·링크 보내기).
 
-export type TopicRow = { id: number; subject: string; chapter: string; topic: string }
+export type TopicRow = { id: number; subject: string; chapter: string; topic: string; often: boolean }
 export type VideoRow = Media & { target: "exam" | "subject" | "chapter" | "topic"; subject: string | null; chapter: string | null; topic_id: number | null; sort_order: number }
+type Concepts = Record<number, { name: string; href: string }>
 
-// 과목 순서 (/cbt/popular 와 같음). 목록에 없는 과목은 뒤에 이름 순.
-const SUBJECT_ORDER = ["전기이론", "전기기기", "전기설비", "전력전자", "송배전공학", "디지털공학", "공업경영"]
-const CARD = "bg-paper border border-line rounded"
+const SHOW = 3
+const SUBJECT_ORDER = ["전기이론", "전기기기", "전력전자", "송배전공학", "전기설비", "디지털공학", "공업경영"]
+// 단원 차례 = 배우는 흐름. 여기 없는 단원은 뒤에 주제 번호 순.
+const CHAPTER_ORDER: Record<string, string[]> = {
+  "전기이론": ["직류회로", "정전계", "자기회로", "교류회로", "3상회로", "회로망", "비정현파", "과도현상", "4단자망", "전기계측"],
+  "송배전공학": ["전력계통", "송전선로", "조상설비", "안정도", "고장해석", "중성점접지", "이상전압", "차단기·개폐기", "보호계전", "변전소", "배전", "수력·화력", "원자력·신재생"],
+  "전기설비": ["총칙", "배선재료", "공사재료", "접지시스템", "저압설비", "수변전설비", "고압·특고압", "배전공사", "발전·변전", "분산형전원", "전기사용장소", "조명설비", "전기철도", "안전관리"],
+}
 
-type Sel = { kind: "topic"; id: number } | { kind: "chapter"; subject: string; chapter: string } | { kind: "subject"; subject: string } | { kind: "exam" }
+export default function VideosBrowser({ topics, videos, concepts }: { topics: TopicRow[]; videos: VideoRow[]; concepts: Concepts }) {
+  const { subjects, exam } = useMemo(() => build(topics, videos), [topics, videos])
+  const hash = useSyncExternalStore(onHash, readHash, () => "")
+  const [query, setQuery] = useState("")
+  const [playing, setPlaying] = useState<string | null>(null)
 
-export default function VideosBrowser({ topics, videos, concepts }: { topics: TopicRow[]; videos: VideoRow[]; concepts: Record<number, { name: string; href: string }> }) {
-  const tree = useMemo(() => build(topics, videos), [topics, videos])
-  const [sel, setSel] = useState<Sel | null>(() => tree.first)
+  if (!subjects.length) return <p className="mt-8 text-[15px] text-muted">아직 공개된 영상이 없습니다.</p>
 
-  if (!tree.first) return <p className="mt-8 text-[15px] text-muted">아직 공개된 영상이 없습니다.</p>
-
-  const groups = sel ? groupsFor(sel, tree) : []
-  const selKey = sel ? keyOf(sel) : ""
-  const concept = sel?.kind === "topic" ? concepts[sel.id] : undefined
+  const cur = subjects.find(s => s.name === hash) ?? subjects[0]
+  const q = norm(query)
+  const found = q ? subjects.flatMap(s => s.chapters.flatMap(c => c.topics.filter(t => norm(t.topic).includes(q) || norm(c.name).includes(q)))) : []
+  const list = { playing, onPlay: setPlaying }
 
   return (
-    <div className="mt-6 lg:grid lg:grid-cols-[280px_1fr] lg:gap-8">
-      {/* 좁은 화면: 고르기 칸 */}
-      <label className="lg:hidden block">
-        <span className="text-[13px] font-semibold text-muted">주제 고르기</span>
-        <select value={selKey} onChange={e => setSel(parseKey(e.target.value))}
-          className="mt-1 w-full border border-line rounded px-3 py-2.5 text-[15px] bg-white">
-          {tree.exam.length > 0 && <option value="exam">기능장 전체 ({tree.exam.length})</option>}
-          {tree.subjects.map(s => (
-            <optgroup key={s.name} label={`${s.name} (${s.total})`}>
-              {s.own.length > 0 && <option value={keyOf({ kind: "subject", subject: s.name })}>{s.name} 전체 ({s.own.length})</option>}
-              {s.chapters.map(c => [
-                c.own.length > 0 && <option key={"c" + c.name} value={keyOf({ kind: "chapter", subject: s.name, chapter: c.name })}>{c.name} · 단원 전체 ({c.own.length})</option>,
-                ...c.topics.map(t => <option key={t.id} value={keyOf({ kind: "topic", id: t.id })}>{c.name} · {t.topic} ({t.count})</option>),
-              ])}
-            </optgroup>
-          ))}
-        </select>
+    <div className="mt-6">
+      <label className="block max-w-xl">
+        <span className="text-[14px] font-semibold">주제 찾기</span>
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="예: 유도전동기, 접지, 관리도" enterKeyHint="search"
+          className="mt-1 w-full border border-line rounded bg-white px-3 py-2.5 text-[16px]" />
       </label>
 
-      {/* 넓은 화면: 목록 */}
-      <nav aria-label="과목·단원·주제" className="hidden lg:block">
-        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
-          {tree.exam.length > 0 && <Item on={selKey === "exam"} onClick={() => setSel({ kind: "exam" })} label="기능장 전체" count={tree.exam.length} strong />}
-          {tree.subjects.map(s => (
-            <div key={s.name} className="mt-4 first:mt-0">
-              <div className="flex items-baseline justify-between px-2 pb-1 border-b border-line">
-                <span className="text-[15px] font-bold">{s.name}</span>
-                <span className="text-[12px] text-muted tabular">{s.total}</span>
-              </div>
-              {s.own.length > 0 && <Item on={selKey === keyOf({ kind: "subject", subject: s.name })} onClick={() => setSel({ kind: "subject", subject: s.name })} label={`${s.name} 전체`} count={s.own.length} />}
-              {s.chapters.map(c => (
-                <div key={c.name} className="mt-1.5">
-                  {c.own.length > 0 ? (
-                    <Item on={selKey === keyOf({ kind: "chapter", subject: s.name, chapter: c.name })} onClick={() => setSel({ kind: "chapter", subject: s.name, chapter: c.name })}
-                      label={`${c.name} · 단원 전체`} count={c.own.length} />
-                  ) : (
-                    <p className="px-2 pt-1 text-[12px] font-semibold text-muted">{c.name}</p>
-                  )}
-                  {c.topics.map(t => (
-                    <Item key={t.id} on={selKey === keyOf({ kind: "topic", id: t.id })} onClick={() => setSel({ kind: "topic", id: t.id })} label={t.topic} count={t.count} indent />
-                  ))}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </nav>
+      {q ? (
+        <section className="mt-6" aria-label="찾은 주제">
+          <p className="text-[15px] text-muted" role="status">{found.length ? `찾은 주제 ${found.length}개` : "맞는 주제가 없습니다. 낱말을 짧게 줄여 보세요."}</p>
+          {found.map(t => <Topic key={t.id} t={t} path={`${t.subject} · ${t.chapter}`} concept={concepts[t.id]} {...list} />)}
+        </section>
+      ) : (
+        <>
+          <nav aria-label="과목" className="mt-5 grid grid-cols-4 sm:flex sm:flex-wrap gap-2">
+            {subjects.map(s => (
+              <a key={s.name} href={`#${s.name}`} aria-current={s === cur ? "true" : undefined}
+                onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); setPlaying(null); goSubject(s.name) }}
+                className={`flex items-center justify-center rounded border px-1 sm:px-4 min-h-11 text-[14px] sm:text-[15px] font-semibold whitespace-nowrap ${s === cur ? "bg-wood text-onwood border-wood" : "bg-paper border-line hover:border-wood"}`}>
+                {s.name}
+              </a>
+            ))}
+          </nav>
 
-      {/* 영상 */}
-      <section className="mt-6 lg:mt-0 min-w-0" aria-label="영상 목록">
-        {concept && (
-          <p className="mb-4 text-[15px]"><Link href={concept.href} className="font-semibold text-rust underline">필수개념 읽기: {concept.name}</Link></p>
-        )}
-        {groups.map(g => (
-          <div key={g.title} className="mb-8">
-            <h2 className="text-[17px] font-bold">{g.title} <span className="text-[14px] font-normal text-muted tabular">{g.items.length}</span></h2>
-            {g.sub && <p className="mt-0.5 text-[13px] text-muted">{g.sub}</p>}
-            <div className="mt-3"><MediaGrid key={selKey + g.title} items={g.items} cardClass={CARD} /></div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 text-[14px]">
+            {cur.chapters.map((c, i) => <Jump key={c.name} to={`ch-${i}`}>{c.name}</Jump>)}
+            {(cur.own.length > 0 || exam.length > 0) && <Jump to="ch-all">전체 강의</Jump>}
           </div>
-        ))}
-      </section>
+
+          {cur.chapters.map((c, i) => (
+            <section key={cur.name + c.name} id={`ch-${i}`} className="mt-9 scroll-mt-24">
+              <h2 className="text-[20px] font-bold border-b-2 border-wood pb-1.5">{c.name}</h2>
+              {c.own.length > 0 && <Block name="단원 전체 강의" items={c.own} k={`c${i}`} {...list} />}
+              {c.topics.map(t => <Topic key={t.id} t={t} concept={concepts[t.id]} {...list} />)}
+            </section>
+          ))}
+          {(cur.own.length > 0 || exam.length > 0) && (
+            <section key={cur.name} id="ch-all" className="mt-9 scroll-mt-24">
+              <h2 className="text-[20px] font-bold border-b-2 border-wood pb-1.5">전체 강의</h2>
+              {cur.own.length > 0 && <Block name={`${cur.name} 여러 주제`} items={cur.own} k="s" {...list} />}
+              {exam.length > 0 && <Block name="여러 과목" items={exam} k="e" {...list} />}
+            </section>
+          )}
+        </>
+      )}
     </div>
   )
 }
 
-function Item({ on, onClick, label, count, indent, strong }: { on: boolean; onClick: () => void; label: string; count: number; indent?: boolean; strong?: boolean }) {
+/** 단원으로 내려가기. 주소의 # 은 과목 이름이 쓰므로 바꾸지 않는다. */
+const Jump = ({ to, children }: { to: string; children: React.ReactNode }) => (
+  <button type="button" onClick={() => document.getElementById(to)?.scrollIntoView()} className="min-h-10 text-rust underline underline-offset-4">{children}</button>
+)
+
+type ListProps = { playing: string | null; onPlay: (k: string) => void }
+
+function Topic({ t, path, concept, ...list }: { t: TopicNode; path?: string; concept?: Concepts[number] } & ListProps) {
+  return <Block name={t.topic} often={t.often} path={path} concept={concept} items={t.items} k={`t${t.id}`} {...list} />
+}
+
+function Block({ name, often, path, concept, items, k, playing, onPlay }: { name: string; often?: boolean; path?: string; concept?: Concepts[number]; items: VideoRow[]; k: string } & ListProps) {
+  const [open, setOpen] = useState(false)
+  const rest = items.length - SHOW
   return (
-    <button type="button" onClick={onClick} aria-current={on ? "true" : undefined}
-      className={`w-full flex items-baseline justify-between gap-2 text-left rounded px-2 py-1.5 text-[14px] ${indent ? "pl-4" : ""} ${strong ? "font-semibold" : ""}
-        ${on ? "bg-wood text-onwood" : "hover:bg-paper"}`}>
-      <span className="min-w-0">{label}</span>
-      <span className={`shrink-0 text-[12px] tabular ${on ? "text-onwood/80" : "text-muted"}`}>{count}</span>
-    </button>
+    <div className="mt-5">
+      {path && <p className="text-[13px] text-muted">{path}</p>}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <h3 className="text-[17px] font-bold">{name}</h3>
+        {often && <span className="rounded bg-amp px-1.5 text-[12px] font-bold leading-[1.6] text-ink">빈출</span>}
+        {concept && <Link href={concept.href} aria-label={`${name} 개념 읽기`} className="ml-auto py-1 text-[14px] text-rust underline underline-offset-4">개념 읽기</Link>}
+      </div>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+        {(open ? items : items.slice(0, SHOW)).map(m => <Card key={m.id} m={m} on={playing === k + m.id} onPlay={() => onPlay(k + m.id)} />)}
+      </ul>
+      {rest > 0 && (
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${name} ${open ? "접기" : `${rest}개 더 보기`}`}
+          className="mt-2 min-h-11 w-full sm:w-auto rounded border border-line bg-paper px-5 text-[14px] font-semibold hover:border-wood">
+          {open ? "접기" : `${rest}개 더 보기`}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** 폰 = 왼쪽 썸네일 + 오른쪽 제목 한 줄, 넓은 화면 = 카드. 누르면 그 자리에서 재생(폰은 줄 전체 너비). */
+function Card({ m, on, onPlay }: { m: VideoRow; on: boolean; onPlay: () => void }) {
+  const site = m.provider === "youtube" ? "유튜브" : m.provider === "instagram" ? "인스타그램" : "원본·저작권"
+  const thumb = m.provider === "youtube" ? youtubeThumb(m.external_id) : m.thumbnail_url
+  const text = (
+    <>
+      <span className="line-clamp-2 text-[14px] sm:text-[15px] font-medium leading-snug [overflow-wrap:anywhere]">{cleanTitle(m.title)}</span>
+      {m.source && <span className="mt-0.5 block truncate text-[13px] text-muted">{m.source}</span>}
+    </>
+  )
+  const link = <a href={m.url} target="_blank" rel="noopener noreferrer" className="inline-block py-1 text-[13px] text-rust underline">{site}에서 보기</a>
+  if (on) return (
+    <li className="overflow-hidden rounded border border-wood bg-paper">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {m.provider === "image" ? <img src={m.thumbnail_url ?? ""} alt={m.title} className="block w-full h-auto p-2" /> : <MediaPlayer m={m} />}
+      <div className="px-3 py-2">{text}{link}</div>
+    </li>
+  )
+  return (
+    <li className="overflow-hidden rounded border border-line bg-paper hover:border-wood">
+      <button type="button" onClick={onPlay} aria-label={`${m.title} ${m.provider === "image" ? "크게 보기" : "재생"}`} className="flex w-full items-center text-left sm:block">
+        <span className="relative block aspect-video w-[136px] shrink-0 overflow-hidden bg-gray-100 sm:w-full">
+          {thumb ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumb} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          ) : <span className="absolute inset-0 flex items-center justify-center text-[13px] text-muted">{site}</span>}
+          {m.is_vertical && <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[12px] font-semibold text-white">짧은 영상</span>}
+        </span>
+        <span className="block min-w-0 flex-1 px-3 py-2">{text}</span>
+      </button>
+    </li>
   )
 }
 
 // ── 묶기 ───────────────────────────────────────────────────────────
-type TopicNode = TopicRow & { count: number }
+type TopicNode = TopicRow & { items: VideoRow[] }
 type ChapterNode = { name: string; own: VideoRow[]; topics: TopicNode[] }
-type SubjectNode = { name: string; own: VideoRow[]; chapters: ChapterNode[]; total: number }
-type Tree = { exam: VideoRow[]; subjects: SubjectNode[]; byTopic: Map<number, VideoRow[]>; topicOf: Map<number, TopicRow>; first: Sel | null }
+type SubjectNode = { name: string; own: VideoRow[]; chapters: ChapterNode[] }
 
-function build(topics: TopicRow[], videos: VideoRow[]): Tree {
-  const byTopic = new Map<number, VideoRow[]>()
-  const bySubject = new Map<string, VideoRow[]>()
-  const byChapter = new Map<string, VideoRow[]>()
-  const exam: VideoRow[] = []
-  for (const v of videos) {
-    if (v.target === "topic" && v.topic_id != null) push(byTopic, v.topic_id, v)
-    else if (v.target === "chapter" && v.subject && v.chapter) push(byChapter, v.subject + "\u0000" + v.chapter, v)
-    else if (v.target === "subject" && v.subject) push(bySubject, v.subject, v)
-    else if (v.target === "exam") exam.push(v)
-  }
-  const topicOf = new Map(topics.map(t => [t.id, t]))
-  const names = [...new Set(topics.map(t => t.subject))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "ko"))
-  const subjects: SubjectNode[] = []
-  for (const name of names) {
-    const chapters: ChapterNode[] = []
-    for (const t of topics.filter(t => t.subject === name)) {
-      let c = chapters.find(c => c.name === t.chapter)
-      if (!c) { c = { name: t.chapter, own: byChapter.get(name + "\u0000" + t.chapter) ?? [], topics: [] }; chapters.push(c) }
-      const count = byTopic.get(t.id)?.length ?? 0
-      if (count > 0) c.topics.push({ ...t, count })
-    }
-    const kept = chapters.filter(c => c.own.length > 0 || c.topics.length > 0)
-    const own = bySubject.get(name) ?? []
-    const total = own.length + kept.reduce((a, c) => a + c.own.length + c.topics.reduce((b, t) => b + t.count, 0), 0)
-    if (total > 0) subjects.push({ name, own, chapters: kept, total })
-  }
-  const s0 = subjects[0], c0 = s0?.chapters[0]
-  const first: Sel | null = c0?.topics[0] ? { kind: "topic", id: c0.topics[0].id }
-    : c0 ? { kind: "chapter", subject: s0.name, chapter: c0.name }
-    : s0 ? { kind: "subject", subject: s0.name }
-    : exam.length ? { kind: "exam" } : null
-  return { exam, subjects, byTopic, topicOf, first }
+function build(topics: TopicRow[], videos: VideoRow[]): { subjects: SubjectNode[]; exam: VideoRow[] } {
+  // 주제 안 차례: 가로 강의 → 짧은 세로 영상 → 제목에 한글이 없는 영상(같은 것끼리는 관리자 순서 그대로)
+  const late = (v: VideoRow) => (/[가-힣]/.test(v.title) ? 0 : 2) + (v.is_vertical ? 1 : 0)
+  const pick = (f: (v: VideoRow) => boolean) => videos.filter(f).sort((a, b) => late(a) - late(b))
+  const subjects = [...new Set(topics.map(t => t.subject))].sort((a, b) => rank(SUBJECT_ORDER, a) - rank(SUBJECT_ORDER, b)).map((name): SubjectNode => {
+    const mine = topics.filter(t => t.subject === name)
+    const order = CHAPTER_ORDER[name] ?? []
+    const chapters = [...new Set(mine.map(t => t.chapter))].sort((a, b) => rank(order, a) - rank(order, b)).map((c): ChapterNode => ({
+      name: c,
+      own: pick(v => v.target === "chapter" && v.subject === name && v.chapter === c),
+      topics: mine.filter(t => t.chapter === c).map(t => ({ ...t, items: pick(v => v.target === "topic" && v.topic_id === t.id) })).filter(t => t.items.length > 0),
+    })).filter(c => c.own.length > 0 || c.topics.length > 0)
+    return { name, chapters, own: pick(v => v.target === "subject" && v.subject === name) }
+  }).filter(s => s.chapters.length > 0 || s.own.length > 0)
+  return { subjects, exam: pick(v => v.target === "exam") }
 }
 
-function groupsFor(sel: Sel, tree: Tree): { title: string; sub?: string; items: VideoRow[] }[] {
-  const out: { title: string; sub?: string; items: VideoRow[] }[] = []
-  const add = (title: string, items: VideoRow[] | undefined, sub?: string) => { if (items && items.length) out.push({ title, sub, items }) }
-  const subjectNode = (name: string) => tree.subjects.find(s => s.name === name)
-  if (sel.kind === "topic") {
-    const t = tree.topicOf.get(sel.id)
-    if (!t) return out
-    add(t.topic, tree.byTopic.get(t.id), `${t.subject} · ${t.chapter}`)
-    add(`${t.chapter} 단원 전체`, subjectNode(t.subject)?.chapters.find(c => c.name === t.chapter)?.own, t.subject)
-    add(`${t.subject} 과목 전체`, subjectNode(t.subject)?.own)
-  } else if (sel.kind === "chapter") {
-    add(`${sel.chapter} 단원 전체`, subjectNode(sel.subject)?.chapters.find(c => c.name === sel.chapter)?.own, sel.subject)
-    add(`${sel.subject} 과목 전체`, subjectNode(sel.subject)?.own)
-  } else if (sel.kind === "subject") {
-    add(`${sel.subject} 과목 전체`, subjectNode(sel.subject)?.own)
-  }
-  add("기능장 전체", tree.exam)
-  return out
-}
+const rank = (order: string[], s: string) => { const i = order.indexOf(s); return i < 0 ? 99 : i }
+const norm = (s: string) => s.toLowerCase().replace(/[\s·()/,-]/g, "")
+/** 제목 뒤에 줄줄이 붙은 해시태그는 화면에서만 뺀다. */
+const cleanTitle = (s: string) => s.replace(/\s*#[^\s#]+/g, "").trim() || s
 
-const rank = (s: string) => { const i = SUBJECT_ORDER.indexOf(s); return i < 0 ? 99 : i }
-function push<K>(m: Map<K, VideoRow[]>, k: K, v: VideoRow) { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]) }
-function keyOf(s: Sel): string {
-  switch (s.kind) {
-    case "topic": return `t:${s.id}`
-    case "chapter": return `c:${s.subject}\u0000${s.chapter}`
-    case "subject": return `s:${s.subject}`
-    case "exam": return "exam"
-  }
-}
-function parseKey(k: string): Sel {
-  if (k === "exam") return { kind: "exam" }
-  if (k.startsWith("t:")) return { kind: "topic", id: Number(k.slice(2)) }
-  if (k.startsWith("c:")) { const [subject, chapter] = k.slice(2).split("\u0000"); return { kind: "chapter", subject, chapter } }
-  return { kind: "subject", subject: k.slice(2) }
-}
+// ── 고른 과목 = 주소의 # ─────────────────────────────────────────────
+const onHash = (f: () => void) => { addEventListener("hashchange", f); return () => removeEventListener("hashchange", f) }
+const readHash = () => { try { return decodeURIComponent(location.hash.slice(1)) } catch { return "" } }
+const goSubject = (name: string) => { history.replaceState(history.state, "", `#${encodeURIComponent(name)}`); dispatchEvent(new HashChangeEvent("hashchange")) }

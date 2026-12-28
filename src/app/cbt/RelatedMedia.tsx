@@ -21,9 +21,12 @@ function loadMedia(qid: number): Promise<Media[] | null> {
   let p = inflight.get(qid)
   if (!p) {
     p = (async () => {
-      const { data, error } = await createClient().rpc("media_for_question", { qid }).select(MEDIA_COLS)
+      const { data, error } = await createClient().rpc("media_for_question", { qid }).select(`${MEDIA_COLS},target`)
       if (error || !Array.isArray(data)) return null // 실패는 기억하지 않음(다음에 다시)
-      const rows = (data as unknown as Media[]).filter(m => m.provider === "youtube" || m.provider === "instagram" || (m.provider === "image" && m.thumbnail_url))
+      const all = data as unknown as (Media & { target: string })[]
+      // 과목 "전체 강의"(여러 주제를 다루는 긴 영상, 2026-12-28)는 이 문제의 주제·단원 영상이 없을 때만 3개까지
+      const near = all.filter(m => m.target !== "subject")
+      const rows = (near.length ? near : all.slice(0, 3)).filter(m => m.provider === "youtube" || m.provider === "instagram" || (m.provider === "image" && m.thumbnail_url))
       cache.set(qid, rows)
       return rows
     })().finally(() => inflight.delete(qid))
