@@ -2,7 +2,6 @@ import { pageMeta } from "@/lib/seo"
 import { anonClient } from "@/lib/supabase-server"
 import { MEDIA_COLS, type Media } from "@/lib/media-url"
 import { conceptOfTopic } from "@/lib/concept-videos"
-import MOVES from "@/lib/video-moves.json"
 import VideosBrowser, { type VideoRow, type TopicRow } from "./VideosBrowser"
 
 // 상단 메뉴 "영상 강의" (2026-12-21, 2026-12-28 과목 → 단원 → 주제 순서로 다시 구성). 필기(전기기능장) 공개 영상.
@@ -47,18 +46,8 @@ export default async function VideosPage() {
       {failed ? (
         <p className="mt-8 text-[15px] text-red-700">영상 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
       ) : (
-        <VideosBrowser topics={topics} videos={process.env.VERCEL_ENV === "production" ? videos : moved(videos)} concepts={conceptOfTopic()} />
+        <VideosBrowser topics={topics} videos={videos} concepts={conceptOfTopic()} />
       )}
     </main>
   )
-}
-
-/** 미리보기 전용(2026-12-28): 운영 DB 를 바꾸기 전에 배정표(docs/db/2026-12-28-video-topics.sql)대로 옮긴 모습을 보인다. SQL 실행 뒤 이 함수와 video-moves.json 을 지운다. */
-function moved(videos: VideoRow[]): VideoRow[] {
-  const to = MOVES as Record<string, { topic?: number; subject?: string; last?: boolean }>
-  return videos.map((v) => {
-    const d = to[v.id]
-    if (!d) return v
-    return { ...v, target: d.topic ? "topic" as const : d.subject ? "subject" as const : "exam" as const, topic_id: d.topic ?? null, subject: d.subject ?? null, chapter: null, sort_order: v.sort_order + (d.last ? 900 : 0) }
-  }).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
 }

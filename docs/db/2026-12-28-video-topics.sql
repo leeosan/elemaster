@@ -1,8 +1,7 @@
 -- 2026-12-28 영상 강의(/videos) 주제 다시 나누기: 공개 필기 영상 461줄 가운데 73줄의 연결 대상만 바꾼다.
--- ★ 아직 실행 안 함: lee 확인 뒤 ① 실행. ② 는 고르는 것(숨기기 제안)이라 따로 승인받는다.
+-- ★ 실행함: 2026-12-28 ①·② (lee 승인, 채팅 Claude 가 Supabase 커넥터로).
 -- 바뀌는 칸 = target·topic_id·subject·sort_order·updated_at. 공개 여부(is_public)·제목은 그대로. sort_order 는 전체 강의에서 맨 뒤로 보낼 것만 +900(숨기기 제안과 같은 영상). 비공개 143줄은 건드리지 않는다.
 -- to_topic 이 있으면 그 주제로, to_subject 가 있으면 그 과목의 "전체 강의"로, 둘 다 없으면 여러 과목 공통(target = exam).
--- 실행한 뒤 src/lib/video-moves.json 과 그것을 읽는 곳(src/app/videos/page.tsx)을 지운다(미리보기 전용).
 
 -- ① 옮기기 (하나라도 지금 주제가 다르면 멈추고 아무것도 안 바뀜)
 begin;
@@ -80,7 +79,7 @@ insert into mv values
   (919, 92, 83, null, 0),  -- [전기_29] 배선용차단기(MCCB) 초보 기술자 완벽 실무 가이드_KEC규정 기반 전선 선정 및 보호협조 
   (920, 76, null, '전기설비', 0),  -- [2026] 전기산업기사 실기 핵심 빈출 KEC💡 시험 전에 꼭 챙겨가세요☄️
   (921, 76, null, '전기설비', 0),  -- 2026 KEC 한국전기설비규정 오디오북 1부 | 100 총칙~140 접지시스템 조문 낭독 · 핵심정리 (전
-  (922, 35, 83, null, 0)  -- 🎯 전기기사 실기 시험에 무조건 나오는 '수용률', 이것만 알면 끝! ✒️ 계산 공식+의미;
+  (922, 35, 83, null, 0);  -- 🎯 전기기사 실기 시험에 무조건 나오는 '수용률', 이것만 알면 끝! ✒️ 계산 공식+의미
 do $$ begin
   if (select count(*) from public.media_links m join mv on mv.id = m.id
        where m.target = 'topic' and m.topic_id = mv.from_topic and m.is_public) <> 73 then
@@ -93,8 +92,8 @@ update public.media_links m set
 from mv where mv.id = m.id;
 commit;
 
--- ② (따로 승인) 기능장 필기와 맞지 않거나 겹치는 영상 16개 숨기기
--- update public.media_links set is_public = false, updated_at = now() where id in (102, 235, 236, 281, 301, 324, 376, 872, 879, 883, 892, 894, 903, 908, 914, 918);
+-- ② 기능장 필기와 맞지 않거나 겹치는 영상 16개 숨기기
+update public.media_links set is_public = false, updated_at = now() where id in (102, 235, 236, 281, 301, 324, 376, 872, 879, 883, 892, 894, 903, 908, 914, 918);
 
 -- ③ 확인: 기대 subject 34 · exam 2 · topic 425 (② 를 하면 공개 수가 줄어듦)
 -- select target, count(*) from public.media_links where is_public and coalesce(subject, '') not in ('필답', 'PLC') group by 1;
