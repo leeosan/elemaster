@@ -4,8 +4,13 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 코드를 쓰기 전에 `AGENTS.md` 대로 `node_modules/next/dist/docs/` 의 해당 글을 읽는다.
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
-## 지금 상태 (2026-12-26)
-- **운영(main) = `a6d804a` = 첫 화면이 좁은 휴대폰에서 옆으로 밀리던 것 고침**(2026-12-26 22:10 운영 배포, "좁은 휴대폰에서 첫 화면이 옆으로 밀리는 문제를 고쳐 elemaster.kr 운영에 배포할까요?" → 사용자 "진행", Claude 가 `git push origin a6d804a…:main`, 빨리감기 `93aedff..a6d804a`, 커밋 하나). 글·시뮬레이터·DB 안 바꿈.
+## 지금 상태 (2026-12-30)
+- **운영(main) = `34f59d8` = 첫 화면에 소개 쇼츠 링크**(2026-12-30 08:25 운영 배포, "elemaster.kr 첫 화면에 이 쇼츠 링크를 넣어 운영에 배포할까요?" → 사용자 "좋아", Claude 가 `git push origin 34f59d8…:main`, 빨리감기 `ba0d6e8..34f59d8`, 커밋 하나). 시뮬레이터·DB 안 바꿈.
+  첫 화면 두 단추 아래 "실기·PLC·필답·필기를 한눈에: 유튜브 47초 영상"(새 탭). 주소는 `src/app/components/SimVideoLink.tsx` 의 `INTRO_SHORT`.
+  확인: tsc·eslint 0·`next build` 통과, 08:26:38 Vercel Production 성공(elemaster-lpjw0pc59-leeosans-projects.vercel.app), 다섯 폭(1536~320)에서 넘침 0·콘솔 오류 0, 누르면 쇼츠가 열림, 로그인 없이 앞뒤 비교 = 첫 화면 글만 다름.
+  되돌리기 = `git revert 34f59d8` 후 푸시. 가지 `intro-short-link` 는 main 에 다 들어 있음(마무리 때 지움).
+- 그 전 운영: `ba0d6e8`·`c6c3d52` = 다른 세션이 올린 것(영상 강의 재구성, PLC 기출 회차별 문제).
+- 그 전 운영: **`a6d804a` = 첫 화면이 좁은 휴대폰에서 옆으로 밀리던 것 고침**(2026-12-26 22:10 운영 배포, "좁은 휴대폰에서 첫 화면이 옆으로 밀리는 문제를 고쳐 elemaster.kr 운영에 배포할까요?" → 사용자 "진행", Claude 가 `git push origin a6d804a…:main`, 빨리감기 `93aedff..a6d804a`, 커밋 하나). 글·시뮬레이터·DB 안 바꿈.
   `src/app/page.tsx` 필기 표 상자(`overflow-x-auto`)에 `relative`: 안 보이는 머리 칸(`sr-only` = absolute)이 상자 밖으로 나가 폭 372 보다 좁으면 화면이 밀렸다. **옆으로 미는 표에 `sr-only` 를 넣을 때는 상자에 `relative` 를 같이 준다.**
   확인: tsc·eslint 0·`next build` 통과, 22:11:51 Vercel Production 성공(elemaster-77k19bt2s-leeosans-projects.vercel.app), 폭 아홉(1536~320)에서 밀림 0, 로그인 없이 앞뒤 66개 항목 비교 다른 곳 0, 다른 화면 19개도 폭 360 에서 밀림 없음.
   되돌리기 = `git revert a6d804a` 후 푸시. 가지 `home-narrow` 는 main 에 다 들어 있음(마무리 때 지움).
