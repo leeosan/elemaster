@@ -2,6 +2,7 @@
 const SIM_VIDEO = "https://www.youtube.com/watch?v=F9mj2GzDoZo"     // 실기 3D 배선 시뮬레이터
 const STUDY_VIDEO = "https://www.youtube.com/watch?v=OjVp5xYwSJQ"   // 필기·필답
 const SWITCH_VIDEO = "https://www.youtube.com/watch?v=FypxIgDqmys"  // 도움 영상: 셀렉터 스위치 a·b 접점과 공통선
+const INTRO_SHORT = "https://www.youtube.com/shorts/yX9gVAte02c"     // 사이트 소개 쇼츠 47초: 실기·PLC·필답·필기
 
 type Props = { children?: React.ReactNode }
 
@@ -20,6 +21,11 @@ export default function SimVideoLink({ children }: Props) {
 /** 필기·필답을 공부하는 모습 */
 export function StudyVideoLink({ children }: Props) {
   return <VideoLink href={STUDY_VIDEO}>{children}</VideoLink>
+}
+
+/** 사이트 전체 소개 쇼츠 */
+export function IntroShortLink({ children = "유튜브 47초 영상" }: Props) {
+  return <VideoLink href={INTRO_SHORT}>{children}</VideoLink>
 }
 
 /** 셀렉터 스위치 도움 영상을 그 장면("분:초")부터 */

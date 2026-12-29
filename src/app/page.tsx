@@ -3,7 +3,7 @@ import { anonClient } from "@/lib/supabase-server"
 import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
 import { pageMeta } from "@/lib/seo"
-import SimVideoLink, { StudyVideoLink } from "@/app/components/SimVideoLink"
+import SimVideoLink, { IntroShortLink, StudyVideoLink } from "@/app/components/SimVideoLink"
 
 export const metadata = pageMeta({
   path: "/",
@@ -75,6 +75,7 @@ export default async function Home() {
             <Link href="/cbt/past?exam=1" className="bg-amp text-ink font-bold text-[16px] px-5 py-3 rounded hover:brightness-105">필기 CBT 풀기</Link>
             <Link href="/simulator" className="bg-paper border-2 border-wood text-ink font-bold text-[16px] px-5 py-[10px] rounded hover:bg-white">실기 시뮬레이터 데모</Link>
           </div>
+          <p className="mt-4 text-[15px] leading-relaxed">실기·PLC·필답·필기를 한눈에: <IntroShortLink /></p>
         </div>
         <figure className="bg-paper border border-line rounded p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
