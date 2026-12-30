@@ -1,8 +1,8 @@
 /** 소개 영상(유튜브, 새 탭)으로 가는 글자 링크. 영상을 새로 올리면 여기 주소만 바꾼다. */
-const SIM_VIDEO = "https://www.youtube.com/watch?v=F9mj2GzDoZo"     // 실기 3D 배선 시뮬레이터
+const SIM_VIDEO = "https://www.youtube.com/watch?v=tV3c9IdyqQE"     // 실기 3D 배선 시뮬레이터
 const STUDY_VIDEO = "https://www.youtube.com/watch?v=OjVp5xYwSJQ"   // 필기·필답
-const SWITCH_VIDEO = "https://www.youtube.com/watch?v=FypxIgDqmys"  // 도움 영상: 셀렉터 스위치 a·b 접점과 공통선
-const INTRO_SHORT = "https://www.youtube.com/shorts/yX9gVAte02c"     // 사이트 소개 쇼츠 47초: 실기·PLC·필답·필기
+const SWITCH_VIDEO = "https://www.youtube.com/watch?v=SSimk5kNX_U"  // 도움 영상: 셀렉터 스위치 a·b 접점과 공통선
+const INTRO_SHORT = "https://www.youtube.com/shorts/LdHlyMLZihY"     // 사이트 소개 쇼츠 47초: 실기·PLC·필답·필기
 
 type Props = { children?: React.ReactNode }
 
