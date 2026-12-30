@@ -5,7 +5,11 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-30)
-- **운영(main) = `6244254` = 나의 학습: 학습 기록 전체 초기화**(2026-12-30 13:28 운영 배포, "운영 DB 에 학습 기록·AI 모의고사 점수 지우기 권한을 더하는 SQL 을 실행한 뒤, 이 초기화 기능(커밋 6244254)을 elemaster.kr 운영에 배포할까요?" → 사용자 "배포", Claude 가 `git push origin 6244254…:main`, 빨리감기 `33bcbb7..6244254`, 커밋 하나). 시뮬레이터 안 바꿈.
+- **운영(main) = `1c28877` = 유튜브 영상 주소: 원작 표기를 뺀 새 영상으로**(2026-12-30 14:54 운영 배포, 사용자 "확인했다. 네 편 새로 올리기, 사이트 운영 배포, 옛 영상 비공개까지 진행해줘", Claude 가 `git push origin 1c28877…:main`, 빨리감기 `6244254..1c28877`, 커밋 하나, `src/app/components/SimVideoLink.tsx` 만). 글·시뮬레이터·DB 안 바꿈.
+  희채의 전기교실 표기는 사이트 전기기능사 부분에만 둔다(2026-12-30 사용자 지시) → 표기가 들어 있던 유튜브 네 편을 표기 없이 다시 올리고 주소 셋을 바꿈: `SIM_VIDEO` = tV3c9IdyqQE, `SWITCH_VIDEO` = SSimk5kNX_U(0:51·1:29 그대로), `INTRO_SHORT` = shorts/LdHlyMLZihY. `STUDY_VIDEO`(OjVp5xYwSJQ) 그대로. 옛 네 편은 비공개(지우지 않음).
+  사이트 안 원작 표기 = 첫 화면 전기기능사 카드·`/electrician`·`/electrician/silgi` 와 이 파일에만 있어 뺄 곳 없었음(그대로 둠).
+  확인: tsc·eslint 0·`next build` 통과, 미리보기 elemaster-r8diglekv 에서 링크 확인, 14:55:55 Production 성공, 운영 `/`·`/silgi-guide`·`/cbt`·`/pildap`·`/simulator` 의 영상 링크 모두 새 주소·옛 주소 0. 되돌리기 = `git revert 1c28877` 후 푸시(옛 영상도 다시 공개해야 함). 가지 `video-relink` 는 main 에 다 들어 있음(마무리 때 지움). 시뮬레이터 쪽 기록 = 211절.
+- 그 전 운영: **`6244254` = 나의 학습: 학습 기록 전체 초기화**(2026-12-30 13:28 운영 배포, "운영 DB 에 학습 기록·AI 모의고사 점수 지우기 권한을 더하는 SQL 을 실행한 뒤, 이 초기화 기능(커밋 6244254)을 elemaster.kr 운영에 배포할까요?" → 사용자 "배포", Claude 가 `git push origin 6244254…:main`, 빨리감기 `33bcbb7..6244254`, 커밋 하나). 시뮬레이터 안 바꿈.
   `/mypage` 맨 아래 "학습 기록 초기화" 칸 [전체 초기화] → 과년도 오답 `wrong_answers`·북마크 `bookmarks`·학습 기록 `study_logs`(스트릭·합격 예측)·AI 모의고사 `ai_mock_results`·`ai_mock_wrong` 을 개수와 함께 고르고(처음 모두) "초기화" 입력 뒤 지움 → 다시 세어 남으면 알림, 위 숫자·목록·약한 주제·AI 모의고사 칸 다시 읽음.
   지우기는 브라우저 로그인 세션(RLS, 자기 줄만)으로만(`src/lib/learning-reset.ts`, service role 안 씀). 게시글·댓글·메모·필답 표시·필수개념 복습은 안 지움. 화면 `src/app/mypage/ResetCard.tsx`, 붙임 `src/app/mypage/page.tsx`.
   **DB 바꿈**(13:27:25, Supabase 마이그레이션 `20261230042725 learning_reset_delete_own` = `docs/db/2026-12-30-learning-reset.sql` ①): 정책 `study_logs_delete_own`·`ai_mock_results_delete_own`(delete, authenticated, `user_id = (select auth.uid())`) + `grant delete on ai_mock_results to authenticated`. 확인 ② = 두 정책·권한 DELETE,INSERT,SELECT·RLS 켜짐. 오답·북마크·AI 모의고사 오답은 전부터 자기 줄 지우기 정책 있음.
