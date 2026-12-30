@@ -5,7 +5,11 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-30)
-- **운영(main) = `34f59d8` = 첫 화면에 소개 쇼츠 링크**(2026-12-30 08:25 운영 배포, "elemaster.kr 첫 화면에 이 쇼츠 링크를 넣어 운영에 배포할까요?" → 사용자 "좋아", Claude 가 `git push origin 34f59d8…:main`, 빨리감기 `ba0d6e8..34f59d8`, 커밋 하나). 시뮬레이터·DB 안 바꿈.
+- **운영(main) = `33bcbb7` = 첫 화면 필기 표: 휴대폰에서 풀기 단추가 종목 아래에 보이게**(2026-12-30 12:05 운영 배포, "이 고침(`33bcbb7`)을 elemaster.kr 운영에 배포할까요?" → 사용자 "고", Claude 가 `git push origin 33bcbb7…:main`, 빨리감기 `34f59d8..33bcbb7`, 커밋 하나, `src/app/page.tsx` 만). 글·시뮬레이터·DB 안 바꿈.
+  폭 640 밑(`sm` 밑)은 풀기 칸·머리 칸을 숨기고 같은 단추(없는 종목은 "준비 중")를 종목 아래 줄(`colSpan={3}`)에 둠, 폭 359 이하는 칸 옆 여백 `px-2`. 전에는 폭 412 이하에서 단추가 표 상자 밖에 숨었다. 머리 칸 "풀기" 는 `sr-only sm:not-sr-only` → `hidden sm:table-cell`(PC 에서 `not-sr-only` 가 여백을 0 으로 만들어 16px 어긋나 있던 것도 맞음).
+  확인: tsc·eslint 0·`next build` 통과, 09:58 미리보기 성공, 12:06:44 Production 배포 만들어짐 → 12:07:04 운영에서 새 페이지. 이 PC 와 운영에서 폭 17가지(1536~320) 모두 화면·표 상자 밀림 0·단추 넷 모두 상자 안·콘솔 오류 0, PC 폭 앞뒤 그림 차이 = 머리 글자 "풀기" 한 곳.
+  되돌리기 = `git revert 33bcbb7` 후 푸시. 가지 `home-mobile-buttons` 는 main 에 다 들어 있음(마무리 때 지움).
+- 그 전 운영: **`34f59d8` = 첫 화면에 소개 쇼츠 링크**(2026-12-30 08:25 운영 배포, "elemaster.kr 첫 화면에 이 쇼츠 링크를 넣어 운영에 배포할까요?" → 사용자 "좋아", Claude 가 `git push origin 34f59d8…:main`, 빨리감기 `ba0d6e8..34f59d8`, 커밋 하나). 시뮬레이터·DB 안 바꿈.
   첫 화면 두 단추 아래 "실기·PLC·필답·필기를 한눈에: 유튜브 47초 영상"(새 탭). 주소는 `src/app/components/SimVideoLink.tsx` 의 `INTRO_SHORT`.
   확인: tsc·eslint 0·`next build` 통과, 08:26:38 Vercel Production 성공(elemaster-lpjw0pc59-leeosans-projects.vercel.app), 다섯 폭(1536~320)에서 넘침 0·콘솔 오류 0, 누르면 쇼츠가 열림, 로그인 없이 앞뒤 비교 = 첫 화면 글만 다름.
   되돌리기 = `git revert 34f59d8` 후 푸시. 가지 `intro-short-link` 는 main 에 다 들어 있음(마무리 때 지움).
