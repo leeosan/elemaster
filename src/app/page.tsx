@@ -1,4 +1,5 @@
-﻿import Link from "next/link"
+﻿import { Fragment } from "react"
+import Link from "next/link"
 import { anonClient } from "@/lib/supabase-server"
 import { EXAM_SCHEDULE, EXAM_YEAR } from "@/lib/exam-schedule"
 import { PUBLIC_MAX_YEAR } from "@/lib/public-questions"
@@ -86,40 +87,48 @@ export default async function Home() {
       </section>
 
       <Section no="01" title="필기 CBT" more={{ href: "/cbt", label: "종목 고르기" }}>
-        {/* relative: 없으면 안 보이는 머리 칸(sr-only)이 이 상자 밖으로 나가, 폭 372 보다 좁은 휴대폰에서 화면이 옆으로 밀린다 */}
+        {/* relative: 표 안 칸이 absolute(sr-only 등)가 되어도 이 상자 밖으로 나가 휴대폰 화면을 옆으로 밀지 않게(2026-12-26). 풀기 머리 칸은 2026-12-30 부터 휴대폰에서 숨김 */}
         <div className="bg-paper border border-line rounded overflow-x-auto relative">
           <table className="w-full text-[15px]">
             <thead>
               <tr className="text-left text-[13px] text-muted border-b border-line">
-                <th className="px-4 py-2.5 font-semibold">종목</th>
-                <th className="px-4 py-2.5 font-semibold text-right">기출 문제</th>
-                <th className="px-4 py-2.5 font-semibold">연도</th>
-                <th className="px-4 py-2.5 font-semibold sr-only sm:not-sr-only">풀기</th>
+                <th className="px-4 max-[359px]:px-2 py-2.5 font-semibold">종목</th>
+                <th className="px-4 max-[359px]:px-2 py-2.5 font-semibold text-right">기출 문제</th>
+                <th className="px-4 max-[359px]:px-2 py-2.5 font-semibold">연도</th>
+                <th className="px-4 py-2.5 font-semibold hidden sm:table-cell">풀기</th>
               </tr>
             </thead>
             <tbody>
               {stats.length === 0 && (
                 <tr><td colSpan={4} className="px-4 py-4 text-muted">문제 수를 불러오지 못했습니다. <Link href="/cbt" className="text-rust underline">필기 CBT</Link> 에서 고르세요.</td></tr>
               )}
-              {stats.map(s => (
-                <tr key={s.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3 font-semibold whitespace-nowrap">{s.name}</td>
-                  <td className="px-4 py-3 text-right tabular whitespace-nowrap">{s.count ? `${nf.format(s.count)}문제` : <span className="text-muted">-</span>}</td>
-                  <td className="px-4 py-3 tabular whitespace-nowrap">{s.minYear && s.maxYear ? `${s.minYear}~${s.maxYear}` : <span className="text-muted">-</span>}</td>
-                  <td className="px-4 py-3">
-                    {s.count ? (
-                      <div className="flex flex-wrap gap-2">
-                        <Link href={`/cbt/past?exam=${s.id}`} className="bg-wood text-onwood text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">과년도 풀기</Link>
-                        <Link href={`/cbt/start?exam=${s.id}&mode=random`} className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">랜덤 모의고사</Link>
-                        {s.id === 1 && <Link href="/ai-mock" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">AI 모의고사</Link>}
-                        {s.id === 1 && <Link href="/concepts" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">필수개념</Link>}
-                      </div>
-                    ) : (
-                      <span className="text-[14px] text-muted">준비 중</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {stats.map((s, i) => {
+                const last = i === stats.length - 1
+                const play = s.count ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Link href={`/cbt/past?exam=${s.id}`} className="bg-wood text-onwood text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">과년도 풀기</Link>
+                    <Link href={`/cbt/start?exam=${s.id}&mode=random`} className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">랜덤 모의고사</Link>
+                    {s.id === 1 && <Link href="/ai-mock" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">AI 모의고사</Link>}
+                    {s.id === 1 && <Link href="/concepts" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">필수개념</Link>}
+                  </div>
+                ) : (
+                  <span className="text-[14px] text-muted">준비 중</span>
+                )
+                // 폭 640 밑(휴대폰)은 풀기 칸을 숨기고 같은 단추를 종목 아래 줄(세 칸 합침)에 둔다: 전에는 표 오른쪽 밖에 숨어 옆으로 밀어야 보였다(2026-12-30). 폭 359 이하는 칸 옆 여백 8px(폴드 바깥 화면 344·320 에서도 세 칸이 상자 안에)
+                return (
+                  <Fragment key={s.id}>
+                    <tr className={last ? undefined : "sm:border-b border-line"}>
+                      <td className="px-4 max-[359px]:px-2 py-3 font-semibold whitespace-nowrap">{s.name}</td>
+                      <td className="px-4 max-[359px]:px-2 py-3 text-right tabular whitespace-nowrap">{s.count ? `${nf.format(s.count)}문제` : <span className="text-muted">-</span>}</td>
+                      <td className="px-4 max-[359px]:px-2 py-3 tabular whitespace-nowrap">{s.minYear && s.maxYear ? `${s.minYear}~${s.maxYear}` : <span className="text-muted">-</span>}</td>
+                      <td className="hidden sm:table-cell px-4 py-3">{play}</td>
+                    </tr>
+                    <tr className={last ? "sm:hidden" : "sm:hidden border-b border-line"}>
+                      <td colSpan={3} className="px-4 max-[359px]:px-2 pb-3">{play}</td>
+                    </tr>
+                  </Fragment>
+                )
+              })}
             </tbody>
           </table>
         </div>
