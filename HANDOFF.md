@@ -5,7 +5,13 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
 ## 지금 상태 (2026-12-30)
-- **운영(main) = `33bcbb7` = 첫 화면 필기 표: 휴대폰에서 풀기 단추가 종목 아래에 보이게**(2026-12-30 12:05 운영 배포, "이 고침(`33bcbb7`)을 elemaster.kr 운영에 배포할까요?" → 사용자 "고", Claude 가 `git push origin 33bcbb7…:main`, 빨리감기 `34f59d8..33bcbb7`, 커밋 하나, `src/app/page.tsx` 만). 글·시뮬레이터·DB 안 바꿈.
+- **운영(main) = `6244254` = 나의 학습: 학습 기록 전체 초기화**(2026-12-30 13:28 운영 배포, "운영 DB 에 학습 기록·AI 모의고사 점수 지우기 권한을 더하는 SQL 을 실행한 뒤, 이 초기화 기능(커밋 6244254)을 elemaster.kr 운영에 배포할까요?" → 사용자 "배포", Claude 가 `git push origin 6244254…:main`, 빨리감기 `33bcbb7..6244254`, 커밋 하나). 시뮬레이터 안 바꿈.
+  `/mypage` 맨 아래 "학습 기록 초기화" 칸 [전체 초기화] → 과년도 오답 `wrong_answers`·북마크 `bookmarks`·학습 기록 `study_logs`(스트릭·합격 예측)·AI 모의고사 `ai_mock_results`·`ai_mock_wrong` 을 개수와 함께 고르고(처음 모두) "초기화" 입력 뒤 지움 → 다시 세어 남으면 알림, 위 숫자·목록·약한 주제·AI 모의고사 칸 다시 읽음.
+  지우기는 브라우저 로그인 세션(RLS, 자기 줄만)으로만(`src/lib/learning-reset.ts`, service role 안 씀). 게시글·댓글·메모·필답 표시·필수개념 복습은 안 지움. 화면 `src/app/mypage/ResetCard.tsx`, 붙임 `src/app/mypage/page.tsx`.
+  **DB 바꿈**(13:27:25, Supabase 마이그레이션 `20261230042725 learning_reset_delete_own` = `docs/db/2026-12-30-learning-reset.sql` ①): 정책 `study_logs_delete_own`·`ai_mock_results_delete_own`(delete, authenticated, `user_id = (select auth.uid())`) + `grant delete on ai_mock_results to authenticated`. 확인 ② = 두 정책·권한 DELETE,INSERT,SELECT·RLS 켜짐. 오답·북마크·AI 모의고사 오답은 전부터 자기 줄 지우기 정책 있음.
+  확인: tsc 0·eslint 새 파일 0·`next build` 통과, 지우기 논리 가짜 DB 시험 15/15, 화면(이 PC, 브라우저 안 가짜 Supabase) 33/33, 12:33 미리보기 성공, 13:29:43 운영 JS 에 새 칸. 진짜 계정으로 지워 보기는 아직(사용자, 시험 계정 권함).
+  되돌리기 = `git revert 6244254` 후 푸시 + DB 는 SQL ③. 가지 `mypage-reset` 은 main 에 다 들어 있음(마무리 때 지움).
+- 그 전 운영: **`33bcbb7` = 첫 화면 필기 표: 휴대폰에서 풀기 단추가 종목 아래에 보이게**(2026-12-30 12:05 운영 배포, "이 고침(`33bcbb7`)을 elemaster.kr 운영에 배포할까요?" → 사용자 "고", Claude 가 `git push origin 33bcbb7…:main`, 빨리감기 `34f59d8..33bcbb7`, 커밋 하나, `src/app/page.tsx` 만). 글·시뮬레이터·DB 안 바꿈.
   폭 640 밑(`sm` 밑)은 풀기 칸·머리 칸을 숨기고 같은 단추(없는 종목은 "준비 중")를 종목 아래 줄(`colSpan={3}`)에 둠, 폭 359 이하는 칸 옆 여백 `px-2`. 전에는 폭 412 이하에서 단추가 표 상자 밖에 숨었다. 머리 칸 "풀기" 는 `sr-only sm:not-sr-only` → `hidden sm:table-cell`(PC 에서 `not-sr-only` 가 여백을 0 으로 만들어 16px 어긋나 있던 것도 맞음).
   확인: tsc·eslint 0·`next build` 통과, 09:58 미리보기 성공, 12:06:44 Production 배포 만들어짐 → 12:07:04 운영에서 새 페이지. 이 PC 와 운영에서 폭 17가지(1536~320) 모두 화면·표 상자 밀림 0·단추 넷 모두 상자 안·콘솔 오류 0, PC 폭 앞뒤 그림 차이 = 머리 글자 "풀기" 한 곳.
   되돌리기 = `git revert 33bcbb7` 후 푸시. 가지 `home-mobile-buttons` 는 main 에 다 들어 있음(마무리 때 지움).
