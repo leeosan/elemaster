@@ -7,6 +7,7 @@ import { isStillWrong } from "@/lib/regrade"
 import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody } from "@/app/components/ExamText"
 import MockCard from "./MockCard"
+import ResetCard from "./ResetCard"
 import WeakTopics from "@/app/components/WeakTopics"
 import { OftenBadge } from "@/app/pildap/Often"
 import { OftenBox, TypeNote, usePlaces, useTypes } from "@/app/cbt/Often"
@@ -28,6 +29,7 @@ export default function MyPage() {
   const [singleAiLoading, setSingleAiLoading] = useState<number | null>(null)
   const [streak, setStreak] = useState(0)
   const [passPredict, setPassPredict] = useState<number | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)   // 학습 기록 초기화 뒤 +1 = 아래 숫자·목록과 약한 주제·AI 모의고사 칸을 다시 읽음
   const router = useRouter()
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function MyPage() {
       if (recent5.length > 0) {
         const avg = recent5.reduce((sum: number, l: any) => sum + l.score, 0) / recent5.length
         setPassPredict(Math.round(avg))
-      }
+      } else setPassPredict(null)   // 초기화 뒤 다시 읽을 때 옛 값이 남지 않게
 
       // 통계
       const thisWeek = (wrongData || []).filter(w => {
@@ -92,10 +94,11 @@ export default function MyPage() {
         subjects[s] = (subjects[s] || 0) + 1
       })
       setStats({ total: (wrongData || []).length, thisWeek, subjects })
+      setReviewIndex(null)
       setLoading(false)
     }
     init()
-  }, [])
+  }, [reloadKey])
 
   const deleteWrong = async (id: number) => {
     const supabase = createClient()
@@ -162,7 +165,7 @@ export default function MyPage() {
           </div>
         </div>
 
-        <WeakTopics title="내 약한 주제" note="과년도와 AI 모의고사에서 틀린 문제를 주제별로 셌습니다. 위에서부터 공부하세요." className="bg-white rounded-xl shadow mb-6" />
+        <WeakTopics key={`weak${reloadKey}`} title="내 약한 주제" note="과년도와 AI 모의고사에서 틀린 문제를 주제별로 셌습니다. 위에서부터 공부하세요." className="bg-white rounded-xl shadow mb-6" />
 
         {/* 과목별 오답 현황 */}
         {Object.keys(stats.subjects).length > 0 && (
@@ -182,7 +185,7 @@ export default function MyPage() {
           </div>
         )}
 
-        <MockCard />
+        <MockCard key={`mock${reloadKey}`} />
 
         {/* 탭 */}
         <div className="flex gap-2 mb-4">
@@ -358,6 +361,8 @@ export default function MyPage() {
             )}
           </div>
         )}
+
+        <ResetCard uid={user.id} onDone={() => setReloadKey((k) => k + 1)} />
       </div>
     </div>
   )
