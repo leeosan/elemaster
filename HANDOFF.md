@@ -4,8 +4,12 @@ Next.js 16.2.3 (App Router, Turbopack) · React 19 · Tailwind v4 · Supabase (`
 코드를 쓰기 전에 `AGENTS.md` 대로 `node_modules/next/dist/docs/` 의 해당 글을 읽는다.
 시뮬레이터(Unity) 쪽 기록은 `D:\Unity\ElecMasterSim\HANDOFF.md`.
 
-## 지금 상태 (2026-12-30)
-- **운영(main) = `1c28877` = 유튜브 영상 주소: 원작 표기를 뺀 새 영상으로**(2026-12-30 14:54 운영 배포, 사용자 "확인했다. 네 편 새로 올리기, 사이트 운영 배포, 옛 영상 비공개까지 진행해줘", Claude 가 `git push origin 1c28877…:main`, 빨리감기 `6244254..1c28877`, 커밋 하나, `src/app/components/SimVideoLink.tsx` 만). 글·시뮬레이터·DB 안 바꿈.
+## 지금 상태 (2027-01-02)
+- **운영(main) = `a30f549` = 시뮬레이터 build132: [벨테스터] 단추 동작**(2027-01-02 01:38 운영 배포, 사용자 "build132 를 직접 눌러 확인했다. elemaster.kr 운영 배포를 승인한다", Claude 가 `git push origin a30f549…:main`, 빨리감기 `1c28877..a30f549`, 커밋 하나, 강제 아님). 글·DB·다른 세션 파일 안 바꿈.
+  바꾼 것: Unity 파일 넷을 새 `public/simulator/build132/Build/` 에(빌드 폴더·집용 zip 과 sha256 같음) · **build131 폴더는 되돌리기용으로 남김** · 틀 `build124/index.html` 번호 다섯 곳(주소 그대로) · `BUILD`·`BUILD_DATE`(2027-01-02) · 첫 화면 "데모 build132" · `/simulator` 7단계 ⑦ 설명에 벨테스터 한 문장(`SilgiSteps.tsx`, 벨테스터 설명 자리는 거기뿐). 도면 40장은 사이트 것과 같아 그대로.
+  확인: tsc·eslint 0·`next build` 통과 · 이 PC(127.0.0.1) 로그인 없이 build132·build131 파일·도면·연동 zip 401, 틀 주소 307 · 틀로 열어 버전 글 "build132 · 21bf538", build132 파일만 받음, 도면 네 장 200, 콘솔 오류 0 · 미리보기 01:37:37 성공(가지 `sim-build132`) · 올리기 직전 fetch = main 그대로 · 01:39:46 운영 반영 · 운영 로그인 없이 앞뒤 114개 항목 비교 = 번호·날짜·⑦ 한 줄만 다름, 창 8가지 콘솔 오류 0·가로 넘침 0·[로그인] 첫 화면 안(1280x593).
+  되돌리기 = 사이트에서 `git revert a30f549` 후 `git push origin <그 커밋>:main`(build131 폴더가 main 에 있어 틀이 곧바로 build131 을 가리킴) 또는 Vercel Instant Rollback 으로 `1c28877` 배포(사용자, 대시보드). 가지 `sim-build132` 는 main 에 다 들어 있음(마무리 때 지움, 이번에는 가지 정리 안 함). 시뮬레이터 쪽 기록 = 213절.
+- 그 전 운영: **`1c28877` = 유튜브 영상 주소: 원작 표기를 뺀 새 영상으로**(2026-12-30 14:54 운영 배포, 사용자 "확인했다. 네 편 새로 올리기, 사이트 운영 배포, 옛 영상 비공개까지 진행해줘", Claude 가 `git push origin 1c28877…:main`, 빨리감기 `6244254..1c28877`, 커밋 하나, `src/app/components/SimVideoLink.tsx` 만). 글·시뮬레이터·DB 안 바꿈.
   희채의 전기교실 표기는 사이트 전기기능사 부분에만 둔다(2026-12-30 사용자 지시) → 표기가 들어 있던 유튜브 네 편을 표기 없이 다시 올리고 주소 셋을 바꿈: `SIM_VIDEO` = tV3c9IdyqQE, `SWITCH_VIDEO` = SSimk5kNX_U(0:51·1:29 그대로), `INTRO_SHORT` = shorts/LdHlyMLZihY. `STUDY_VIDEO`(OjVp5xYwSJQ) 그대로. 옛 네 편은 비공개(지우지 않음).
   사이트 안 원작 표기 = 첫 화면 전기기능사 카드·`/electrician`·`/electrician/silgi` 와 이 파일에만 있어 뺄 곳 없었음(그대로 둠).
   확인: tsc·eslint 0·`next build` 통과, 미리보기 elemaster-r8diglekv 에서 링크 확인, 14:55:55 Production 성공, 운영 `/`·`/silgi-guide`·`/cbt`·`/pildap`·`/simulator` 의 영상 링크 모두 새 주소·옛 주소 0. 되돌리기 = `git revert 1c28877` 후 푸시(옛 영상도 다시 공개해야 함). 가지 `video-relink` 는 main 에 다 들어 있음(마무리 때 지움). 시뮬레이터 쪽 기록 = 211절.
