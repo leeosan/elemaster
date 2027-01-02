@@ -8,6 +8,8 @@ import { loadWrongReview } from "@/lib/wrong-review"
 import WeakTopics from "@/app/components/WeakTopics"
 import { useSearchParams, useRouter } from "next/navigation"
 import RelatedMedia from "../RelatedMedia"
+import PrincipleLink from "@/app/components/PrincipleLink"
+import { markSeen } from "@/lib/seen-questions"
 import { OftenBox, TypeNote, usePlaces, useTypes } from "../Often"
 import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody, QuestionImage } from "@/app/components/ExamText"
@@ -154,12 +156,17 @@ function CBTStartInner() {
     if (finished || loading || mode === "instant") return
     const timer = setInterval(() => {
       setTimeLeft(t => {
-        if (t <= 1) { clearInterval(timer); setFinished(true); return 0 }
+        if (t <= 1) { clearInterval(timer); return 0 }   // 끝내고 저장하는 것은 아래 "시간이 다 됨"
         return t - 1
       })
     }, 1000)
     return () => clearInterval(timer)
   }, [finished, loading, mode])
+
+  // 푼 문제로 적어 둠: 3분 원리 뒤에 권하는 비슷한 문제에서 뺀다
+  useEffect(() => {
+    if (finished) markSeen(questions.filter((_, i) => answers[i] !== undefined).map(q => `q${q.id}`))
+  }, [finished, questions, answers])
 
   const fetchNotes = async (questionId: number) => {
     setNotesLoading(true)
@@ -318,7 +325,7 @@ function CBTStartInner() {
         user_id: user.id, question_id: q.id,
         my_answer: myAnswer || null, correct_answer: q.answer,
         solved_at: new Date().toISOString()
-      }, { onConflict: "user_id,question_id" })
+      }, { onConflict: "user_id,question_id", ignoreDuplicates: myAnswer === undefined })   // 답하지 않은 문제는 전에 틀린 기록(내 답·틀린 날)을 덮지 않는다
     }
     if (wrongOnly) return   // 오답만 푼 점수는 학습 기록(하루 점수·합격 예측)에 섞지 않는다
     const { correct } = getScore()
@@ -335,6 +342,16 @@ function CBTStartInner() {
     questions.forEach((q, i) => { if (answers[i] === q.answer) correct++ })
     return { correct, total: questions.length, score: Math.round((correct / questions.length) * 100) }
   }
+
+  const submit = async () => { setFinished(true); await saveWrongAnswers() }
+
+  // 시간이 다 됨: [제출]을 누른 것과 같이 채점하고 저장한다 (2027-01-02 lee. 전에는 결과만 보이고 오답·점수가 저장되지 않았다).
+  // 하나도 풀지 않고 켜 둔 시험은 0점으로 남지 않게 저장하지 않는다.
+  useEffect(() => {
+    if (timeLeft > 0 || finished || loading || mode === "instant" || questions.length === 0) return
+    if (Object.keys(answers).length > 0) void submit()
+    else setFinished(true)
+  })
 
   const moveTo = (idx: number) => {
     setCurrent(idx)
@@ -356,6 +373,7 @@ function CBTStartInner() {
     // 정답 모드: 이미 답을 선택한 문제는 변경 불가 (정답이 노출됐으므로)
     if (mode === "instant" && answers[current] !== undefined) return
     setAnswers(prev => ({ ...prev, [current]: num }))
+    if (mode === "instant") markSeen([`q${questions[current].id}`])
     // 정답 모드: 선택 즉시 해설 자동 펼침
     setShowExplanation(mode === "instant")
   }
@@ -540,6 +558,7 @@ function CBTStartInner() {
                             <p><Bars text={q.explanation} /></p>
                           </div>
                         )}
+                        <PrincipleLink questionId={q.id} wrong={!isCorrect} />
                         {(type || place) && <TypeNote type={type} place={place} />}
                         {/* 관련 영상 (필기 자료 연동 2차): 제출 뒤 정답 확인에서 펼친 문제만 */}
                         {q.id && <RelatedMedia questionId={q.id} />}
@@ -602,7 +621,7 @@ function CBTStartInner() {
             <span className="text-xs font-semibold text-green-600 flex-shrink-0 hidden sm:inline">시간 제한 없음</span>
           )}
 
-          <button onClick={async () => { setFinished(true); await saveWrongAnswers() }} className="text-sm bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 flex-shrink-0">제출</button>
+          <button onClick={submit} className="text-sm bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 flex-shrink-0">제출</button>
         </div>
         <div className="max-w-6xl mx-auto mt-2 bg-gray-200 rounded-full h-1.5">
           <div className="bg-blue-600 h-1.5 rounded-full transition-all" style={{ width: `${((current + 1) / questions.length) * 100}%` }} />
@@ -696,6 +715,8 @@ function CBTStartInner() {
               <p><Bars text={q.explanation} /></p>
             </div>
           )}
+          {/* 시험 모드에서는 채점이 끝난 뒤(아래 정답 확인)에만 보인다 */}
+          {mode === "instant" && answered && showExplanation && <PrincipleLink questionId={q.id} wrong={answers[current] !== q.answer} />}
           {answered && showExplanation && (type || place) && <TypeNote type={type} place={place} />}
           {/* 관련 영상 (필기 자료 연동 2차): 답을 고르고 [해설 보기]를 연 뒤에만 그려짐 → 그때 한 번 불러옴 */}
           {answered && showExplanation && q.id && <RelatedMedia questionId={q.id} />}

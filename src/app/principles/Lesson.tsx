@@ -4,26 +4,32 @@ import Link from "next/link"
 import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody } from "@/app/components/ExamText"
 import { MEMO_STEPS, STEPS, type Ask, type Cover, type Lesson as LessonData, type Past, type Read } from "@/lib/principles/types"
-import { CALC_KINDS, calcKind } from "@/lib/calculator-links"
+import { calcKind } from "@/lib/calculator-links"
+import { linkedLesson } from "@/lib/principle-links"
+import { BackToQuestion, CalcLink, SimilarQuestions, cameFrom } from "./AfterLesson"
 import { markDone } from "./done"
 import type { PastQuestion } from "./load"
 
 // 3분 원리 수업 화면: 한 화면에 한 단계. 예상·기출·한 번 더는 답을 골라야 넘어간다. 점수·시간은 세지 않고, 끝낸 주제만 적는다(done.ts).
 //  - 기출을 틀리면 까닭이 있는 단계로 보내고, 거기서 [풀던 문제로] 로 돌아온다.
 
-type Props = { lesson: LessonData; past: Record<string, PastQuestion>; figs: Record<string, React.ReactNode>; concept: string; next: { slug: string; name: string } }
+type Props = { lesson: LessonData; past: Record<string, PastQuestion>; figs: Record<string, React.ReactNode>; concept: string; video: string | null; next: { slug: string; name: string } }
 const MAIN = "flex-1 min-h-12 px-4 rounded bg-wood text-onwood text-[16px] font-semibold hover:brightness-125 disabled:opacity-40"
 const SUB = "min-h-12 px-4 rounded border border-wood text-[16px] font-semibold hover:bg-board"
 const NUM = ["①", "②", "③", "④"]
 
 const Rich = ({ text }: { text: string }) => <>{text.split("**").map((s, i) => (i % 2 ? <b key={i}><Bars text={s} /></b> : <Bars key={i} text={s} />))}</>
 
-export default function Lesson({ lesson, past, figs, concept, next }: Props) {
+export default function Lesson({ lesson, past, figs, concept, video, next }: Props) {
   const { pages } = lesson, steps = lesson.memo ? MEMO_STEPS : STEPS
   const [at, setAt] = useState(0)
   const [picks, setPicks] = useState<Record<number, number>>({})   // 화면마다 마지막으로 고른 보기(0부터)
   const [shown, setShown] = useState<Record<number, boolean>>({})  // 기출에서 [답 보기] 를 누른 화면
   const [from, setFrom] = useState<number | null>(null)            // 다시 보러 오기 전에 풀던 기출
+  const [origin, setOrigin] = useState<number | null>(null)        // 틀리고 온 기출(주소의 ?from=)
+  // 미리 만들어 둔 화면이라 주소의 ?from= 은 브라우저에서만 읽는다
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setOrigin(cameFrom(lesson.slug)) }, [lesson.slug])
   const top = useRef<HTMLHeadingElement>(null), nav = useRef<HTMLDivElement>(null)
   const page = pages[at], picked = picks[at], last = at === pages.length - 1
 
@@ -42,7 +48,8 @@ export default function Lesson({ lesson, past, figs, concept, next }: Props) {
   const finished = last && open
   useEffect(() => { if (finished) markDone(lesson.slug) }, [finished, lesson.slug])
   const sameStep = pages.filter((p) => p.step === page.step), nth = sameStep.indexOf(page) + 1
-  const first = pages[0]
+  const first = pages[0], practice = !!linkedLesson(lesson.slug)
+  const calcs = practice ? [...new Set([...pages.flatMap((p) => (p.k === "past" ? [calcKind(p)] : [])), origin ? calcKind({ id: origin }) : undefined])].filter((k) => k !== undefined) : []
 
   return (
     <main className="max-w-xl mx-auto px-4 pt-4 pb-6">
@@ -50,6 +57,7 @@ export default function Lesson({ lesson, past, figs, concept, next }: Props) {
         <Link href="/principles" className="text-rust underline">3분 원리</Link>
         <span className="text-muted">{lesson.name}</span>
       </div>
+      {origin !== null && !finished && <div className="mt-2"><BackToQuestion className="min-h-11 text-[14px] text-rust underline" /></div>}
       <ol aria-label="단계" className="mt-3 grid grid-cols-5 gap-1.5">
         {steps.map((s, i) => (
           <li key={s} aria-current={page.step === i + 1 ? "step" : undefined}
@@ -74,10 +82,14 @@ export default function Lesson({ lesson, past, figs, concept, next }: Props) {
       {last && open && (
         <section className="mt-4 text-[15px]">
           <p className="font-semibold">{lesson.name}, 여기까지입니다.</p>
+          {practice && <SimilarQuestions slug={lesson.slug} from={origin} />}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link href={`/principles/${next.slug}`} className="px-4 py-2.5 rounded bg-wood text-onwood font-semibold">다음 원리: {next.name}</Link>
+            {origin !== null && <BackToQuestion className="px-4 py-2.5 rounded bg-wood text-onwood font-semibold" />}
+            <Link href={`/principles/${next.slug}`} className={`px-4 py-2.5 rounded font-semibold ${origin !== null ? "border border-wood" : "bg-wood text-onwood"}`}>다음 원리: {next.name}</Link>
             <Link href={concept} className="px-4 py-2.5 rounded border border-wood font-semibold">필수개념에서 정리 보기</Link>
+            {video && <Link href={video} className="px-4 py-2.5 rounded border border-wood font-semibold">이 주제 영상 보기</Link>}
           </div>
+          {calcs.map((k) => <div key={k}><CalcLink kind={k} /></div>)}
           {lesson.source && <p className="mt-3 text-[13px] leading-relaxed text-muted">값의 출처: {lesson.source}</p>}
         </section>
       )}
@@ -194,9 +206,7 @@ function PastView({ p, q, picked, pick, solved, reveal, backStep, review }: {
           </div>
         )}
         {solved && <p className="mt-4 text-[16px] leading-[1.7]"><Bars text={p.why} /></p>}
-        {solved && calc && (
-          <a href={`/calculator#${calc}`} target="_blank" rel="noopener" className="mt-3 inline-flex min-h-11 items-center text-[15px] font-semibold text-rust underline">계산기로 누르는 법: {CALC_KINDS[calc]} (새 창)</a>
-        )}
+        {solved && calc && <CalcLink kind={calc} />}
       </div>
     </>
   )

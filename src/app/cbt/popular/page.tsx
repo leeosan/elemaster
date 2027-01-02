@@ -11,6 +11,8 @@ import Bars from "@/app/components/Bars"
 import { OptionText, QuestionImage } from "@/app/components/ExamText"
 import { OftenBadge } from "@/app/pildap/Often"
 import RelatedMedia from "../RelatedMedia"
+import PrincipleLink from "@/app/components/PrincipleLink"
+import { markSeen } from "@/lib/seen-questions"
 import { Rounds, loadTypes, typeId } from "../Often"
 
 // 최다출제 (2026-12-25): 많이 나온 유형 차례. 누르면 그 유형의 기출을 그 자리에서 푼다. 묶음은 lib/cbt-types.ts.
@@ -191,7 +193,7 @@ function Question({ rows, onNext }: { rows: Row[]; onNext?: () => void }) {
           const look = !shown ? "border-line bg-paper hover:border-wood"
             : n === q.answer ? "border-green-700 bg-green-50 font-semibold text-green-800" : n === mine ? "border-red-600 bg-red-50 text-red-700" : "border-line bg-paper text-muted"
           return (
-            <button key={n} type="button" disabled={shown} onClick={() => setMine(n)} className={`block w-full rounded border-2 px-4 py-3 text-left break-words ${look}`}>
+            <button key={n} type="button" disabled={shown} onClick={() => { setMine(n); markSeen(rows.map((r) => `q${r.id}`)) }} className={`block w-full rounded border-2 px-4 py-3 text-left break-words ${look}`}>
               {n}. <OptionText text={option(q, n)} />{shown && (n === q.answer ? " (정답)" : n === mine ? " (내 답)" : "")}
             </button>
           )
@@ -201,6 +203,7 @@ function Question({ rows, onNext }: { rows: Row[]; onNext?: () => void }) {
         {shown && (mine === q.answer ? "맞았습니다." : `${mine ? "틀렸습니다. " : ""}정답은 ${q.answer}번입니다.`)}
       </p>
       {shown && q.explanation && <p className="mt-3 leading-relaxed whitespace-pre-wrap"><Bars text={q.explanation} /></p>}
+      {shown && <PrincipleLink questionId={q.id} wrong={!!mine && mine !== q.answer} className="mt-3" />}
       {solution && <div className="mt-3 rounded border border-line bg-paper p-4 leading-relaxed whitespace-pre-wrap break-words"><Bars text={solution} /></div>}
       <div className="mt-3 flex flex-wrap gap-2">
         {!shown && <button type="button" onClick={() => setMine(0)} className={BTN}>정답 보기</button>}
