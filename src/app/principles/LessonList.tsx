@@ -2,7 +2,7 @@
 import Link from "next/link"
 import { useDone } from "./done"
 
-type Item = { slug: string; name: string; teaser: string }
+type Item = { slug: string; name: string; teaser: string; memo?: true }
 
 /** 과목별 주제 목록. 끝낸 주제는 이 브라우저의 기록으로 표시한다. */
 export default function LessonList({ groups }: { groups: { subject: string; items: Item[] }[] }) {
@@ -25,7 +25,7 @@ export default function LessonList({ groups }: { groups: { subject: string; item
               <li key={l.slug}>
                 <Link href={`/principles/${l.slug}`} prefetch={false} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-board">
                   <span className="min-w-0">
-                    <span className="block text-[17px] font-semibold leading-snug">{l.name}</span>
+                    <span className="block text-[17px] font-semibold leading-snug">{l.name}{l.memo && <span className="ml-2 inline-block rounded border border-rust px-1.5 text-[12px] leading-[1.5] text-rust align-[2px]">외우기</span>}</span>
                     <span className="block mt-0.5 text-[14px] leading-snug text-muted">{l.teaser}</span>
                   </span>
                   {done.has(l.slug) && <span className="shrink-0 rounded bg-[#E6F0E0] px-2 py-0.5 text-[13px] font-semibold text-[#256428]">끝냄</span>}

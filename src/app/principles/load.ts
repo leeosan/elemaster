@@ -14,7 +14,7 @@ const OPTS = "option_1, option_2, option_3, option_4, answer"
  *  - 기출: 공개 키로 읽어 2019년 이후는 DB 규칙(RLS)과 연도 조건 둘 다로 막힌다.
  *  - 새로 쓴 문제: 관리자가 공개한 것만. 빈출 퀴즈와 같은 조건(lib/quiz-server.ts). */
 export async function loadPast(lesson: Lesson): Promise<Record<string, PastQuestion>> {
-  const pages = lesson.pages.filter((p) => p.k === "past"), ids = (ai: boolean) => pages.filter((p) => !!p.ai === ai).map((p) => p.id)
+  const pages = lesson.pages.filter((p) => p.k === "past").filter((p) => !p.own), ids = (ai: boolean) => pages.filter((p) => !!p.ai === ai).map((p) => p.id)
   const out: Record<string, PastQuestion> = {}
   const put = (key: string, answer: number, q: PastQuestion) => { if (pages.some((p) => pastKey(p) === key && p.answer === answer)) out[key] = q }
   const readPast = async () => {
