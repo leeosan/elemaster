@@ -167,8 +167,8 @@ export default function MyPage() {
           </div>
         </div>
 
-        <ReviewCard key={`review${reloadKey}`} uid={user.id} rows={wrongAnswers} onDelete={deleteWrong}
-          onWrong={(id, patch) => setWrongAnswers(prev => prev.map(w => w.id === id ? { ...w, ...patch } : w))} />
+        <ReviewCard key={`review${reloadKey}`} rows={wrongAnswers} onDelete={deleteWrong}
+          onSaved={(id, patch) => setWrongAnswers(prev => prev.map(w => w.id === id ? { ...w, ...patch } : w))} />
 
         <WeakTopics key={`weak${reloadKey}`} title="내 약한 주제" note="과년도와 AI 모의고사에서 틀린 문제를 주제별로 셌습니다. 위에서부터 공부하세요." className="bg-white rounded-xl shadow mb-6" />
 

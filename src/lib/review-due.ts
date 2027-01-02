@@ -1,11 +1,13 @@
-// 틀린 문제를 3일, 7일 뒤 다시 묻는다 (2027-01-02 lee). 틀린 때는 이미 있는 wrong_answers.solved_at 을 쓰고, 새 표를 만들지 않는다.
-//  - 또 틀리면 solved_at 이 지금으로 바뀌어 처음부터 다시 센다. 맞히면 몇 번째까지 마쳤는지를 이 브라우저에만, 회원 번호별로 적는다.
+// 틀린 문제를 3일, 7일 뒤 다시 묻는다 (2027-01-02 lee, 필기 전 과목). 회원의 오답 기록(wrong_answers)만 쓴다.
+//  - solved_at = 틀린 때, reviewed_at = "다시 풀어 볼까요?"에서 마지막으로 답한 때(docs/db/2027-01-02-wrong-reviewed.sql). 그래서 어느 기기에서나 같다.
+//  - 틀린 날부터 답한 날까지의 날 수로 몇 번째 차례를 마쳤는지 안다. 또 틀리면 solved_at 이 지금으로 바뀌어 처음부터 다시 센다.
 //  - 날짜는 시각이 아니라 달력 날로 센다(월요일 밤에 틀리면 목요일 아침부터).
-export const REVIEW_SUBJECT = "전기기기"   // 지금은 한 과목만
+//  - 과목이 일곱이라 한꺼번에 쌓이지 않게 하루에 DAILY 개까지만 묻는다. 나머지는 다음 날로 넘어간다.
 export const REVIEW_DAYS = [3, 7] as const
-export type Passed = Record<string, [solvedAt: string, stage: number]>
+export const DAILY = 10
+export type Reviewed = { solved_at: string; reviewed_at?: string | null }
 
-const KEY = "elemaster_review_v1", DAY = 86_400_000
+const DAY = 86_400_000
 const dayOf = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DAY)
 
 /** 지난 날 수로 본 차례: 0 = 아직, 1 = 3일 지남, 2 = 7일 지남 */
@@ -14,16 +16,11 @@ export function stageOf(solvedAt: string, now = new Date()): number {
   return REVIEW_DAYS.filter((d) => days >= d).length
 }
 /** 지금 물을 차례. 물을 것이 없으면 0. */
-export function dueStage(row: { question_id: number; solved_at: string }, passed: Passed, now = new Date()): number {
-  const p = passed[row.question_id], stage = stageOf(row.solved_at, now)
-  return stage > (p?.[0] === row.solved_at ? p[1] : 0) ? stage : 0
+export function dueStage(row: Reviewed, now = new Date()): number {
+  const stage = stageOf(row.solved_at, now), passed = row.reviewed_at ? stageOf(row.solved_at, new Date(row.reviewed_at)) : 0
+  return stage > passed ? stage : 0
 }
-
-const all = (): Record<string, Passed> => { try { return Object(JSON.parse(localStorage.getItem(KEY) || "{}")) } catch { return {} } }
-export const readPassed = (uid: string): Passed => all()[uid] ?? {}
-/** keep = 지금 오답 목록에 있는 문제들. 지운 오답의 기록은 이때 함께 버린다. */
-export function writePassed(uid: string, questionId: number, solvedAt: string, stage: number, keep: number[]) {
-  const data = all(), mine: Passed = { ...data[uid], [questionId]: [solvedAt, stage] }, ids = new Set(keep.map(String))
-  data[uid] = Object.fromEntries(Object.entries(mine).filter(([id]) => ids.has(id)))
-  try { localStorage.setItem(KEY, JSON.stringify(data)) } catch { /* 저장 못 함: 다음에 또 묻는다 */ }
+/** 오늘 더 물을 수 있는 수: 하루 몫에서 오늘 답한 것(맞힌 것, 또 틀린 것)을 뺀다 */
+export function leftToday(rows: Reviewed[], now = new Date()): number {
+  return Math.max(0, DAILY - rows.filter((r) => r.reviewed_at && dayOf(new Date(r.reviewed_at)) === dayOf(now)).length)
 }
