@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/seo'
 import { CONCEPTS } from '@/lib/concepts'
+import { LESSONS } from '@/lib/principles'
 import { PARTS, ROUNDS } from '@/lib/pildap'
 import { TOPICS } from '@/lib/plc-basics'
 import { ALL_ROUNDS as PLC_ROUNDS } from '@/lib/plc-exam'
@@ -26,6 +27,8 @@ const PAGES: [path: string, priority: number, changeFrequency: Freq][] = [
   ['/quiz', 0.8, 'weekly'],
   ['/concepts', 0.9, 'monthly'],
   ...CONCEPTS.map((s): [string, number, Freq] => [`/concepts/${s.slug}`, 0.8, 'monthly']),
+  ['/principles', 0.8, 'monthly'],
+  ...LESSONS.map((l): [string, number, Freq] => [`/principles/${l.slug}`, 0.8, 'monthly']),
   ['/videos', 0.8, 'weekly'],
   ['/exam-info', 0.7, 'monthly'],
   ['/calculator', 0.7, 'monthly'],

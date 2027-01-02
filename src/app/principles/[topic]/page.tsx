@@ -1,0 +1,34 @@
+import { notFound } from "next/navigation"
+import { pageMeta } from "@/lib/seo"
+import { LESSONS } from "@/lib/principles"
+import { CONCEPTS, anchorOf } from "@/lib/concepts"
+import Lesson from "../Lesson"
+import { loadPast } from "../load"
+
+// 3분 원리 수업 하나. 기출은 5분마다 새로 읽는다.
+export const revalidate = 300
+export const dynamicParams = false
+export const generateStaticParams = () => LESSONS.map((l) => ({ topic: l.slug }))
+type Props = { params: Promise<{ topic: string }> }
+
+export async function generateMetadata({ params }: Props) {
+  const { topic } = await params
+  const l = LESSONS.find((x) => x.slug === topic)
+  if (!l) return {}
+  return pageMeta({
+    path: `/principles/${l.slug}`,
+    title: `${l.name}, 이유부터 알기: 3분 원리 | EleMaster`,
+    description: `${l.teaser} 전기기능장 필기 ${l.subject}의 ${l.name}을 예상, 이유, 공식, 기출 차례로 3분 만에 알아봅니다.`,
+    type: "article",
+  })
+}
+
+export default async function LessonPage({ params }: Props) {
+  const { topic } = await params
+  const at = LESSONS.findIndex((x) => x.slug === topic)
+  if (at < 0) notFound()
+  const lesson = LESSONS[at], next = LESSONS[(at + 1) % LESSONS.length]
+  const subject = CONCEPTS.find((s) => s.slug === lesson.concept[0]), i = subject?.topics.findIndex((t) => t.name === lesson.concept[1]) ?? -1
+  return <Lesson key={lesson.slug} lesson={lesson} past={await loadPast(lesson)} next={{ slug: next.slug, name: next.name }}
+    concept={i >= 0 ? `/concepts/${lesson.concept[0]}#${anchorOf(i)}` : "/concepts"} />
+}
