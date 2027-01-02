@@ -137,6 +137,7 @@ export default function Quiz() {
         <p className="mt-1 text-[14px] text-muted leading-relaxed">
           최근 기출에 자주 나온 개념일수록 자주 나옵니다. AI가 새로 쓴 연습 문제이며 실제 시험 문제를 그대로 옮긴 것이 아닙니다.
         </p>
+        <p className="mt-1 text-[14px]">가볍게 겨루어 보려면 <Link href="/quiz/speed" className="text-rust underline">60초 스피드 퀴즈</Link></p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <select value={focus ? "" : subject} onChange={(e) => changeSubject(e.target.value)} disabled={busy} aria-label="과목" className="border border-line bg-paper rounded px-3 py-2 text-[15px]">

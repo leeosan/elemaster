@@ -169,6 +169,7 @@ export default async function Home() {
       <Section no="03" title="공부 도구">
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 border-t border-line">
           {[
+            { href: "/quiz/speed", t: "60초 스피드 퀴즈", d: "시간 안에 많이 맞히기 (로그인 없이)" },
             { href: "/mypage", t: "나의 학습", d: "오답노트·학습 기록 (로그인)" },
             { href: "/calculator", t: "공학용계산기", d: "CASIO FX-991CW 사용법" },
             { href: "/tools/karnaugh", t: "카르노맵", d: "논리식 간략화 도구" },

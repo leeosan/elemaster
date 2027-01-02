@@ -7,7 +7,8 @@ import { tagOf, type Topic } from "@/lib/concept-tag"
 import type { PoolItem, TopicCount, YearSpan } from "@/lib/quiz"
 
 // claude-practice = 주제 연습(2026-12-25): 문제가 적은 주제를 채우는 새 문제. 최신 AI 복원문제(/ai-cbt)·AI 모의고사와 섞지 않고 퀴즈에만 나온다. set_number = 주제 번호.
-const TAGS = ["claude-rewrite", "claude-practice"], EXAM_TYPE = 1, FROM_YEAR = 2017, YEARS = 10, PAGE = 1000, CACHE_MS = 10 * 60 * 1000
+export const TAGS = ["claude-rewrite", "claude-practice"]
+const EXAM_TYPE = 1, FROM_YEAR = 2017, YEARS = 10, PAGE = 1000, CACHE_MS = 10 * 60 * 1000
 export const QUIZ_COLS = "id, subject, concept_tag, question_text, option_1, option_2, option_3, option_4, answer, explanation"
 export type QuizQuestion = {
   id: number; subject: string; concept_tag: string; question_text: string
