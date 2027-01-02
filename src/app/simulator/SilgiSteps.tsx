@@ -55,6 +55,7 @@ export default function SilgiSteps() {
         <p className="mt-4 max-w-3xl text-[15px] leading-relaxed">
           이 시뮬레이터는 실기의 전기공사 과제를 작업 순서대로 나눠, 재료 없이 화면에서 배선하고 동작까지 시험해 보게 합니다. 단계마다 무엇을 하고 무엇을 확인하는지 미리 볼 수 있습니다.
           ①~⑥ 에서 막히면 [이 단계 완성]으로 지금 단계만 기준 결선대로 채울 수 있습니다(직접 한 것은 그대로 두고 틀린 것은 물어본 뒤 바로잡으며, 되돌리기 한 번으로 돌아가고, 채점 결과에 자동 완성 사용으로 남습니다).
+          [저장]을 누르면 저장할 이름을 직접 적을 수 있고(한글도 됩니다) [불러오기] 목록에 그 이름으로 남습니다.
           시험 구성과 준비물은 <Link href="/silgi-guide" className="text-rust font-semibold underline underline-offset-2">전기기능장 실기 안내</Link>에 정리했습니다.
           아래 화면은 개발 중에 찍은 것이라 지금 판과 조금 다를 수 있습니다.
         </p>
