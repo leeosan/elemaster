@@ -8,6 +8,8 @@ import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody } from "@/app/components/ExamText"
 import MockCard from "./MockCard"
 import ResetCard from "./ResetCard"
+import ReviewCard from "./ReviewCard"
+import PrincipleLink from "@/app/components/PrincipleLink"
 import WeakTopics from "@/app/components/WeakTopics"
 import { OftenBadge } from "@/app/pildap/Often"
 import { OftenBox, TypeNote, usePlaces, useTypes } from "@/app/cbt/Often"
@@ -165,6 +167,9 @@ export default function MyPage() {
           </div>
         </div>
 
+        <ReviewCard key={`review${reloadKey}`} uid={user.id} rows={wrongAnswers} onDelete={deleteWrong}
+          onWrong={(id, patch) => setWrongAnswers(prev => prev.map(w => w.id === id ? { ...w, ...patch } : w))} />
+
         <WeakTopics key={`weak${reloadKey}`} title="내 약한 주제" note="과년도와 AI 모의고사에서 틀린 문제를 주제별로 셌습니다. 위에서부터 공부하세요." className="bg-white rounded-xl shadow mb-6" />
 
         {/* 과목별 오답 현황 */}
@@ -269,6 +274,7 @@ export default function MyPage() {
                               <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
+                          <PrincipleLink questionId={q.id} wrong />
                           {(type || place) && <TypeNote type={type} place={place} />}
                           <button onClick={() => getSingleAi(q)} disabled={singleAiLoading === q.id}
                             className="w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
@@ -342,6 +348,7 @@ export default function MyPage() {
                               <p><Bars text={q.explanation} /></p>
                             </div>
                           )}
+                          <PrincipleLink questionId={q.id} wrong={false} />
                           {(type || place) && <TypeNote type={type} place={place} />}
                           <button onClick={() => getSingleAi(q)} disabled={singleAiLoading === q.id}
                             className="w-full py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-semibold hover:bg-purple-200 disabled:opacity-50">
