@@ -1,4 +1,4 @@
-import { A, AMP, BLUE, Box, Dot, Gate, GREEN, INK, L, LINE, Not, PAPER, RED, RUST, SOFT, T } from "@/app/components/draw"
+import { A, AMP, BLUE, Box, Gate, GREEN, INK, L, LINE, Not, PAPER, RED, RUST, SOFT, T } from "@/app/components/draw"
 import { Bits, Halves, type Figs } from "./kit"
 
 /** 표: 첫 줄은 제목 */

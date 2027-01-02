@@ -1,4 +1,4 @@
-import { A, AMP, BLUE, Box, Coil, Dot, GREEN, INK, L, PAPER, RED, Ring, RUST, SOFT, T } from "@/app/components/draw"
+import { A, AMP, BLUE, Coil, Dot, GREEN, INK, L, PAPER, RED, Ring, RUST, SOFT, T } from "@/app/components/draw"
 import { Halves, type Figs } from "./kit"
 
 export const INSTALL_FIGS: Figs = {
