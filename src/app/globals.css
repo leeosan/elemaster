@@ -103,3 +103,7 @@ body {
 }
 
 :focus-visible { outline: 2px solid var(--color-rust); outline-offset: 2px; }
+
+/* 합격 지도(/cbt/map): 틀렸을 때 땅이 흔들림, 얻었을 때 튀어 오름 */
+@keyframes map-shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-3px); } }
+@keyframes map-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.06); } }
