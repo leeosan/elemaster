@@ -4,6 +4,7 @@ import Link from "next/link"
 import Bars from "@/app/components/Bars"
 import { OptionText, QuestionBody } from "@/app/components/ExamText"
 import { MEMO_STEPS, STEPS, type Ask, type Cover, type Lesson as LessonData, type Past, type Read } from "@/lib/principles/types"
+import { CALC_KINDS, calcKind } from "@/lib/calculator-links"
 import { markDone } from "./done"
 import type { PastQuestion } from "./load"
 
@@ -170,7 +171,7 @@ function CoverView({ p }: { p: Cover }) {
 function PastView({ p, q, picked, pick, solved, reveal, backStep, review }: {
   p: Past; q: PastQuestion; picked?: number; pick: (i: number) => void; solved: boolean; reveal: () => void; backStep: number; review: () => void
 }) {
-  const right = q.answer - 1, wrong = picked !== undefined && !solved
+  const calc = calcKind(p), right = q.answer - 1, wrong = picked !== undefined && !solved
   return (
     <>
       <p className="mt-1 mb-2 text-[13px] text-muted">{p.own ? "연습 문제 (직접 만든 것)" : q.round ? `제${q.round}회 기출` : "AI가 최신 기출을 바탕으로 새로 쓴 문제"}</p>
@@ -193,6 +194,9 @@ function PastView({ p, q, picked, pick, solved, reveal, backStep, review }: {
           </div>
         )}
         {solved && <p className="mt-4 text-[16px] leading-[1.7]"><Bars text={p.why} /></p>}
+        {solved && calc && (
+          <a href={`/calculator#${calc}`} target="_blank" rel="noopener" className="mt-3 inline-flex min-h-11 items-center text-[15px] font-semibold text-rust underline">계산기로 누르는 법: {CALC_KINDS[calc]} (새 창)</a>
+        )}
       </div>
     </>
   )
