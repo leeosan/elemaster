@@ -22,7 +22,8 @@ export default function CalculatorPage() {
       <section className={CARD}>
         <h2 className={H2}>그림 보는 법</h2>
         <ul className="mt-2 space-y-3 text-[15px]">
-          <li><Keys keys="S7" /><p className="mt-1">SHIFT를 누른 다음 7을 누릅니다. 키 위의 작은 글자(π)가 들어갑니다.</p></li>
+          <li><Keys keys="S7" /><p className="mt-1">굵은 화살표가 그려진 키가 SHIFT입니다. SHIFT를 누른 다음 7을 누르면 키 위의 작은 글자(π)가 들어갑니다.</p></li>
+          <li><Keys keys="HOME SETTINGS CATALOG VARIABLE" /><p className="mt-1">이 키들은 실제로 글자 없이 기호만 그려져 있어 옆에 이름을 적었습니다.</p></li>
           <li><Keys keys="[Polar_Coord]" /><p className="mt-1">테두리만 있는 칸은 계산기 화면의 메뉴입니다. 화살표로 고르고 OK를 누릅니다.</p></li>
           <li>초록 칸은 계산기 화면입니다. 여기서는 분수를 / 로 적었지만 실제 화면에는 위아래로 나옵니다.</li>
         </ul>
