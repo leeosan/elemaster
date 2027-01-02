@@ -8,7 +8,7 @@ import { CALC_KINDS, calcKind } from "@/lib/calculator-links"
 import { markDone } from "./done"
 import type { PastQuestion } from "./load"
 
-// 3분 원리 수업 화면: 한 화면에 한 단계. 예상·기출·한 번 더는 답을 골라야 넘어간다. 점수·시간은 세지 않고 아무것도 저장하지 않는다.
+// 3분 원리 수업 화면: 한 화면에 한 단계. 예상·기출·한 번 더는 답을 골라야 넘어간다. 점수·시간은 세지 않고, 끝낸 주제만 적는다(done.ts).
 //  - 기출을 틀리면 까닭이 있는 단계로 보내고, 거기서 [풀던 문제로] 로 돌아온다.
 
 type Props = { lesson: LessonData; past: Record<string, PastQuestion>; figs: Record<string, React.ReactNode>; concept: string; next: { slug: string; name: string } }
