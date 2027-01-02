@@ -156,7 +156,7 @@ function CBTStartInner() {
     if (finished || loading || mode === "instant") return
     const timer = setInterval(() => {
       setTimeLeft(t => {
-        if (t <= 1) { clearInterval(timer); setFinished(true); return 0 }
+        if (t <= 1) { clearInterval(timer); return 0 }   // 끝내고 저장하는 것은 아래 "시간이 다 됨"
         return t - 1
       })
     }, 1000)
@@ -342,6 +342,16 @@ function CBTStartInner() {
     questions.forEach((q, i) => { if (answers[i] === q.answer) correct++ })
     return { correct, total: questions.length, score: Math.round((correct / questions.length) * 100) }
   }
+
+  const submit = async () => { setFinished(true); await saveWrongAnswers() }
+
+  // 시간이 다 됨: [제출]을 누른 것과 같이 채점하고 저장한다 (2027-01-02 lee. 전에는 결과만 보이고 오답·점수가 저장되지 않았다).
+  // 하나도 풀지 않고 켜 둔 시험은 0점으로 남지 않게 저장하지 않는다.
+  useEffect(() => {
+    if (timeLeft > 0 || finished || loading || mode === "instant" || questions.length === 0) return
+    if (Object.keys(answers).length > 0) void submit()
+    else setFinished(true)
+  })
 
   const moveTo = (idx: number) => {
     setCurrent(idx)
@@ -611,7 +621,7 @@ function CBTStartInner() {
             <span className="text-xs font-semibold text-green-600 flex-shrink-0 hidden sm:inline">시간 제한 없음</span>
           )}
 
-          <button onClick={async () => { setFinished(true); await saveWrongAnswers() }} className="text-sm bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 flex-shrink-0">제출</button>
+          <button onClick={submit} className="text-sm bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 flex-shrink-0">제출</button>
         </div>
         <div className="max-w-6xl mx-auto mt-2 bg-gray-200 rounded-full h-1.5">
           <div className="bg-blue-600 h-1.5 rounded-full transition-all" style={{ width: `${((current + 1) / questions.length) * 100}%` }} />
