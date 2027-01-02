@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { CONFIGS, GRAY_LABELS, cellToMinterm, getGroupRects, simplify, type CellValue } from '@/lib/karnaugh';
+import { Fragment, useState, useMemo } from 'react';
+import { CONFIGS, GRAY_LABELS, cellToMinterm, getGroupRects, reasonOf, simplify, type CellValue } from '@/lib/karnaugh';
 import Explain from './Explain';
+import { Term } from './Term';
 
 // ============================================================================
 // 컴포넌트
@@ -211,7 +212,9 @@ export default function KarnaughMap() {
       {/* 간소화 결과 */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 p-6 rounded-xl">
         <div className="text-sm font-semibold text-gray-700 mb-3">✨ 간소화 결과 (SOP)</div>
-        <div className="text-2xl font-mono font-bold text-blue-900">F = {expr}</div>
+        <div className="text-2xl font-mono font-bold text-blue-900">F = {groups.length === 0 ? expr : groups.map((g, i) => (
+            <Fragment key={g.prime}>{i > 0 && ' + '}<Term kept={reasonOf(g.cells, config).kept} /></Fragment>
+          ))}</div>
 
         {groups.length > 0 && (
           <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -221,7 +224,7 @@ export default function KarnaughMap() {
                   className="w-4 h-4 rounded-full border-2 flex-shrink-0"
                   style={{ borderColor: g.color }}
                 />
-                <span className="font-mono text-sm font-semibold text-gray-800">{g.term}</span>
+                <span className="font-mono text-sm font-semibold text-gray-800"><Term kept={reasonOf(g.cells, config).kept} /></span>
                 <span className="text-xs text-gray-500">({g.cells.length}칸)</span>
               </div>
             ))}
