@@ -35,8 +35,9 @@ function loadMedia(qid: number): Promise<Media[] | null> {
   return p
 }
 
-export default function RelatedMedia({ questionId }: { questionId: number }) {
-  const [items, setItems] = useState<Media[] | null>(() => cache.get(questionId) ?? null)
+/** max = 많아야 몇 개(없으면 전부) */
+export default function RelatedMedia({ questionId, max }: { questionId: number; max?: number }) {
+  const [found, setItems] = useState<Media[] | null>(() => cache.get(questionId) ?? null)
 
   useEffect(() => {
     let alive = true
@@ -44,6 +45,7 @@ export default function RelatedMedia({ questionId }: { questionId: number }) {
     return () => { alive = false }
   }, [questionId])
 
+  const items = found?.slice(0, max)
   if (!items || items.length === 0) return null
   const name = items.some(m => m.provider === "image") ? "관련 영상·그림" : "관련 영상"
   return (
