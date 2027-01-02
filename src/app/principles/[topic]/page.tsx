@@ -2,7 +2,9 @@ import { notFound } from "next/navigation"
 import { pageMeta } from "@/lib/seo"
 import { LESSONS } from "@/lib/principles"
 import { CONCEPTS, anchorOf } from "@/lib/concepts"
+import { FigureView } from "@/app/components/draw"
 import Lesson from "../Lesson"
+import { FIGURES } from "../figures"
 import { loadPast } from "../load"
 
 // 3분 원리 수업 하나. 기출은 5분마다 새로 읽는다.
@@ -29,6 +31,8 @@ export default async function LessonPage({ params }: Props) {
   if (at < 0) notFound()
   const lesson = LESSONS[at], next = LESSONS[(at + 1) % LESSONS.length]
   const subject = CONCEPTS.find((s) => s.slug === lesson.concept[0]), i = subject?.topics.findIndex((t) => t.name === lesson.concept[1]) ?? -1
-  return <Lesson key={lesson.slug} lesson={lesson} past={await loadPast(lesson)} next={{ slug: next.slug, name: next.name }}
+  const names = lesson.pages.flatMap((p) => (p.k === "past" ? [] : p.k === "ask" ? [p.fig, p.after] : [p.fig])).filter((f) => f !== undefined)
+  const figs = Object.fromEntries(names.map((f) => [f, <FigureView key={f} f={FIGURES[f]} />]))
+  return <Lesson key={lesson.slug} lesson={lesson} past={await loadPast(lesson)} figs={figs} next={{ slug: next.slug, name: next.name }}
     concept={i >= 0 ? `/concepts/${lesson.concept[0]}#${anchorOf(i)}` : "/concepts"} />
 }

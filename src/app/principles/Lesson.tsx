@@ -1,24 +1,22 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { FigureView } from "@/app/components/draw"
 import { OptionText, QuestionBody } from "@/app/components/ExamText"
-import { STEPS, type Ask, type Lesson as LessonData, type Past, type Read } from "@/lib/principles"
-import { FIGURES } from "./figures"
+import { STEPS, type Ask, type Lesson as LessonData, type Past, type Read } from "@/lib/principles/types"
+import { markDone } from "./done"
 import type { PastQuestion } from "./load"
 
 // 3분 원리 수업 화면: 한 화면에 한 단계. 예상·기출·한 번 더는 답을 골라야 넘어간다. 점수·시간은 세지 않고 아무것도 저장하지 않는다.
 //  - 기출을 틀리면 까닭이 있는 단계로 보내고, 거기서 [풀던 문제로] 로 돌아온다.
 
-type Props = { lesson: LessonData; past: Record<number, PastQuestion>; concept: string; next: { slug: string; name: string } }
+type Props = { lesson: LessonData; past: Record<string, PastQuestion>; figs: Record<string, React.ReactNode>; concept: string; next: { slug: string; name: string } }
 const MAIN = "flex-1 min-h-12 px-4 rounded bg-wood text-onwood text-[16px] font-semibold hover:brightness-125 disabled:opacity-40"
 const SUB = "min-h-12 px-4 rounded border border-wood text-[16px] font-semibold hover:bg-board"
 const NUM = ["①", "②", "③", "④"]
 
 const Rich = ({ text }: { text: string }) => <>{text.split("**").map((s, i) => (i % 2 ? <b key={i}>{s}</b> : s))}</>
-const Fig = ({ name }: { name?: string }) => (name && FIGURES[name] ? <FigureView f={FIGURES[name]} /> : null)
 
-export default function Lesson({ lesson, past, concept, next }: Props) {
+export default function Lesson({ lesson, past, figs, concept, next }: Props) {
   const { pages } = lesson
   const [at, setAt] = useState(0)
   const [picks, setPicks] = useState<Record<number, number>>({})   // 화면마다 마지막으로 고른 보기(0부터)
@@ -36,7 +34,10 @@ export default function Lesson({ lesson, past, concept, next }: Props) {
   const answered = page.k !== "read" && picked !== undefined
   useEffect(() => { if (answered) nav.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }) }, [answered, picked, shown])
 
-  const question = page.k === "past" ? past[page.id] : undefined
+  const finished = last && answered
+  useEffect(() => { if (finished) markDone(lesson.slug) }, [finished, lesson.slug])
+
+  const question = page.k === "past" ? past[`${page.ai ? "a" : "q"}${page.id}`] : undefined
   const solved = page.k === "past" && !!question && (shown[at] || picked === question.answer - 1)
   const open = page.k === "read" || (page.k === "ask" ? picked !== undefined : solved || !question)
   const sameStep = pages.filter((p) => p.step === page.step), nth = sameStep.indexOf(page) + 1
@@ -59,8 +60,8 @@ export default function Lesson({ lesson, past, concept, next }: Props) {
         <h1 ref={top} tabIndex={-1} className="text-[14px] font-semibold text-rust outline-none">
           {page.step}단계. {STEPS[page.step - 1]}{sameStep.length > 1 && ` (${nth}/${sameStep.length})`}
         </h1>
-        {page.k === "ask" && <AskView p={page} picked={picked} pick={pick} />}
-        {page.k === "read" && <ReadView p={page} note={at === 1 && first.k === "ask" && picks[0] !== undefined
+        {page.k === "ask" && <AskView p={page} picked={picked} pick={pick} figs={figs} />}
+        {page.k === "read" && <ReadView p={page} figs={figs} note={at === 1 && first.k === "ask" && picks[0] !== undefined
           ? picks[0] === first.answer ? `예상이 맞았습니다. ${first.why}` : `고른 답은 "${first.options[picks[0]]}"입니다. ${first.why}` : undefined} />}
         {page.k === "past" && (question
           ? <PastView p={page} q={question} picked={picked} pick={pick} solved={solved} reveal={() => setShown((s) => ({ ...s, [at]: true }))}
@@ -101,27 +102,27 @@ function Option({ on, mark, onClick, disabled, children }: { on: boolean; mark: 
   )
 }
 
-function AskView({ p, picked, pick }: { p: Ask; picked?: number; pick: (i: number) => void }) {
+function AskView({ p, picked, pick, figs }: { p: Ask; picked?: number; pick: (i: number) => void; figs: Props["figs"] }) {
   const done = p.step === 5 && picked !== undefined   // 예상해 보기의 답은 다음 화면에서 이유와 함께
   return (
     <>
       {p.lead && <p className="mt-2 text-[16px] leading-[1.7]">{p.lead}</p>}
       <p className="mt-2 text-[19px] font-bold leading-snug text-pretty">{p.q}</p>
-      <Fig name={p.fig} />
+      {p.fig && figs[p.fig]}
       <div className="mt-4 space-y-2">
         {p.options.map((o, i) => <Option key={o} on={picked === i} disabled={done} mark={done ? (i === p.answer ? "o" : i === picked ? "x" : null) : null} onClick={() => pick(i)}>{o}</Option>)}
       </div>
-      <div aria-live="polite">{done && <><p className="mt-4 text-[16px] leading-[1.7]">{p.why}</p><Fig name={p.after} /></>}</div>
+      <div aria-live="polite">{done && <><p className="mt-4 text-[16px] leading-[1.7]">{p.why}</p>{p.after && figs[p.after]}</>}</div>
     </>
   )
 }
 
-function ReadView({ p, note }: { p: Read; note?: string }) {
+function ReadView({ p, note, figs }: { p: Read; note?: string; figs: Props["figs"] }) {
   return (
     <>
       <h2 className="mt-1 text-[20px] font-bold leading-snug">{p.title}</h2>
       {note && <p className="mt-2 rounded bg-blue-50 px-3 py-2 text-[15px] leading-relaxed">{note}</p>}
-      <Fig name={p.fig} />
+      {p.fig && figs[p.fig]}
       {p.text.map((t) => <p key={t} className="mt-3 text-[16px] leading-[1.7]"><Rich text={t} /></p>)}
       {p.formula && (
         <dl className="mt-4 rounded bg-blue-50 px-4 py-1">
@@ -143,8 +144,8 @@ function PastView({ p, q, picked, pick, solved, reveal, backStep, review }: {
   const right = q.answer - 1, wrong = picked !== undefined && !solved
   return (
     <>
-      <p className="mt-1 mb-2 text-[13px] text-muted">제{q.round}회 기출</p>
-      <div className="[&_p]:!text-[17px] [&_p]:!text-ink"><QuestionBody text={q.question_text} image={q.image_url} /></div>
+      <p className="mt-1 mb-2 text-[13px] text-muted">{q.round ? `제${q.round}회 기출` : "AI가 최신 기출을 바탕으로 새로 쓴 문제"}</p>
+      <div className="[&_p]:!text-[17px] [&_p]:!text-ink"><QuestionBody text={q.text} image={q.image} /></div>
       <div className="space-y-2">
         {q.options.map((o, i) => (
           <Option key={i} on={picked === i} disabled={solved} mark={solved && i === right ? "o" : picked === i && i !== right ? "x" : null} onClick={() => pick(i)}>

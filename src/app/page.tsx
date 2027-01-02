@@ -110,6 +110,7 @@ export default async function Home() {
                     <Link href={`/cbt/start?exam=${s.id}&mode=random`} className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">랜덤 모의고사</Link>
                     {s.id === 1 && <Link href="/ai-mock" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">AI 모의고사</Link>}
                     {s.id === 1 && <Link href="/concepts" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">필수개념</Link>}
+                    {s.id === 1 && <Link href="/principles" className="border border-wood text-ink text-[14px] font-semibold px-3 py-1.5 rounded whitespace-nowrap">3분 원리</Link>}
                   </div>
                 ) : (
                   <span className="text-[14px] text-muted">준비 중</span>
